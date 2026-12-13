@@ -5,6 +5,7 @@ from http import HTTPStatus
 import pytest
 
 import busca_vinhos
+import modelo
 from app import app
 
 
@@ -18,7 +19,8 @@ def test_predicao_so_com_tipo_e_alcool(cliente):
     resposta = cliente.post("/predicao", json={"vinho": {"tipo": 1, "alcool": 13.5}})
     assert resposta.status_code == HTTPStatus.OK
     dados = resposta.get_json()
-    assert isinstance(dados["alta_qualidade"], bool)
+    assert dados["faixa"] in modelo.CLASSES
+    assert dados["alta_qualidade"] == (dados["faixa"] == "alta")
     assert "alcool" not in dados["campos_estimados"]
     assert "ph" in dados["campos_estimados"]
     assert dados["afinidade"] is None
@@ -49,7 +51,7 @@ def test_comparacao_de_dois_vinhos(cliente):
     assert resposta.status_code == HTTPStatus.OK
     dados = resposta.get_json()
     for lado in ("apreciado", "experimentar"):
-        assert isinstance(dados[lado]["alta_qualidade"], bool)
+        assert dados[lado]["faixa"] in modelo.CLASSES
     assert 0 < dados["afinidade"] <= 1
     assert "acucar_residual" not in dados["experimentar"]["campos_estimados"]
     assert "acucar_residual" in dados["apreciado"]["campos_estimados"]
@@ -195,3 +197,124 @@ def test_codigo_nao_identificado_continua_404(cliente, monkeypatch):
     monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaNaoEncontrada())
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert cliente.get("/vinhos/codigo/7891234567895").status_code == HTTPStatus.NOT_FOUND
+
+
+# ---------- Procurar vinhos (sem chamar a internet) ----------
+
+
+class RespostaBuscaOff:
+    """Imita a resposta do serviço de busca do Open Food Facts."""
+    status_code = 200
+    ok = True
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return {"hits": [
+            {"code": "111", "product_name": "Malbec Reserva 2021", "brands": ["xx:adega-sul"],
+             "countries": ["en:argentina"], "categories": ["en:wines", "en:red-wines"],
+             "nutriments": {"alcohol_100g": 13.5, "sugars_100g": 0.3}},
+            {"code": "222", "product_name": "Vinho sem tipo", "categories": ["en:wines"], "nutriments": {}},
+            {"code": "333", "product_name": "", "categories": ["en:wines"]},  # sem nome: ignorado
+        ]}
+
+
+@pytest.fixture
+def sem_cache():
+    busca_vinhos._CACHE_BUSCA.clear()
+    yield
+    busca_vinhos._CACHE_BUSCA.clear()
+
+
+def test_busca_sem_chave_traz_open_food_facts_classificado(cliente, monkeypatch, sem_cache):
+    monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaBuscaOff())
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    resposta = cliente.get("/vinhos/busca?termo=malbec")
+    assert resposta.status_code == HTTPStatus.OK
+    dados = resposta.get_json()
+
+    assert dados["total"] == 2 and dados["faixas"] == modelo.CLASSES
+    malbec, sem_tipo = dados["vinhos"]
+    assert malbec["produtor"] == "adega sul" and malbec["pais"] == "Argentina"
+    assert malbec["safra"] == 2021 and malbec["tipo"] == 1
+    assert malbec["acucar_residual"] == 3.0  # 0,3 g/100 mL -> 3 g/L
+    assert malbec["faixa"] in modelo.CLASSES and "alcool" not in malbec["campos_estimados"]
+    assert sem_tipo["faixa"] is None  # sem o tipo, o modelo não classifica
+    assert busca_vinhos.const.MSG_BUSCA_SEM_CHAVE in dados["avisos"]
+
+
+def test_busca_junta_internet_e_open_food_facts_sem_repetir(cliente, monkeypatch, sem_cache):
+    monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaBuscaOff())
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-de-teste")
+    da_internet = [
+        # mesmo vinho do Open Food Facts, escrito diferente: deve virar um só
+        {"nome": "MALBEC Reserva 2021", "produtor": "Adega-Sul", "safra": 2021, "tipo": 1,
+         "ph": 3.6, "fonte": "Internet (Gemini)"},
+        {"nome": "Branco da Serra", "produtor": "Serra", "safra": 2022, "tipo": 0, "fonte": "Internet (Gemini)"},
+    ]
+    monkeypatch.setattr(busca_vinhos, "buscar_internet",
+                        lambda *a: (da_internet, [{"titulo": "loja", "url": "https://loja"}]))
+    dados = cliente.get("/vinhos/busca?termo=malbec").get_json()
+
+    assert dados["total"] == 3
+    malbec = dados["vinhos"][0]
+    assert malbec["ph"] == 3.6 and malbec["codigo_barras"] == "111"  # campos das duas fontes
+    assert dados["fontes"][0]["url"] == "https://loja"
+    assert dados["avisos"] == []
+
+
+def test_busca_internet_sem_fontes_e_descartada(cliente, monkeypatch, sem_cache):
+    monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaBuscaOff())
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-de-teste")
+    monkeypatch.setattr(busca_vinhos, "buscar_internet", lambda *a: (None, []))
+    dados = cliente.get("/vinhos/busca?termo=malbec").get_json()
+    assert dados["total"] == 2
+    assert busca_vinhos.const.MSG_BUSCA_SEM_FONTES in dados["avisos"]
+
+
+def test_busca_usa_cache_na_segunda_vez(cliente, monkeypatch, sem_cache):
+    chamadas = []
+
+    def get_falso(*a, **k):
+        chamadas.append(1)
+        return RespostaBuscaOff()
+
+    monkeypatch.setattr(busca_vinhos.requests, "get", get_falso)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    cliente.get("/vinhos/busca?termo=Malbec")
+    cliente.get("/vinhos/busca?termo=malbec")  # mesmo termo, outra caixa: usa o cache
+    assert len(chamadas) == 1
+
+
+def test_busca_exige_termo(cliente):
+    assert cliente.get("/vinhos/busca?termo=a").status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert cliente.get("/vinhos/busca").status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def test_veredito_das_tres_faixas():
+    # As regras valem para o modelo de 3 faixas mesmo com o modelo binário no ar
+    assert modelo.montar_veredito("alta", 0.9)[0] == "vai_gostar"
+    assert modelo.montar_veredito("media", 0.9)[0] == "talvez"
+    veredito, mensagem = modelo.montar_veredito("baixa", 0.9)
+    assert veredito == "nao_e_pra_voce" and "baixa qualidade" in mensagem
+    assert modelo.montar_veredito("baixa", None)[0] == "comum"
+
+
+def test_link_de_compra_so_de_site_consultado_pela_busca():
+    dominios = {"lojadovinho.com.br", "bodega.com.ar"}
+    assert busca_vinhos.validar_url_compra("https://www.lojadovinho.com.br/malbec", dominios)
+    assert busca_vinhos.validar_url_compra("https://loja.bodega.com.ar/x", dominios)
+    assert busca_vinhos.validar_url_compra("https://site-inventado.com/malbec", dominios) is None
+    assert busca_vinhos.validar_url_compra("http://lojadovinho.com.br/malbec", dominios) is None  # só https
+    assert busca_vinhos.validar_url_compra("javascript:alert(1)", dominios) is None
+
+
+def test_site_do_produtor_entre_as_paginas_consultadas():
+    paginas = {"kaikenwines.com": "https://redir/1", "casalgarcia.com": "https://redir/2",
+               "lojadevinhos.com.br": "https://redir/3"}
+    assert busca_vinhos.site_do_produtor("Kaiken", paginas) == "https://redir/1"
+    assert busca_vinhos.site_do_produtor("Casal Garcia", paginas) == "https://redir/2"
+    assert busca_vinhos.site_do_produtor("Viña Montes", paginas) is None
+    assert busca_vinhos.site_do_produtor("Vinhos", paginas) is None  # palavra genérica não conta
+    assert busca_vinhos.site_do_produtor(None, paginas) is None

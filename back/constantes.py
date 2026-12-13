@@ -21,6 +21,11 @@ TIMEOUT_API_SEGUNDOS = 10
 MODELO_GEMINI = "gemini-3.1-flash-lite"
 BUSCAR_FICHA_TECNICA = True   # depois de ler o rótulo, busca os dados de laboratório na internet
 MAX_FONTES_FICHA = 5          # quantas páginas de fonte mostrar na tela
+URL_BUSCA_OPEN_FOOD_FACTS = "https://search.openfoodfacts.org/search"  # busca por texto, sem login
+LIMITE_BUSCA_PADRAO = 12      # vinhos por fonte na tela "Procurar vinhos"
+LIMITE_BUSCA_MAXIMO = 30
+CACHE_BUSCA_SEGUNDOS = 3600   # repete a mesma busca sem gastar cota do Gemini por 1 hora
+CACHE_BUSCA_MAXIMO = 100      # buscas guardadas em memória
 
 # Mensagens
 MSG_CODIGO_INVALIDO = "Código de barras inválido. Use só números (8 a 14 dígitos)."
@@ -35,4 +40,9 @@ MSG_FICHA_SO_ALCOOL = ("A ficha técnica encontrada traz só o teor alcoólico: 
 MSG_SEM_CHAVE_FICHA = ("Sem GEMINI_API_KEY no .env: a ficha técnica não foi consultada e "
                        "os dados de laboratório serão estimados pelo modelo.")
 MSG_FICHA_NAO_ENCONTRADA = "Ficha técnica não encontrada: os dados de laboratório serão estimados pelo modelo."
+MSG_BUSCA_SEM_CHAVE = ("Sem GEMINI_API_KEY no .env: a busca na internet foi pulada e "
+                       "só aparecem vinhos do Open Food Facts.")
+MSG_BUSCA_OFF_FALHOU = "O Open Food Facts não respondeu: só aparecem vinhos da internet."
+MSG_BUSCA_INTERNET_FALHOU = "A busca na internet (Gemini) falhou: só aparecem vinhos do Open Food Facts."
+MSG_BUSCA_SEM_FONTES = "A busca na internet não trouxe páginas de fonte: os vinhos dela foram descartados."
 MSG_DADOS_SIMULADOS = "Leitura simulada: configure GEMINI_API_KEY no .env para ler rótulos de verdade."

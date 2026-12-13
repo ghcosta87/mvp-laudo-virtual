@@ -25,11 +25,22 @@ de 0 a 10 dada por especialistas.
 removidas antes do holdout, porque deixariam cerca de 27% do teste com uma cópia no treino (vazamento de dados) e
 inflariam as métricas. Sobram **5.320 vinhos** (1.359 tintos e 3.961 brancos).
 
-**Problema de classificação:** o vinho é de **alta qualidade** (nota ≥ 7) ou **comum** (nota ≤ 6)?
-Apenas ~19% dos vinhos são de alta qualidade, então as classes são desbalanceadas e a métrica principal é o **F1-score**
-(a acurácia sozinha engana: chutar "comum" sempre já acerta 81%).
+**Problema de classificação (3 faixas):** em que faixa de qualidade o vinho fica?
 
-**Resultado do notebook** (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
+| Classe | Faixa | Regra | Vinhos (sem duplicatas) |
+|---|---|---|---|
+| 0 | baixa | nota ≤ 5 | 37,4% |
+| 1 | média | nota = 6 | 43,7% |
+| 2 | alta | nota ≥ 7 | 19,0% |
+
+As faixas têm tamanhos diferentes, então a métrica principal é o **F1 macro** (média simples do F1 das três faixas,
+para a faixa alta pesar o mesmo que as outras). O chute "sempre média" acerta ~44%.
+
+> **Situação atual:** o notebook já está na versão de 3 faixas, mas o modelo em `back/ml_model/` ainda é o
+> **binário** (alta ≥ 7 × comum ≤ 6), com os resultados abaixo. O back-end, o front e o PyTest funcionam com os dois:
+> eles leem as classes em `metadados_modelo.json`. Depois de rodar o notebook, substitua os arquivos e atualize esta tabela.
+
+**Resultado do modelo binário** (versão anterior do notebook) (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
 4 algoritmos × dados originais, padronizados e normalizados, como no material da aula).
 A tabela mostra a melhor visão dos dados de cada algoritmo:
 
@@ -69,7 +80,8 @@ A qualidade do vinho a experimentar e a semelhança viram um veredito:
 | Qualidade prevista do vinho a experimentar | Semelhança ≥ 0,5 | Semelhança < 0,5 |
 |---|---|---|
 | Alta | 🍷😍 Você provavelmente vai gostar | 🍷🤔 Bem avaliado, mas diferente do que você aprecia: vale arriscar |
-| Comum | 🍷🙂 Parecido com o que você aprecia, mas qualidade comum | 🍷🙅 Provavelmente não é para você |
+| Média (ou "comum" no modelo binário) | 🍷🙂 Parecido com o que você aprecia, mas qualidade média | 🍷🙅 Provavelmente não é para você |
+| Baixa | 🍷🙅 Parecido, mas qualidade baixa: melhor evitar | 🍷🙅 Provavelmente não é para você |
 
 A tela mostra uma tabela com os dois vinhos lado a lado (tipo, álcool, açúcar, qualidade prevista e os campos de
 laboratório informados) e avisa quais campos foram estimados, para o usuário saber o quanto confiar no resultado.
@@ -87,7 +99,7 @@ mvp2/
 ├── back/
 │   ├── app.py                     # rotas Flask (flask-openapi3)
 │   ├── modelo.py                  # carga do modelo, comparação e regras da recomendação
-│   ├── busca_vinhos.py            # Open Food Facts (código de barras) e Gemini (rótulo)
+│   ├── busca_vinhos.py            # Open Food Facts (código e busca por texto) e Gemini (rótulo, ficha, busca)
 │   ├── schemas.py                 # validação de entrada e saída (Pydantic)
 │   ├── constantes.py              # caminhos, limites e mensagens
 │   ├── .env.example               # modelo do .env (chave do Gemini)
@@ -104,10 +116,14 @@ mvp2/
 │       ├── test_modelo.py         # desempenho mínimo do modelo
 │       └── test_api.py            # integração modelo + API
 └── front/
-    ├── index.html                 # tela de comparação (MDB)
+    ├── index.html                 # tela inicial: Comparar ou Procurar
+    ├── comparar.html              # comparação de dois vinhos (MDB)
+    ├── procurar.html              # busca de vinhos com filtros e ordenação
     ├── css/estilo.css
     └── js/
-        ├── app.js                 # formulários, comparação e favoritos
+        ├── comum.js               # endereço da API, avisos, selos de qualidade, favoritos
+        ├── comparar.js            # formulários, comparação e favoritos
+        ├── procurar.js            # busca, filtros, ordenação e atalhos (comparar, favoritar, comprar)
         └── camera.js              # leitura de código/QR e foto do rótulo
 ```
 
@@ -162,6 +178,12 @@ pytest -v
 `tests/test_modelo.py` carrega o modelo de `ml_model/` e mede o desempenho no **golden dataset** (os 20% do holdout
 que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste falha e o modelo **não deve ser implantado**.
 
+O teste descobre sozinho qual modelo está em `ml_model/` (pela chave `classes` dos metadados) e usa os mínimos certos.
+Para o modelo de **3 faixas**, as métricas são em média macro e os mínimos (acurácia 0,50; precisão, recall e F1
+0,45) são **provisórios**: depois de treinar, ajuste em `THRESHOLDS` um pouco abaixo do resultado do notebook.
+
+Modelo binário atual:
+
 | Métrica (classe "alta qualidade") | Mínimo | Modelo atual | Por quê |
 |---|---|---|---|
 | Acurácia | 0,80 | 0,812 | piso geral; o teste "supera o chute" exige ainda ser melhor que "sempre comum" (0,810) |
@@ -169,8 +191,9 @@ que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste f
 | Recall | 0,45 | 0,515 | o app deve encontrar ao menos 45% dos vinhos bons |
 | F1 | 0,48 | 0,510 | métrica principal, equilibra precisão e recall |
 
-Também verifica se o modelo supera o chute "sempre comum", se aceita entrada só com dados do rótulo (campos vazios)
-e se os atributos do golden dataset batem com os do modelo. `tests/test_api.py` testa as rotas `/comparacao` e `/predicao` com o modelo embarcado.
+Também verifica se o modelo supera o chute da classe mais comum, se aceita entrada só com dados do rótulo (campos vazios)
+e se os atributos do golden dataset batem com os do modelo. `tests/test_api.py` testa as rotas `/comparacao` e `/predicao` com o modelo embarcado e as buscas com respostas
+falsas (sem internet): código de barras, ficha técnica, busca por texto, cache e validação do link de compra.
 
 **Para trocar o modelo:** gere os novos arquivos no notebook, copie para `back/ml_model/` e rode `pytest`.
 Só substitua em produção se todos os testes passarem.
@@ -179,10 +202,11 @@ Só substitua em produção se todos os testes passarem.
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/modelo` | algoritmo, atributos e métricas do modelo embarcado |
+| GET | `/modelo` | algoritmo, classes, atributos e métricas do modelo embarcado |
 | POST | `/comparacao` | recebe `{apreciado, experimentar}` e devolve a qualidade prevista dos dois, a semelhança, o veredito e a tabela lado a lado |
 | POST | `/predicao` | recebe `{vinho, favoritos}` e devolve qualidade prevista, confiança, afinidade e veredito |
 | GET | `/vinhos/codigo/<codigo>` | busca o vinho pelo código de barras no Open Food Facts (ou na internet, via Gemini) e a ficha técnica |
+| GET | `/vinhos/busca?termo=` | procura vinhos por texto no Open Food Facts e na internet (Gemini) e classifica cada um com o modelo (faixa e confiança) |
 | POST | `/vinhos/ficha` | pesquisa a ficha técnica (dados de laboratório) de um vinho digitado, antes de o modelo estimar |
 | POST | `/vinhos/rotulo` | lê a foto do rótulo (campo `imagem`) e devolve nome, tipo, álcool... |
 
@@ -221,6 +245,8 @@ Testes sugeridos para a apresentação:
 | `GET /modelo` | nada a preencher | 200 com algoritmo e métricas do modelo |
 | `POST /comparacao` | exemplo pronto | 200 com qualidade dos dois vinhos, semelhança e veredito |
 | `POST /comparacao` | trocar `"ph": 3.5` por `"ph": 35` | 422: validação de entrada barra o valor fora da faixa |
+| `GET /vinhos/busca` | `termo` = `malbec` | 200 com a lista de vinhos, a faixa de cada um e as fontes |
+| `GET /vinhos/busca` | `termo` = `a` | 422: termo curto demais |
 | `POST /vinhos/ficha` | exemplo pronto (precisa da chave do Gemini) | 200 com os dados de laboratório e as fontes |
 | `GET /vinhos/codigo/{codigo}` | `7804320559001` | 200 com o vinho do Open Food Facts |
 | `GET /vinhos/codigo/{codigo}` | `abc` | 400: código inválido |
@@ -241,6 +267,25 @@ dataset, e as que leem rótulo exigem cadastro e chave.
 | Código de barras (EAN) | [Open Food Facts](https://world.openfoodfacts.org) (base pública de produtos, inclui vinhos com álcool, açúcar e categoria tinto/branco) | grátis, sem cadastro | ✅ funciona |
 | QR code | lido no navegador (`html5-qrcode`). Se for um código de produto, busca no Open Food Facts; se for um link (rótulo eletrônico), só mostra o link | grátis | ✅ funciona |
 | Foto do rótulo | Google Gemini lê o texto do rótulo e, com a busca do Google, procura a ficha técnica do vinho para preencher os dados de laboratório | camada grátis do AI Studio | ⚠️ modo simulado |
+
+### Tela "Procurar vinhos"
+
+A rota `GET /vinhos/busca` junta duas fontes, sem repetir vinhos (mesmo nome, produtor e safra, ignorando acentos e
+maiúsculas; os campos que só uma das fontes tem são combinados):
+
+1. **Open Food Facts**, pelo serviço de busca por texto (`search.openfoodfacts.org`, sem login), filtrando a categoria
+   vinhos. Traz nome, marca, país, álcool, açúcar e tinto/branco; a safra é lida do nome quando aparece.
+2. **Internet**, com o Gemini + busca do Google: uma lista de vinhos reais com safra, álcool e os dados de laboratório
+   publicados. Se a busca não devolver páginas de fonte, a lista é descartada (pode ter sido inventada).
+
+Cada vinho com tipo conhecido é classificado pelo modelo (faixa e confiança). Sem o tipo, fica "sem classificação",
+porque o dataset só tem tintos e brancos. A mesma busca fica 1 hora em cache na memória do servidor, para não gastar a
+cota do Gemini. Filtros (qualidade, tipo, fonte, só com dados de laboratório) e ordenação (qualidade, safra, nome,
+álcool, mais dados reais) rodam no navegador, sem nova busca.
+
+**Atalho "Comprar":** abre a página do vinho no produtor ou numa loja, quando a busca encontrou uma. O link só é aceito
+se for `https` e de um site que a busca do Google realmente consultou (ou o site do produtor entre as páginas
+consultadas). Caso contrário, o atalho abre uma pesquisa do Google com nome, safra e produtor do vinho.
 
 O código de busca fica isolado em `busca_vinhos.py`, então trocar por WineAPI no futuro é só mudar esse arquivo.
 
@@ -264,6 +309,9 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
   fonte (senão podem ter sido inventados pelo modelo), passam pelos mesmos limites físicos do schema antes de chegar ao
   modelo, não sobrescrevem o que está no rótulo e aparecem marcados na tela com os links das fontes.
   Títulos e links das fontes são montados com `textContent` e só com `https://`, sem risco de XSS.
+- **Link de compra:** só é mostrado se for `https` e de um domínio que a busca do Google consultou, e a tela ainda recusa
+  endereços com aspas, espaços ou `<>` antes de colocá-lo no `href` (abre em nova aba com `noopener`).
+- **Busca por texto:** o termo digitado não vai para o log (só a quantidade de vinhos encontrados).
 - **Sem SSRF:** o QR code pode conter qualquer URL. O back-end **não** acessa links lidos do QR; apenas mostra ao usuário.
   As chamadas externas vão só para endereços fixos (Open Food Facts e Gemini), com *timeout*.
 - **XSS:** textos vindos de fora (nome do vinho do rótulo/API) são escapados antes de entrar no HTML.
@@ -279,7 +327,9 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
 - Com apenas tipo e álcool, a previsão é aproximada (o app avisa quais campos foram estimados).
 - A semelhança é uma regra de distância, não um modelo treinado com o gosto do usuário. Com mais avaliações (gostei / não gostei),
   daria para treinar um classificador pessoal.
-- Sem as duplicatas, o desempenho é modesto (F1 ≈ 0,51): a nota de especialistas depende de fatores que as 11 medidas não capturam.
+- Sem as duplicatas, o desempenho é modesto (F1 ≈ 0,51 no binário): a nota de especialistas depende de fatores que as 11 medidas não capturam.
+- O modelo binário atual é um KNN com k=1: a "confiança" mostrada é sempre 100%, porque ele olha um único vizinho.
+- Na busca, vinhos sem dados de laboratório são classificados quase só pelo álcool e pelo tipo (o resto é estimado).
 
 ---
 

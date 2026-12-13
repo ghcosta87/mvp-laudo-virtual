@@ -1,7 +1,4 @@
-// Prova Virtual - lógica da tela de comparação
-
-const URL_API = "http://127.0.0.1:5000"
-const CHAVE_FAVORITOS = "prova_virtual_favoritos"
+// Prova Virtual - lógica da tela de comparação (usa js/comum.js)
 
 // Os dois lados da comparação
 const LADOS = {
@@ -23,13 +20,6 @@ const CAMPOS_LABORATORIO = [
 ]
 const CAMPOS_NUMERICOS = ["alcool", "acucar_residual", ...CAMPOS_LABORATORIO.map(c => c.id)]
 
-const NOMES_CAMPOS = {
-    tipo: "Tipo", alcool: "Álcool (% vol.)", acucar_residual: "Açúcar (g/L)",
-    acidez_fixa: "Acidez fixa", acidez_volatil: "Acidez volátil", acido_citrico: "Ácido cítrico",
-    cloretos: "Cloretos", so2_livre: "SO₂ livre", so2_total: "SO₂ total", densidade: "Densidade",
-    ph: "pH", sulfatos: "Sulfatos",
-}
-
 const VEREDITOS = {
     vai_gostar: "🍷😍",
     vale_arriscar: "🍷🤔",
@@ -45,31 +35,6 @@ const fichaConsultada = { apreciado: null, experimentar: null }
 
 
 // ---------- Utilidades ----------
-
-const mostrarToast = (mensagem, tipo = "sucesso") => {
-    const elemento = document.getElementById("toast")
-    elemento.classList.remove("sucesso", "erro")
-    elemento.classList.add(tipo)
-    document.getElementById("toast-mensagem").textContent = mensagem
-    mdb.Toast.getOrCreateInstance(elemento, { delay: 4000 }).show()
-}
-
-// Chamada à API que já trata o JSON de erro do back-end
-const chamarApi = async (caminho, opcoes = {}) => {
-    const resposta = await fetch(URL_API + caminho, opcoes)
-    const dados = await resposta.json()
-    if (!resposta.ok) {
-        throw new Error(dados.error || "Dados inválidos. Confira os campos.")
-    }
-    return dados
-}
-
-// Evita que um nome vindo de fora (API, rótulo) injete HTML na página (XSS)
-const escaparHtml = (texto) => {
-    const div = document.createElement("div")
-    div.textContent = texto
-    return div.innerHTML
-}
 
 const campo = (lado, id) => document.getElementById(`${lado}-${id}`)
 
@@ -225,7 +190,9 @@ const preencherComVinho = (lado, vinho) => {
 // Preenche um lado com o que veio da API (rótulo ou código de barras)
 const preencherComBusca = (lado, dados) => {
     if (dados.nome) {
-        campo(lado, "nome").value = [dados.nome, dados.safra].filter(Boolean).join(" ")
+        // Junta a safra ao nome, a não ser que o nome já traga o ano
+        const safra = dados.safra && !String(dados.nome).includes(String(dados.safra)) ? dados.safra : null
+        campo(lado, "nome").value = [dados.nome, safra].filter(Boolean).join(" ")
     }
     if (dados.tipo === 0 || dados.tipo === 1) {
         campo(lado, dados.tipo === 1 ? "tipo-tinto" : "tipo-branco").checked = true
@@ -424,13 +391,6 @@ const formatarValor = (atributo, valor, estimados) => {
     return escaparHtml(String(valor).replace(".", ","))
 }
 
-const htmlQualidade = (avaliacao) => {
-    const confianca = avaliacao.confianca !== null ? ` · ${Math.round(avaliacao.confianca * 100)}%` : ""
-    return avaliacao.alta_qualidade
-        ? `<span class="badge badge-alta">Alta (nota ≥ 7)${confianca}</span>`
-        : `<span class="badge badge-comum">Comum${confianca}</span>`
-}
-
 const mostrarResultado = (resultado, apreciado, experimentar) => {
     document.getElementById("resultado-vazio").classList.add("d-none")
     document.getElementById("resultado").classList.remove("d-none")
@@ -481,11 +441,8 @@ const mostrarResultado = (resultado, apreciado, experimentar) => {
 
 // ---------- Favoritos (guardados só no navegador) ----------
 
-const carregarFavoritos = () => JSON.parse(localStorage.getItem(CHAVE_FAVORITOS) || "[]")
-
 const salvarFavoritos = (favoritos) => {
-    localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(favoritos))
-    document.getElementById("contador-favoritos").textContent = favoritos.length
+    guardarFavoritos(favoritos)
     atualizarSelectFavoritos(favoritos)
 }
 
@@ -567,16 +524,22 @@ const removerFavorito = (indice) => {
 
 // ---------- Inicialização ----------
 
-const carregarInfoModelo = async () => {
+// Vinho escolhido na tela "Procurar vinhos": entra como "Vinho que quero experimentar".
+// Os dados vieram da busca, por isso a ficha técnica dele não é pesquisada de novo.
+const receberVinhoDaBusca = () => {
+    const guardado = sessionStorage.getItem(CHAVE_PARA_COMPARAR)
+    if (!guardado) {
+        return
+    }
+    sessionStorage.removeItem(CHAVE_PARA_COMPARAR)
     try {
-        const info = await chamarApi("/modelo")
-        const f1 = Math.round(info.metricas_teste.f1 * 100)
-        const acuracia = Math.round(info.metricas_teste.acuracia * 100)
-        document.getElementById("info-modelo").textContent =
-            `Modelo: ${info.algoritmo} treinado com o dataset Wine Quality (UCI). ` +
-            `No teste: acurácia ${acuracia}% e F1 ${f1}%.`
+        const vinho = JSON.parse(guardado)
+        const camposDaBusca = CAMPOS_LABORATORIO.map(c => c.id).filter(id => vinho[id] !== null && vinho[id] !== undefined)
+        preencherComBusca("experimentar", { ...vinho, campos_ficha_tecnica: camposDaBusca })
+        fichaConsultada.experimentar = campo("experimentar", "nome").value.trim()
+        mostrarToast("Vinho da busca carregado. Agora preencha o vinho que você aprecia.")
     } catch (erro) {
-        mostrarToast("API fora do ar. Rode o back-end (python app.py).", "erro")
+        // conteúdo inválido no sessionStorage: ignora
     }
 }
 
@@ -584,6 +547,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".lado-vinho").forEach(montarFormulario)
     salvarFavoritos(carregarFavoritos())
     carregarInfoModelo()
+    receberVinhoDaBusca()
 
     formComparacao.addEventListener("submit", compararVinhos)
     document.getElementById("btn-salvar-favorito").addEventListener("click", salvarApreciadoNosFavoritos)

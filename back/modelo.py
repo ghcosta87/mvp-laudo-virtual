@@ -33,6 +33,17 @@ MODELO = carregar_modelo()
 METADADOS = carregar_metadados()
 ATRIBUTOS = METADADOS["atributos"]
 
+# Nome de cada classe, na ordem do número que o modelo devolve.
+# Modelo de 3 faixas: ["baixa", "media", "alta"]. Modelo antigo (binário), sem "classes"
+# nos metadados: 0 = comum, 1 = alta. Assim o app funciona com os dois.
+CLASSES = METADADOS.get("classes", ["comum", "alta"])
+DESCRICAO_FAIXA = {
+    "baixa": "baixa qualidade",
+    "media": "qualidade média",
+    "comum": "qualidade comum",
+    "alta": "alta qualidade",
+}
+
 
 def montar_entrada(vinho):
     """Monta a linha de entrada do modelo. Campos não informados viram NaN:
@@ -47,13 +58,27 @@ def montar_entrada(vinho):
 
 
 def prever_qualidade(entrada):
-    """Retorna (alta_qualidade, confianca) para a linha de entrada."""
+    """Retorna (faixa, confianca) para a linha de entrada.
+    faixa é o nome da classe prevista: "baixa", "media" ou "alta" (ou "comum"/"alta" no modelo binário)."""
     classe = int(MODELO.predict(entrada)[0])
 
     confianca = None
     if hasattr(MODELO, "predict_proba"):
-        confianca = round(float(MODELO.predict_proba(entrada)[0][classe]), 3)
-    return classe == 1, confianca
+        posicao = list(MODELO.classes_).index(classe)
+        confianca = round(float(MODELO.predict_proba(entrada)[0][posicao]), 3)
+    return CLASSES[classe], confianca
+
+
+def avaliar_qualidade(vinho):
+    """Roda o modelo para um vinho e devolve faixa, confiança e campos estimados."""
+    entrada, campos_estimados = montar_entrada(vinho)
+    faixa, confianca = prever_qualidade(entrada)
+    return {
+        "faixa": faixa,
+        "alta_qualidade": faixa == "alta",
+        "confianca": confianca,
+        "campos_estimados": campos_estimados,
+    }
 
 
 def calcular_afinidade(vinho, favoritos):
@@ -79,7 +104,7 @@ def calcular_afinidade(vinho, favoritos):
     return round(1 / (1 + menor_distancia), 3)
 
 
-def montar_veredito(alta_qualidade, afinidade,
+def montar_veredito(faixa, afinidade,
                     com_referencia="seus favoritos", de_referencia="dos seus favoritos"):
     """Junta a predição do modelo com o gosto do usuário em uma resposta simples.
 
@@ -87,19 +112,22 @@ def montar_veredito(alta_qualidade, afinidade,
     já com a preposição certa ("com seus favoritos" / "diferente dos seus favoritos"
     na /predicao, "com o vinho" / "diferente do vinho que você aprecia" na /comparacao).
     """
+    descricao = DESCRICAO_FAIXA.get(faixa, faixa)
     if afinidade is None:
-        if alta_qualidade:
+        if faixa == "alta":
             return "boa_aposta", "O modelo prevê alta qualidade. Marque vinhos que você gostou para uma resposta personalizada."
-        return "comum", "O modelo prevê qualidade comum. Marque vinhos que você gostou para uma resposta personalizada."
+        return "comum", f"O modelo prevê {descricao}. Marque vinhos que você gostou para uma resposta personalizada."
 
     parecido = afinidade >= const.AFINIDADE_MINIMA
-    if alta_qualidade and parecido:
+    if faixa == "alta" and parecido:
         return "vai_gostar", f"Você provavelmente vai gostar: é bem avaliado e parecido com {com_referencia}."
-    if alta_qualidade:
+    if faixa == "alta":
         return "vale_arriscar", f"É bem avaliado, mas diferente {de_referencia}. Vale arriscar!"
+    if parecido and faixa != "baixa":
+        return "talvez", f"Parecido com {com_referencia}, mas o modelo prevê {descricao}."
     if parecido:
-        return "talvez", f"Parecido com {com_referencia}, mas o modelo prevê qualidade comum."
-    return "nao_e_pra_voce", f"Provavelmente não é para você: qualidade comum e diferente {de_referencia}."
+        return "nao_e_pra_voce", f"Parecido com {com_referencia}, mas o modelo prevê {descricao}: melhor evitar."
+    return "nao_e_pra_voce", f"Provavelmente não é para você: {descricao} e diferente {de_referencia}."
 
 
 def comparar_atributos(apreciado, experimentar):
@@ -124,18 +152,11 @@ def comparar_atributos(apreciado, experimentar):
 def comparar_vinhos(apreciado, experimentar):
     """Fluxo da rota /comparacao: avalia os dois vinhos com o modelo e mede
     o quanto o vinho a experimentar se parece com o vinho que o usuário aprecia."""
-    avaliacoes = {}
-    for chave, vinho in (("apreciado", apreciado), ("experimentar", experimentar)):
-        entrada, campos_estimados = montar_entrada(vinho)
-        alta_qualidade, confianca = prever_qualidade(entrada)
-        avaliacoes[chave] = {
-            "alta_qualidade": alta_qualidade,
-            "confianca": confianca,
-            "campos_estimados": campos_estimados,
-        }
+    avaliacoes = {"apreciado": avaliar_qualidade(apreciado),
+                  "experimentar": avaliar_qualidade(experimentar)}
 
     afinidade = calcular_afinidade(experimentar, [apreciado])
-    veredito, mensagem = montar_veredito(avaliacoes["experimentar"]["alta_qualidade"], afinidade,
+    veredito, mensagem = montar_veredito(avaliacoes["experimentar"]["faixa"], afinidade,
                                          com_referencia="o vinho que você aprecia",
                                          de_referencia="do vinho que você aprecia")
 
@@ -150,16 +171,13 @@ def comparar_vinhos(apreciado, experimentar):
 
 def avaliar_vinho(vinho, favoritos):
     """Fluxo completo usado pela rota /predicao."""
-    entrada, campos_estimados = montar_entrada(vinho)
-    alta_qualidade, confianca = prever_qualidade(entrada)
+    avaliacao = avaliar_qualidade(vinho)
     afinidade = calcular_afinidade(vinho, favoritos)
-    veredito, mensagem = montar_veredito(alta_qualidade, afinidade)
+    veredito, mensagem = montar_veredito(avaliacao["faixa"], afinidade)
 
     return {
-        "alta_qualidade": alta_qualidade,
-        "confianca": confianca,
+        **avaliacao,
         "afinidade": afinidade,
         "veredito": veredito,
         "mensagem": mensagem,
-        "campos_estimados": campos_estimados,
     }

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Procurar vinhos · Prova Virtual</title>
+
+    <!-- MDB (Material Design Bootstrap) + ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.min.css">
+    <link rel="stylesheet" href="css/estilo.css">
+</head>
+
+<body>
+    <!-- Cabeçalho -->
+    <header class="cabecalho">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a href="index.html" class="logo-link" title="Início">
+                <h1 class="logo"><i class="fas fa-wine-glass-alt"></i> Prova Virtual</h1>
+            </a>
+            <nav class="d-flex flex-wrap align-items-center gap-2">
+                <a href="comparar.html" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-scale-balanced me-1"></i> Comparar vinhos
+                </a>
+                <span class="btn btn-outline-light btn-sm disabled-link" title="Favoritos salvos neste navegador">
+                    <i class="fas fa-heart"></i> Favoritos <span class="badge bg-light text-dark" id="contador-favoritos">0</span>
+                </span>
+            </nav>
+        </div>
+        <p class="container subtitulo">
+            Procure vinhos por nome, uva ou região. O modelo classifica cada um em qualidade baixa, média ou alta.
+        </p>
+    </header>
+
+    <main class="container my-4">
+
+        <!-- Busca -->
+        <form id="form-busca" class="card shadow-1 card-vinho" novalidate>
+            <div class="card-body">
+                <div class="input-group">
+                    <input type="search" id="termo" class="form-control form-control-lg" minlength="2" maxlength="80"
+                        placeholder="Ex.: malbec, vinho verde, cabernet chile, Esporão" aria-label="O que procurar"
+                        autocomplete="off">
+                    <button type="submit" class="btn btn-vinho btn-lg" id="btn-procurar" data-mdb-ripple-init>
+                        <i class="fas fa-magnifying-glass me-1"></i> Procurar
+                    </button>
+                </div>
+                <div class="mt-2 small text-muted" id="sugestoes">
+                    Sugestões:
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">malbec</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">vinho verde</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">cabernet sauvignon chile</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">douro tinto</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">sauvignon blanc</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Carregando -->
+        <div id="carregando" class="text-center text-muted py-5 d-none">
+            <div class="spinner-border text-vinho mb-3" role="status"></div>
+            <p class="mb-0">Procurando no Open Food Facts e na internet e classificando com o modelo…</p>
+            <p class="small">A busca na internet pode levar alguns segundos.</p>
+        </div>
+
+        <!-- Avisos da busca (sem chave do Gemini, fonte fora do ar...) -->
+        <div id="avisos" class="mt-3"></div>
+
+        <!-- Filtros e ordenação -->
+        <section id="painel-filtros" class="card shadow-1 mt-3 d-none">
+            <div class="card-body py-3">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-4">
+                        <span class="rotulo-filtro">Qualidade prevista</span>
+                        <div class="d-flex flex-wrap gap-1" id="filtro-faixas"></div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <span class="rotulo-filtro">Tipo</span>
+                        <div class="btn-group w-100" role="group" aria-label="Tipo">
+                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-todos" value="" checked>
+                            <label class="btn btn-outline-vinho btn-sm" for="tipo-todos">Todos</label>
+                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-tinto" value="1">
+                            <label class="btn btn-outline-vinho btn-sm" for="tipo-tinto">Tinto</label>
+                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-branco" value="0">
+                            <label class="btn btn-outline-vinho btn-sm" for="tipo-branco">Branco</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <label class="rotulo-filtro" for="filtro-fonte">Fonte</label>
+                        <select class="form-select form-select-sm" id="filtro-fonte">
+                            <option value="">Todas</option>
+                            <option value="Internet (Gemini)">Internet</option>
+                            <option value="Open Food Facts">Open Food Facts</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-3">
+                        <label class="rotulo-filtro" for="ordenar">Ordenar por</label>
+                        <select class="form-select form-select-sm" id="ordenar">
+                            <option value="qualidade">Qualidade (melhor primeiro)</option>
+                            <option value="safra-desc">Safra (mais nova)</option>
+                            <option value="safra-asc">Safra (mais antiga)</option>
+                            <option value="nome-asc">Nome (A → Z)</option>
+                            <option value="nome-desc">Nome (Z → A)</option>
+                            <option value="alcool-desc">Álcool (maior)</option>
+                            <option value="alcool-asc">Álcool (menor)</option>
+                            <option value="dados-desc">Mais dados reais</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="filtro-laboratorio">
+                        <label class="form-check-label small" for="filtro-laboratorio">
+                            Só vinhos com dados de laboratório publicados
+                        </label>
+                    </div>
+                    <span class="small text-muted" id="contagem"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Resultados -->
+        <section id="resultados" class="row g-3 mt-1"></section>
+
+        <div id="vazio" class="text-center text-muted py-5">
+            <i class="fas fa-wine-bottle fa-3x mb-3"></i>
+            <p class="mb-0">Digite o que procura e clique em <strong>Procurar</strong>.</p>
+        </div>
+
+        <p class="small text-muted mt-3" id="fontes"></p>
+        <p class="small text-muted" id="info-modelo"></p>
+    </main>
+
+    <!-- Toast de notificação -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast align-items-center text-white border-0" role="alert">
+            <div class="toast-body" id="toast-mensagem"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.umd.min.js"></script>
+    <script src="js/comum.js"></script>
+    <script src="js/procurar.js"></script>
+</body>
+
+</html>

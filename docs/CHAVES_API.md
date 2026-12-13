@@ -104,6 +104,12 @@ https://ai.google.dev/gemini-api/docs/rate-limits.
 
 ---
 
+### Busca de vinhos (tela "Procurar vinhos")
+
+Com a chave, a rota `GET /vinhos/busca` também pesquisa vinhos na internet (Gemini + busca do Google), além do
+Open Food Facts. Sem a chave, a tela funciona só com o Open Food Facts e mostra um aviso. Cada busca nova gasta duas
+chamadas do Gemini (pesquisa e extração); a mesma busca repetida em até 1 hora sai do cache, sem gastar cota.
+
 ## 2. Open Food Facts (código de barras): sem chave
 
 > Com a chave do Gemini configurada, depois de achar o vinho no Open Food Facts o app também busca a ficha técnica

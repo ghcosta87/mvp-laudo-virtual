@@ -12,9 +12,9 @@ from flask_openapi3 import Info, OpenAPI, Tag
 import busca_vinhos
 import constantes as const
 import modelo
-from schemas import (CodigoPathSchema, ComparacaoSchema, ErroSchema, FichaPedidoSchema,
+from schemas import (BuscaQuerySchema, CodigoPathSchema, ComparacaoSchema, ErroSchema, FichaPedidoSchema,
                      InfoModeloSchema, PredicaoSchema, ResultadoComparacaoSchema,
-                     ResultadoPredicaoSchema, RotuloFormSchema,
+                     ResultadoBuscaSchema, ResultadoPredicaoSchema, RotuloFormSchema,
                      VinhoEncontradoSchema)
 
 load_dotenv()
@@ -38,7 +38,7 @@ CORS(app)
 
 tag_home = Tag(name="Home", description="Redireciona para a documentação Swagger")
 tag_modelo = Tag(name="Modelo", description="Predição de qualidade e afinidade com o gosto do usuário")
-tag_vinhos = Tag(name="Vinhos", description="Busca de dados do vinho por código de barras ou foto do rótulo")
+tag_vinhos = Tag(name="Vinhos", description="Busca de vinhos por texto, código de barras ou foto do rótulo")
 
 
 @app.get("/", tags=[tag_home])
@@ -55,6 +55,7 @@ def info_modelo():
     return {
         "algoritmo": meta["algoritmo"],
         "atributos": meta["atributos"],
+        "classes": modelo.CLASSES,
         "metricas_teste": meta["metricas_teste"],
         "nota_corte": meta["nota_corte"],
     }, HTTPStatus.OK
@@ -63,7 +64,7 @@ def info_modelo():
 @app.post("/predicao", tags=[tag_modelo],
           responses={HTTPStatus.OK: ResultadoPredicaoSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
 def predicao(body: PredicaoSchema):
-    """Prevê se o vinho é de alta qualidade e compara com os favoritos do usuário."""
+    """Prevê a faixa de qualidade do vinho e compara com os favoritos do usuário."""
     vinho = body.vinho.model_dump()
     favoritos = [f.model_dump() for f in body.favoritos]
 
@@ -82,6 +83,34 @@ def comparacao(body: ComparacaoSchema):
     # Loga só o resultado, nunca os dados do usuário (ver docs/DETALHES.md, segurança)
     logger.info("Comparação: %s (afinidade=%s)", resultado["veredito"], resultado["afinidade"])
     return resultado, HTTPStatus.OK
+
+
+@app.get("/vinhos/busca", tags=[tag_vinhos],
+         responses={HTTPStatus.OK: ResultadoBuscaSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
+def procurar_vinhos(query: BuscaQuerySchema):
+    """Procura vinhos por texto (Open Food Facts + internet) e classifica cada um com o modelo.
+    Filtros e ordenação ficam na tela, para não repetir a busca a cada clique."""
+    termo = query.termo.strip()
+    encontrados = busca_vinhos.procurar_vinhos(termo, query.limite)
+
+    vinhos = []
+    for vinho in encontrados["vinhos"]:
+        # cópia: o resultado da busca fica no cache sem alteração
+        classificado = {**vinho, "faixa": None, "confianca": None, "campos_estimados": []}
+        # O dataset só tem tintos e brancos: sem o tipo, o modelo não classifica
+        if vinho.get("tipo") is not None:
+            classificado.update(modelo.avaliar_qualidade(vinho))
+        vinhos.append(classificado)
+
+    logger.info("Busca por texto: %d vinhos", len(vinhos))  # o termo digitado não vai para o log
+    return {
+        "termo": termo,
+        "total": len(vinhos),
+        "faixas": modelo.CLASSES,
+        "vinhos": vinhos,
+        "fontes": encontrados["fontes"],
+        "avisos": encontrados["avisos"],
+    }, HTTPStatus.OK
 
 
 @app.get("/vinhos/codigo/<codigo>", tags=[tag_vinhos],

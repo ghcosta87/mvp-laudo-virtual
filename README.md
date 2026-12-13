@@ -2,16 +2,23 @@
 
 **MVP 2 · Pós-graduação em Engenharia de Software · PUC-Rio**
 
-Compare um vinho que você **já aprecia** com outro que você **quer experimentar** e descubra se vale abrir a garrafa.
+Descubra se vale abrir a garrafa antes de abrir a garrafa. A tela inicial leva a duas funções:
 
-Você preenche os dois vinhos digitando, fotografando o rótulo ou lendo o código de barras / QR code. Um modelo de
+- **Comparar vinhos:** um vinho que você **já aprecia** × outro que você **quer experimentar**.
+- **Procurar vinhos:** busca por nome, uva ou região no Open Food Facts e na internet. Cada vinho encontrado é
+  classificado pelo modelo e pode ser filtrado por qualidade (baixa, média, alta), tipo e fonte, e ordenado por
+  qualidade, safra, nome ou álcool. Cada cartão tem atalhos para **comparar** com o seu vinho, **favoritar** e **comprar**
+  (abre a página oficial, se a busca encontrou uma, ou uma pesquisa do Google com os dados do vinho).
+
+Na comparação, você preenche os dois vinhos digitando, fotografando o rótulo ou lendo o código de barras / QR code. Um modelo de
 *machine learning* (KNN treinado com o dataset [Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality) da UCI)
-prevê se cada vinho é de **alta qualidade**. O app também mede o quanto os dois se parecem e responde com um veredito:
+prevê a **faixa de qualidade** de cada vinho (baixa ≤ 5, média = 6, alta ≥ 7). O app também mede o quanto os dois se parecem e responde com um veredito:
 
 | | Parecido com o que você aprecia | Diferente do que você aprecia |
 |---|---|---|
 | **Alta qualidade prevista** | 🍷😍 Você provavelmente vai gostar | 🍷🤔 Bem avaliado: vale arriscar |
-| **Qualidade comum** | 🍷🙂 Parecido, mas qualidade comum | 🍷🙅 Provavelmente não é para você |
+| **Qualidade média** | 🍷🙂 Parecido, mas qualidade média | 🍷🙅 Provavelmente não é para você |
+| **Qualidade baixa** | 🍷🙅 Parecido, mas melhor evitar | 🍷🙅 Provavelmente não é para você |
 
 - 📓 Notebook: [back/machine_learning/notebooks/prova_virtual_mvp2.ipynb](back/machine_learning/notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
@@ -30,6 +37,9 @@ Entrega até **20/12**. Cronograma completo e critérios de nota em [docs/PLANO.
 - [x] Holdout + validação cruzada + pipelines com `StandardScaler` e `MinMaxScaler`
 - [x] KNN, Árvore, Naive Bayes e SVM comparados com `GridSearchCV` (F1 como métrica principal)
 - [x] Melhor modelo exportado com `pickle` (`back/ml_model/`)
+- [x] Notebook alterado para **3 faixas** de qualidade (baixa, média, alta) com F1 macro
+- [ ] Rodar o notebook de 3 faixas, copiar `modelo_vinho.pkl` + `metadados_modelo.json` para `back/ml_model/` e
+      `golden_dataset.csv` para `back/tests/`, e calibrar os mínimos em `back/tests/test_modelo.py`
 - [ ] Preencher a análise dos resultados e a conclusão (seções 11 e 12 do notebook)
 - [ ] Salvar no GitHub pelo Colab e testar **Executar tudo** do zero no Colab
 - [ ] Adicionar o link do Colab neste README
@@ -37,6 +47,7 @@ Entrega até **20/12**. Cronograma completo e critérios de nota em [docs/PLANO.
 **Etapa 3 — Full stack + PyTest (4,0 pts)**
 - [x] Back-end Flask carregando o modelo na inicialização (`/comparacao`, `/predicao`, `/modelo`)
 - [x] Front-end de comparação: vinho que aprecio × vinho que quero experimentar
+- [x] Tela inicial e tela **Procurar vinhos** (filtros por qualidade, ordenação e atalho de compra)
 - [x] Busca de dados por código de barras (Open Food Facts) e foto do rótulo (Gemini)
 - [x] PyTest com thresholds mínimos de desempenho (acurácia, precisão, recall e F1)
 
@@ -75,7 +86,7 @@ cd back
 python app.py
 ```
 
-**2. Front-end:** abra `front/index.html` com o **Live Server** do VS Code, ou rode
+**2. Front-end:** abra `front/index.html` (tela inicial) com o **Live Server** do VS Code, ou rode
 `python -m http.server 5500` dentro de `front/` e acesse `http://127.0.0.1:5500`.
 
 **3. Testar as APIs pelo Swagger:** com o back-end rodando, abra `http://127.0.0.1:5000/openapi/swagger`,

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparar vinhos · Prova Virtual</title>
+
+    <!-- MDB (Material Design Bootstrap) + ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.min.css">
+    <link rel="stylesheet" href="css/estilo.css">
+</head>
+
+<body>
+    <!-- Cabeçalho -->
+    <header class="cabecalho">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a href="index.html" class="logo-link" title="Início">
+                <h1 class="logo"><i class="fas fa-wine-glass-alt"></i> Prova Virtual</h1>
+            </a>
+            <nav class="d-flex flex-wrap align-items-center gap-2">
+                <a href="procurar.html" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-magnifying-glass me-1"></i> Procurar vinhos
+                </a>
+                <button type="button" class="btn btn-outline-light btn-sm" id="btn-favoritos" data-mdb-ripple-init>
+                    <i class="fas fa-heart"></i> Favoritos <span class="badge bg-light text-dark" id="contador-favoritos">0</span>
+                </button>
+            </nav>
+        </div>
+        <p class="container subtitulo">
+            Compare um vinho que você já aprecia com outro que quer experimentar e descubra se vale abrir a garrafa.
+        </p>
+    </header>
+
+    <main class="container my-4">
+
+        <!-- Área da câmera, compartilhada pelos dois vinhos (aparece só quando está em uso) -->
+        <div id="area-camera" class="area-camera d-none">
+            <p class="text-white small mb-2" id="camera-destino"></p>
+            <div id="leitor-codigo"></div>
+            <video id="video-rotulo" class="d-none" autoplay playsinline muted></video>
+            <canvas id="canvas-rotulo" class="d-none"></canvas>
+            <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-vinho d-none" id="btn-capturar" data-mdb-ripple-init>
+                    <i class="fas fa-circle-dot me-1"></i> Capturar
+                </button>
+                <button type="button" class="btn btn-outline-light" id="btn-fechar-camera" data-mdb-ripple-init>
+                    Fechar câmera
+                </button>
+            </div>
+        </div>
+
+        <form id="form-comparacao" novalidate>
+            <div class="row g-4">
+
+                <!-- Vinho 1: o que o usuário já aprecia (referência) -->
+                <section class="col-lg-6">
+                    <div class="card shadow-1 h-100 card-vinho card-apreciado">
+                        <div class="card-body">
+                            <span class="etiqueta etiqueta-apreciado"><i class="fas fa-heart me-1"></i> Referência</span>
+                            <h2 class="h5 mt-2 mb-1">1. Vinho que eu aprecio</h2>
+                            <p class="small text-muted mb-3">Um vinho que você já provou e gostou.</p>
+
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <select class="form-select form-select-sm w-auto" id="select-favorito"
+                                    aria-label="Usar um favorito salvo">
+                                    <option value="">Usar um favorito salvo…</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-vinho btn-sm" id="btn-salvar-favorito"
+                                    data-mdb-ripple-init>
+                                    <i class="fas fa-heart me-1"></i> Salvar nos favoritos
+                                </button>
+                            </div>
+
+                            <div class="lado-vinho" data-lado="apreciado"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Vinho 2: o que o usuário quer experimentar -->
+                <section class="col-lg-6">
+                    <div class="card shadow-1 h-100 card-vinho card-experimentar">
+                        <div class="card-body">
+                            <span class="etiqueta etiqueta-experimentar"><i class="fas fa-question me-1"></i> Novo</span>
+                            <h2 class="h5 mt-2 mb-1">2. Vinho que quero experimentar</h2>
+                            <p class="small text-muted mb-3">O vinho que você está pensando em comprar ou abrir.</p>
+
+                            <div class="lado-vinho" data-lado="experimentar"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <button type="submit" class="btn btn-vinho btn-lg w-100 mt-4" id="btn-comparar" data-mdb-ripple-init>
+                <i class="fas fa-scale-balanced me-1"></i> Comparar vinhos
+            </button>
+        </form>
+
+        <!-- Resultado da comparação -->
+        <section class="card shadow-1 mt-4" id="card-resultado">
+            <div class="card-body">
+                <h2 class="h5 mb-3">3. Resultado</h2>
+
+                <div id="resultado-vazio" class="text-muted text-center py-4">
+                    <i class="fas fa-wine-bottle fa-3x mb-3"></i>
+                    <p class="mb-0">Preencha os dois vinhos e clique em <strong>Comparar vinhos</strong>.</p>
+                </div>
+
+                <div id="resultado" class="d-none">
+                    <div class="veredito" id="veredito-emoji"></div>
+                    <p class="fs-5 text-center mb-4" id="veredito-mensagem"></p>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between">
+                            <span>Semelhança entre os dois vinhos</span>
+                            <strong id="res-afinidade"></strong>
+                        </div>
+                        <div class="progress mt-2" style="height: 10px">
+                            <div class="progress-bar bg-vinho" id="barra-afinidade" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle tabela-comparacao">
+                            <thead>
+                                <tr>
+                                    <th scope="col"></th>
+                                    <th scope="col" class="text-center"><i class="fas fa-heart text-vinho me-1"></i> Aprecio</th>
+                                    <th scope="col" class="text-center"><i class="fas fa-question text-vinho me-1"></i> Experimentar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-comparacao"></tbody>
+                        </table>
+                    </div>
+
+                    <p class="small text-muted mb-0" id="res-estimados"></p>
+                </div>
+            </div>
+        </section>
+
+        <p class="small text-muted mt-3" id="info-modelo"></p>
+    </main>
+
+    <!-- Modal: favoritos -->
+    <div class="modal fade" id="modal-favoritos" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-heart text-vinho me-1"></i> Vinhos que aprecio</h5>
+                    <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">
+                        Seus favoritos ficam salvos só neste navegador. O servidor não guarda nada.
+                    </p>
+                    <ul class="list-group list-group-light" id="lista-favoritos"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notificação -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast align-items-center text-white border-0" role="alert">
+            <div class="toast-body" id="toast-mensagem"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.umd.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="js/comum.js"></script>
+    <script src="js/camera.js"></script>
+    <script src="js/comparar.js"></script>
+</body>
+
+</html>

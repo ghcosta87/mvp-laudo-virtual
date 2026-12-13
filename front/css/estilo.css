@@ -27,6 +27,63 @@ body {
     opacity: 0.85;
 }
 
+.logo-link {
+    color: inherit;
+}
+
+.logo-link:hover {
+    color: inherit;
+    opacity: 0.9;
+}
+
+/* Tela inicial */
+.cabecalho-inicio {
+    padding: 3rem 0 2.5rem;
+}
+
+.logo-grande {
+    font-size: 2.6rem;
+}
+
+.cabecalho-inicio .subtitulo {
+    font-size: 1.15rem;
+    max-width: 36rem;
+}
+
+.card-opcao {
+    color: inherit;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-opcao:hover,
+.card-opcao:focus {
+    color: inherit;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(86, 20, 40, 0.18) !important;
+}
+
+.icone-opcao {
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: 0 auto;
+    border-radius: 50%;
+    background-color: var(--vinho-claro);
+    color: var(--vinho);
+    font-size: 1.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.como-funciona p {
+    color: #555;
+}
+
+/* Contador de favoritos que não é botão (tela de busca) */
+.disabled-link {
+    pointer-events: none;
+}
+
 /* Botões na cor do vinho */
 .btn-vinho {
     background-color: var(--vinho);
@@ -128,9 +185,65 @@ body {
     color: #fff;
 }
 
-.badge-comum {
+.badge-comum,
+.badge-media {
     background-color: #e0e0e0;
     color: #333;
+}
+
+.badge-baixa {
+    background-color: #fff;
+    color: #8a6d3b;
+    border: 1px solid #d9c7a3;
+}
+
+.badge-sem-faixa {
+    background-color: #f5f5f5;
+    color: #777;
+    border: 1px dashed #bbb;
+}
+
+/* Tela "Procurar vinhos" */
+.text-vinho.spinner-border {
+    color: var(--vinho);
+}
+
+.rotulo-filtro {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--vinho);
+    margin-bottom: 0.35rem;
+}
+
+.card-resultado {
+    border-left: 4px solid #e0e0e0;
+}
+
+.card-resultado.faixa-alta {
+    border-left-color: var(--vinho);
+}
+
+.card-resultado.faixa-media,
+.card-resultado.faixa-comum {
+    border-left-color: #c48a9b;
+}
+
+.card-resultado.faixa-baixa {
+    border-left-color: #d9c7a3;
+}
+
+.badge-tipo {
+    background-color: var(--vinho-claro);
+    color: var(--vinho);
+}
+
+.badge-fonte {
+    background-color: #fff;
+    color: #666;
+    border: 1px solid #ddd;
 }
 
 /* Toast */
@@ -140,4 +253,11 @@ body {
 
 .toast.erro {
     background-color: #c62828;
+}
+
+/* Atalho "Comprar" no canto superior direito do cartão */
+.btn-comprar {
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    border-width: 1px;
 }

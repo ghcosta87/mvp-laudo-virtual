@@ -4,6 +4,8 @@
   busca a ficha técnica do vinho encontrado e, se o Open Food Facts não conhecer o código,
   pesquisa o código na internet para identificar o vinho.
 - Vinho digitado (rota /vinhos/ficha) -> ficha técnica, antes de o modelo estimar os dados.
+- Texto (rota /vinhos/busca, tela "Procurar vinhos") -> Open Food Facts + Gemini com Google Search,
+  sem repetidos; a rota classifica cada vinho com o modelo.
 - Foto do rótulo -> Google Gemini (lê o texto do rótulo e devolve JSON) e, em seguida,
   Gemini + Google Search procuram a ficha técnica do vinho para preencher os dados de laboratório.
   Sem GEMINI_API_KEY no .env, devolve uma leitura simulada para o MVP
@@ -12,6 +14,10 @@
 import json
 import logging
 import os
+import re
+import time
+import unicodedata
+from urllib.parse import urlparse
 
 import requests
 
@@ -426,3 +432,254 @@ def leitura_simulada():
         "simulado": True,
         "aviso": const.MSG_DADOS_SIMULADOS,
     }
+
+
+# ---------------------------------------------------------------------------
+# Busca por texto (tela "Procurar vinhos")
+# ---------------------------------------------------------------------------
+
+PROMPT_PESQUISA_LISTA = """
+Pesquise no Google vinhos reais, tintos ou brancos, que correspondam a esta busca: "{termo}".
+Liste até {limite} vinhos diferentes. Para cada um, diga o nome completo, o produtor, o país, a safra,
+se é tinto ou branco, o teor alcoólico e o endereço (URL completa) da página oficial do vinho no site do
+produtor ou de uma loja onde ele é vendido. Procure também a ficha técnica do produtor e relate os valores de
+laboratório publicados (açúcar residual, acidez total, acidez volátil, ácido cítrico, cloretos, SO2 livre,
+SO2 total, densidade, pH e sulfatos), com a unidade exatamente como publicada.
+Não invente vinhos nem valores: só o que as páginas encontradas trazem.
+"""
+
+PROMPT_EXTRAIR_LISTA = """
+Abaixo está um relatório de pesquisa com uma lista de vinhos.
+Responda SOMENTE um JSON no formato {{"vinhos": [ ... ]}}, um objeto por vinho, com as chaves:
+nome (string), produtor (string), pais (string), safra (inteiro),
+tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (% vol.),
+acucar_residual (g/L), acidez_fixa (g/L de ácido tartárico; se só houver "acidez total", use esse valor;
+se estiver em g/L de H2SO4, multiplique por 1,53), acidez_volatil (g/L), acido_citrico (g/L),
+cloretos (g/L; se estiver em mg/L, divida por 1000), so2_livre (mg/L), so2_total (mg/L),
+densidade (g/cm³), ph, sulfatos (g/L),
+url_compra (string: a URL completa, começando com https://, da página do vinho no produtor ou numa loja,
+exatamente como está no relatório).
+Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
+
+RELATÓRIO:
+{relatorio}
+"""
+
+# Cache em memória: {termo normalizado: (momento, resultado)}. Some quando o servidor reinicia.
+_CACHE_BUSCA = {}
+
+
+def normalizar(texto):
+    """Minúsculas, sem acentos e sem pontuação: "Château Margaux!" -> "chateau margaux"."""
+    texto = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", texto.lower()).strip()
+
+
+def sem_prefixo(valor):
+    """O Open Food Facts devolve "xx:tesco-finest" / "en:united-states": vira "tesco finest"."""
+    return valor.split(":", 1)[-1].replace("-", " ").strip()
+
+
+def safra_no_nome(nome):
+    """Procura um ano (1900 a 2099) no nome do vinho, ex.: "Malbec Reserva 2021" -> 2021."""
+    achado = re.search(r"\b(19\d{2}|20\d{2})\b", nome or "")
+    return int(achado.group(1)) if achado else None
+
+
+def buscar_open_food_facts(termo, limite):
+    """Busca vinhos por texto no Open Food Facts (serviço de busca novo, que não exige login)."""
+    try:
+        resposta = requests.get(
+            const.URL_BUSCA_OPEN_FOOD_FACTS,
+            headers={"User-Agent": const.USER_AGENT},
+            params={
+                "q": f'{termo} categories:"en:wines"',  # só produtos da categoria vinhos
+                "page_size": limite,
+                "fields": "code,product_name,brands,categories,nutriments,countries",
+            },
+            timeout=const.TIMEOUT_API_SEGUNDOS,
+        )
+        resposta.raise_for_status()
+        produtos = resposta.json().get("hits", [])
+    except (requests.RequestException, ValueError) as erro:
+        raise ErroBusca(str(erro)) from erro
+
+    vinhos = []
+    for produto in produtos:
+        nome = (produto.get("product_name") or "").strip()
+        if not nome:
+            continue
+        nutrientes = produto.get("nutriments") or {}
+        acucar = para_numero(nutrientes.get("sugars_100g"))
+        vinho = {
+            "nome": nome,
+            "produtor": ", ".join(sem_prefixo(m) for m in produto.get("brands") or []) or None,
+            "pais": ", ".join(sem_prefixo(p).title() for p in produto.get("countries") or []) or None,
+            "safra": safra_no_nome(nome),
+            "tipo": tipo_pelas_categorias(produto.get("categories") or []),
+            "codigo_barras": produto.get("code"),
+            "fonte": "Open Food Facts",
+            # açúcar vem em g/100 mL; o dataset usa g/L
+            **validar_laboratorio({"alcool": nutrientes.get("alcohol_100g"),
+                                   "acucar_residual": acucar * 10 if acucar is not None else None}),
+        }
+        vinhos.append(vinho)
+    return vinhos
+
+
+def paginas_da_busca(resposta):
+    """Todas as páginas que o Google Search consultou: {domínio: url}.
+    O título do trecho costuma ser o domínio (ex.: "kaikenwines.com"); a url é um
+    redirecionamento do Google que leva à página."""
+    paginas = {}
+    try:
+        trechos = resposta.candidates[0].grounding_metadata.grounding_chunks or []
+    except (AttributeError, IndexError, TypeError):
+        return paginas
+    for trecho in trechos:
+        web = getattr(trecho, "web", None)
+        if not web or not (web.uri or "").startswith("https://"):
+            continue
+        for valor in (getattr(web, "domain", None), getattr(web, "title", None)):
+            if valor and "." in valor and " " not in valor:
+                paginas.setdefault(valor.lower().removeprefix("www."), web.uri)
+    return paginas
+
+
+# Palavras comuns em nomes de vinícolas: não servem para reconhecer o site do produtor
+PALAVRAS_GENERICAS = {"vinhos", "vinho", "wines", "wine", "winery", "bodega", "bodegas", "vina", "vinos",
+                      "quinta", "adega", "estate", "vineyard", "vineyards", "cellars", "domaine", "chateau"}
+
+
+def site_do_produtor(produtor, paginas):
+    """Procura, entre as páginas consultadas, uma do site do produtor
+    (ex.: produtor "Kaiken" -> kaikenwines.com). Retorna a url ou None."""
+    palavras = [p for p in normalizar(produtor).split() if len(p) >= 4 and p not in PALAVRAS_GENERICAS]
+    if not palavras:
+        return None
+    juntas = "".join(normalizar(produtor).split())
+    for dominio, url in paginas.items():
+        nome_site = dominio.split(".")[0].replace("-", "")
+        if juntas in nome_site or any(p in nome_site for p in palavras):
+            return url
+    return None
+
+
+def validar_url_compra(url, dominios):
+    """Aceita o link de compra só se for https e de um site que a busca consultou.
+    Um endereço que não veio da busca pode ter sido inventado pelo modelo: vira None
+    e a tela usa a pesquisa do Google no lugar."""
+    if not isinstance(url, str) or not url.startswith("https://") or len(url) > 500:
+        return None
+    host = (urlparse(url).hostname or "").lower().removeprefix("www.")
+    if any(host == d or host.endswith("." + d) for d in dominios):
+        return url
+    return None
+
+
+def buscar_internet(cliente, types, termo, limite):
+    """Pede ao Gemini, com Google Search, uma lista de vinhos reais com a ficha técnica.
+    Retorna (vinhos, fontes). Sem páginas de fonte, a lista é descartada (pode ser inventada)."""
+    pesquisa = cliente.models.generate_content(
+        model=const.MODELO_GEMINI,
+        contents=PROMPT_PESQUISA_LISTA.format(termo=termo, limite=limite),
+        config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]),
+    )
+    fontes = fontes_da_busca(pesquisa)
+    if not fontes:
+        return None, []
+
+    extracao = cliente.models.generate_content(
+        model=const.MODELO_GEMINI,
+        contents=PROMPT_EXTRAIR_LISTA.format(relatorio=pesquisa.text or ""),
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    lista = extrair_json(extracao.text or "").get("vinhos") or []
+    paginas = paginas_da_busca(pesquisa)
+
+    vinhos = []
+    for dados in lista[:limite]:
+        if not isinstance(dados, dict) or not dados.get("nome"):
+            continue
+        safra = para_numero(dados.get("safra"))
+        vinhos.append({
+            "nome": str(dados["nome"])[:120],
+            "produtor": dados.get("produtor") or None,
+            "pais": dados.get("pais") or None,
+            "safra": int(safra) if safra and 1900 <= safra <= 2100 else None,
+            "tipo": dados.get("tipo") if dados.get("tipo") in (0, 1) else None,
+            "fonte": "Internet (Gemini)",
+            # 1º o link citado no relatório (se for de um site consultado); 2º o site do produtor
+            "url_compra": (validar_url_compra(dados.get("url_compra"), paginas)
+                           or site_do_produtor(dados.get("produtor"), paginas)),
+            **validar_laboratorio(dados),
+        })
+    return vinhos, fontes
+
+
+def chave_vinho(vinho):
+    """Identifica repetidos: mesmo nome, produtor e safra (sem acento/maiúscula)."""
+    return (normalizar(vinho.get("nome")), normalizar(vinho.get("produtor")), vinho.get("safra"))
+
+
+def juntar_sem_repetidos(*listas):
+    """Junta as listas das fontes. Se o mesmo vinho aparecer duas vezes, fica o primeiro
+    e ele ganha os campos que só o segundo tinha (ex.: código de barras + dados de laboratório)."""
+    unicos = {}
+    for lista in listas:
+        for vinho in lista:
+            chave = chave_vinho(vinho)
+            if chave not in unicos:
+                unicos[chave] = dict(vinho)
+                continue
+            existente = unicos[chave]
+            for campo, valor in vinho.items():
+                if existente.get(campo) is None and valor is not None:
+                    existente[campo] = valor
+    return list(unicos.values())
+
+
+def procurar_vinhos(termo, limite=const.LIMITE_BUSCA_PADRAO):
+    """Busca vinhos por texto no Open Food Facts e na internet (Gemini + Google Search).
+
+    Uma fonte que falhar não derruba a outra: o problema vira um aviso.
+    Retorna {"vinhos": [...], "fontes": [...], "avisos": [...]} (sem a classificação do modelo).
+    """
+    chave_cache = (normalizar(termo), limite)
+    guardado = _CACHE_BUSCA.get(chave_cache)
+    if guardado and time.time() - guardado[0] < const.CACHE_BUSCA_SEGUNDOS:
+        return guardado[1]
+
+    avisos = []
+    try:
+        do_off = buscar_open_food_facts(termo, limite)
+    except ErroBusca as erro:
+        logger.warning("Busca no Open Food Facts falhou: %s", erro)
+        do_off = []
+        avisos.append(const.MSG_BUSCA_OFF_FALHOU)
+
+    da_internet, fontes = [], []
+    cliente, types = criar_cliente_gemini()
+    if cliente is None:
+        avisos.append(const.MSG_BUSCA_SEM_CHAVE)
+    else:
+        try:
+            da_internet, fontes = buscar_internet(cliente, types, termo, limite)
+            if da_internet is None:
+                da_internet = []
+                avisos.append(const.MSG_BUSCA_SEM_FONTES)
+        except Exception:  # o SDK lança vários tipos de erro de rede/API
+            logger.exception("Busca na internet falhou")
+            avisos.append(const.MSG_BUSCA_INTERNET_FALHOU)
+
+    # A internet vem primeiro: costuma ter mais dados de laboratório
+    resultado = {"vinhos": juntar_sem_repetidos(da_internet, do_off), "fontes": fontes, "avisos": avisos}
+    logger.info("Busca: %d do Open Food Facts, %d da internet, %d sem repetidos",
+                len(do_off), len(da_internet), len(resultado["vinhos"]))
+
+    # Só guarda no cache se nenhuma fonte falhou (senão a próxima tentativa já repetiria a falha)
+    if not avisos or avisos == [const.MSG_BUSCA_SEM_CHAVE]:
+        if len(_CACHE_BUSCA) >= const.CACHE_BUSCA_MAXIMO:
+            _CACHE_BUSCA.pop(next(iter(_CACHE_BUSCA)))  # remove a busca mais antiga
+        _CACHE_BUSCA[chave_cache] = (time.time(), resultado)
+    return resultado
