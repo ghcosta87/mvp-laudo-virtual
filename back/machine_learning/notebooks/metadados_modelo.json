@@ -1,0 +1,39 @@
+{
+  "algoritmo": "KNN",
+  "versao_sklearn": "1.10.0",
+  "atributos": [
+    "acidez_fixa",
+    "acidez_volatil",
+    "acido_citrico",
+    "acucar_residual",
+    "cloretos",
+    "so2_livre",
+    "so2_total",
+    "densidade",
+    "ph",
+    "sulfatos",
+    "alcool",
+    "tipo"
+  ],
+  "nota_corte": 7,
+  "metricas_teste": {
+    "acuracia": 0.8677,
+    "precisao": 0.6795,
+    "recall": 0.6211,
+    "f1": 0.649
+  },
+  "desvios": {
+    "acidez_fixa": 1.3078,
+    "acidez_volatil": 0.1644,
+    "acido_citrico": 0.1456,
+    "acucar_residual": 4.7514,
+    "cloretos": 0.0346,
+    "so2_livre": 17.7404,
+    "so2_total": 56.4015,
+    "densidade": 0.003,
+    "ph": 0.1607,
+    "sulfatos": 0.1488,
+    "alcool": 1.1887,
+    "tipo": 0.4304
+  }
+}

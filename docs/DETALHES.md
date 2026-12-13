@@ -21,9 +21,13 @@ Cortez et al., 2009). São 6.497 vinhos verdes portugueses (1.599 tintos e 4.898
 físico-químicas (acidez, açúcar residual, cloretos, SO₂, densidade, pH, sulfatos, álcool...) e uma nota de qualidade
 de 0 a 10 dada por especialistas.
 
+**Duplicatas removidas:** 1.177 linhas são cópias exatas de outras (mesmas medidas, mesmo tipo e mesma nota). Elas foram
+removidas antes do holdout, porque deixariam cerca de 27% do teste com uma cópia no treino (vazamento de dados) e
+inflariam as métricas. Sobram **5.320 vinhos** (1.359 tintos e 3.961 brancos).
+
 **Problema de classificação:** o vinho é de **alta qualidade** (nota ≥ 7) ou **comum** (nota ≤ 6)?
-Apenas ~20% dos vinhos são de alta qualidade, então as classes são desbalanceadas e a métrica principal é o **F1-score**
-(a acurácia sozinha engana: chutar "comum" sempre já acerta 80%).
+Apenas ~19% dos vinhos são de alta qualidade, então as classes são desbalanceadas e a métrica principal é o **F1-score**
+(a acurácia sozinha engana: chutar "comum" sempre já acerta 81%).
 
 **Resultado do notebook** (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
 4 algoritmos × dados originais, padronizados e normalizados, como no material da aula).
@@ -31,10 +35,13 @@ A tabela mostra a melhor visão dos dados de cada algoritmo:
 
 | Modelo | F1 (validação cruzada) | Acurácia (teste) | Precisão (teste) | Recall (teste) | F1 (teste) |
 |---|---|---|---|---|---|
-| **KNN** (padronizado, k=7, manhattan) ✅ | 0,648 | 0,884 | 0,731 | 0,648 | **0,687** |
-| SVM (padronizado, C=100, gamma=1) | 0,626 | 0,861 | 0,668 | 0,582 | 0,622 |
-| Árvore de Classificação (normalizado) | 0,568 | 0,837 | 0,583 | 0,605 | 0,594 |
-| Naive Bayes (dados originais) | 0,491 | 0,742 | 0,397 | 0,594 | 0,476 |
+| **KNN** (padronizado, k=1, manhattan) ✅ | 0,519 | 0,812 | 0,505 | 0,515 | **0,510** |
+| Naive Bayes (dados originais) | 0,496 | 0,773 | 0,432 | 0,609 | 0,505 |
+| SVM (padronizado, C=100, gamma=0,1) | 0,467 | 0,836 | 0,599 | 0,421 | 0,494 |
+| Árvore de Classificação (padronizado) | 0,429 | 0,792 | 0,453 | 0,455 | 0,454 |
+
+Com as duplicatas, o KNN chegava a F1 de 0,687 no teste, mas esse número vinha das cópias. Sem elas, os quatro
+algoritmos ficam próximos: as medidas físico-químicas explicam só parte da nota dada pelos especialistas.
 
 O modelo exportado é um **pipeline** completo (`KNNImputer → StandardScaler → KNN`), salvo com `pickle` em
 `back/ml_model/modelo_vinho.pkl`.
@@ -157,10 +164,10 @@ que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste f
 
 | Métrica (classe "alta qualidade") | Mínimo | Modelo atual | Por quê |
 |---|---|---|---|
-| Acurácia | 0,85 | 0,884 | precisa superar com folga o chute "sempre comum" (~0,80) |
-| Precisão | 0,65 | 0,731 | de cada 100 vinhos recomendados, ao menos 65 devem ser bons |
-| Recall | 0,60 | 0,648 | o app deve encontrar ao menos 60% dos vinhos bons |
-| F1 | 0,62 | 0,687 | métrica principal, equilibra precisão e recall |
+| Acurácia | 0,80 | 0,812 | piso geral; o teste "supera o chute" exige ainda ser melhor que "sempre comum" (0,810) |
+| Precisão | 0,45 | 0,505 | de cada 100 vinhos recomendados, ao menos 45 devem ser bons |
+| Recall | 0,45 | 0,515 | o app deve encontrar ao menos 45% dos vinhos bons |
+| F1 | 0,48 | 0,510 | métrica principal, equilibra precisão e recall |
 
 Também verifica se o modelo supera o chute "sempre comum", se aceita entrada só com dados do rótulo (campos vazios)
 e se os atributos do golden dataset batem com os do modelo. `tests/test_api.py` testa as rotas `/comparacao` e `/predicao` com o modelo embarcado.
@@ -245,7 +252,7 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
 - Com apenas tipo e álcool, a previsão é aproximada (o app avisa quais campos foram estimados).
 - A semelhança é uma regra de distância, não um modelo treinado com o gosto do usuário. Com mais avaliações (gostei / não gostei),
   daria para treinar um classificador pessoal.
-- Linhas duplicadas no dataset podem deixar a avaliação um pouco otimista (detalhes no notebook).
+- Sem as duplicatas, o desempenho é modesto (F1 ≈ 0,51): a nota de especialistas depende de fatores que as 11 medidas não capturam.
 
 ---
 
