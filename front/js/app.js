@@ -113,6 +113,15 @@ const montarFormulario = (container) => {
             <input type="file" id="${lado}-arquivo" accept="image/*" capture="environment" hidden>
         </div>
 
+        <!-- Código de barras digitado ou colado (sem câmera) -->
+        <div class="input-group input-group-sm mb-3">
+            <input type="text" id="${lado}-codigo" class="form-control" inputmode="numeric" maxlength="20"
+                placeholder="Cole ou digite o código de barras (EAN)" aria-label="Código de barras">
+            <button type="button" class="btn btn-outline-vinho" data-acao="buscar-codigo" data-mdb-ripple-init>
+                <i class="fas fa-magnifying-glass me-1"></i> Buscar
+            </button>
+        </div>
+
         <div id="${lado}-aviso" class="alert alert-info py-2 small d-none"></div>
 
         <div class="row g-3">
@@ -155,6 +164,22 @@ const montarFormulario = (container) => {
             enviarFotoRotulo(lado, arquivo)
         }
         evento.target.value = ""
+    })
+    // Código de barras digitado/colado: aceita espaços e hífens ("789 1234-56789") e busca
+    const buscarCodigoDigitado = () => {
+        const codigo = campo(lado, "codigo").value.replace(/[\s-]/g, "")
+        if (!codigo) {
+            mostrarToast("Digite ou cole o código de barras.", "erro")
+            return
+        }
+        tratarCodigoLido(lado, codigo)
+    }
+    container.querySelector("[data-acao=buscar-codigo]").addEventListener("click", buscarCodigoDigitado)
+    campo(lado, "codigo").addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter") {
+            evento.preventDefault()  // Enter aqui busca o código, não envia a comparação
+            buscarCodigoDigitado()
+        }
     })
     container.querySelector("[data-acao=laboratorio]").addEventListener("click", () => {
         campo(lado, "laboratorio").classList.toggle("d-none")
