@@ -11,8 +11,9 @@ from flask_openapi3 import Info, OpenAPI, Tag
 import busca_vinhos
 import constantes as const
 import modelo
-from schemas import (CodigoPathSchema, ErroSchema, InfoModeloSchema,
-                     PredicaoSchema, ResultadoPredicaoSchema, RotuloFormSchema,
+from schemas import (CodigoPathSchema, ComparacaoSchema, ErroSchema,
+                     InfoModeloSchema, PredicaoSchema, ResultadoComparacaoSchema,
+                     ResultadoPredicaoSchema, RotuloFormSchema,
                      VinhoEncontradoSchema)
 
 load_dotenv()
@@ -68,6 +69,16 @@ def predicao(body: PredicaoSchema):
     # Loga só o resultado, nunca os dados do usuário (ver README, seção de segurança)
     logger.info("Predição: %s (afinidade=%s, %d favoritos)",
                 resultado["veredito"], resultado["afinidade"], len(favoritos))
+    return resultado, HTTPStatus.OK
+
+
+@app.post("/comparacao", tags=[tag_modelo],
+          responses={HTTPStatus.OK: ResultadoComparacaoSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
+def comparacao(body: ComparacaoSchema):
+    """Compara o vinho que o usuário aprecia com o vinho que ele quer experimentar."""
+    resultado = modelo.comparar_vinhos(body.apreciado.model_dump(), body.experimentar.model_dump())
+    # Loga só o resultado, nunca os dados do usuário (ver docs/DETALHES.md, segurança)
+    logger.info("Comparação: %s (afinidade=%s)", resultado["veredito"], resultado["afinidade"])
     return resultado, HTTPStatus.OK
 
 

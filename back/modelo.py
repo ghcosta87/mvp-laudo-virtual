@@ -79,8 +79,14 @@ def calcular_afinidade(vinho, favoritos):
     return round(1 / (1 + menor_distancia), 3)
 
 
-def montar_veredito(alta_qualidade, afinidade):
-    """Junta a predição do modelo com o gosto do usuário em uma resposta simples."""
+def montar_veredito(alta_qualidade, afinidade,
+                    com_referencia="seus favoritos", de_referencia="dos seus favoritos"):
+    """Junta a predição do modelo com o gosto do usuário em uma resposta simples.
+
+    `com_referencia` e `de_referencia` são como o texto chama os vinhos de comparação,
+    já com a preposição certa ("com seus favoritos" / "diferente dos seus favoritos"
+    na /predicao, "com o vinho" / "diferente do vinho que você aprecia" na /comparacao).
+    """
     if afinidade is None:
         if alta_qualidade:
             return "boa_aposta", "O modelo prevê alta qualidade. Marque vinhos que você gostou para uma resposta personalizada."
@@ -88,12 +94,58 @@ def montar_veredito(alta_qualidade, afinidade):
 
     parecido = afinidade >= const.AFINIDADE_MINIMA
     if alta_qualidade and parecido:
-        return "vai_gostar", "Você provavelmente vai gostar: é bem avaliado e parecido com seus favoritos."
+        return "vai_gostar", f"Você provavelmente vai gostar: é bem avaliado e parecido com {com_referencia}."
     if alta_qualidade:
-        return "vale_arriscar", "É bem avaliado, mas diferente do que você costuma gostar. Vale arriscar!"
+        return "vale_arriscar", f"É bem avaliado, mas diferente {de_referencia}. Vale arriscar!"
     if parecido:
-        return "talvez", "Parecido com seus favoritos, mas o modelo prevê qualidade comum."
-    return "nao_e_pra_voce", "Provavelmente não é para você: qualidade comum e diferente dos seus favoritos."
+        return "talvez", f"Parecido com {com_referencia}, mas o modelo prevê qualidade comum."
+    return "nao_e_pra_voce", f"Provavelmente não é para você: qualidade comum e diferente {de_referencia}."
+
+
+def comparar_atributos(apreciado, experimentar):
+    """Lista lado a lado os atributos informados em pelo menos um dos vinhos.
+    Os dados que costumam estar no rótulo vêm primeiro."""
+    do_rotulo = ["tipo", "alcool", "acucar_residual"]
+    ordem = do_rotulo + [a for a in ATRIBUTOS if a not in do_rotulo]
+    linhas = []
+    for atributo in ordem:
+        valor_apreciado = apreciado.get(atributo)
+        valor_experimentar = experimentar.get(atributo)
+        if valor_apreciado is None and valor_experimentar is None:
+            continue
+        linhas.append({
+            "atributo": atributo,
+            "apreciado": valor_apreciado,
+            "experimentar": valor_experimentar,
+        })
+    return linhas
+
+
+def comparar_vinhos(apreciado, experimentar):
+    """Fluxo da rota /comparacao: avalia os dois vinhos com o modelo e mede
+    o quanto o vinho a experimentar se parece com o vinho que o usuário aprecia."""
+    avaliacoes = {}
+    for chave, vinho in (("apreciado", apreciado), ("experimentar", experimentar)):
+        entrada, campos_estimados = montar_entrada(vinho)
+        alta_qualidade, confianca = prever_qualidade(entrada)
+        avaliacoes[chave] = {
+            "alta_qualidade": alta_qualidade,
+            "confianca": confianca,
+            "campos_estimados": campos_estimados,
+        }
+
+    afinidade = calcular_afinidade(experimentar, [apreciado])
+    veredito, mensagem = montar_veredito(avaliacoes["experimentar"]["alta_qualidade"], afinidade,
+                                         com_referencia="o vinho que você aprecia",
+                                         de_referencia="do vinho que você aprecia")
+
+    return {
+        **avaliacoes,
+        "afinidade": afinidade,
+        "veredito": veredito,
+        "mensagem": mensagem,
+        "atributos": comparar_atributos(apreciado, experimentar),
+    }
 
 
 def avaliar_vinho(vinho, favoritos):

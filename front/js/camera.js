@@ -5,15 +5,23 @@ const areaCamera = document.getElementById("area-camera")
 const videoRotulo = document.getElementById("video-rotulo")
 const canvasRotulo = document.getElementById("canvas-rotulo")
 const btnCapturar = document.getElementById("btn-capturar")
+const cameraDestino = document.getElementById("camera-destino")
 
 let leitorCodigo = null      // instância do Html5Qrcode
 let streamRotulo = null      // stream da câmera para a foto do rótulo
 let aoCapturarFoto = null    // callback chamado com a foto capturada
 
-// Abre a câmera e chama aoLer(texto) quando encontrar um código de barras ou QR code
-const abrirLeitorCodigo = async (aoLer) => {
-    await fecharCamera()
+// Mostra na área da câmera para qual vinho a leitura vai e rola a tela até ela
+const mostrarAreaCamera = (destino) => {
+    cameraDestino.textContent = destino ? `Lendo dados para: ${destino}` : ""
     areaCamera.classList.remove("d-none")
+    areaCamera.scrollIntoView({ behavior: "smooth" })
+}
+
+// Abre a câmera e chama aoLer(texto) quando encontrar um código de barras ou QR code
+const abrirLeitorCodigo = async (aoLer, destino) => {
+    await fecharCamera()
+    mostrarAreaCamera(destino)
 
     leitorCodigo = new Html5Qrcode("leitor-codigo")
     try {
@@ -32,7 +40,7 @@ const abrirLeitorCodigo = async (aoLer) => {
 }
 
 // Abre a câmera em modo vídeo; o botão Capturar tira a foto e chama aoCapturar(blob)
-const abrirCameraRotulo = async (aoCapturar) => {
+const abrirCameraRotulo = async (aoCapturar, destino) => {
     await fecharCamera()
     try {
         streamRotulo = await navigator.mediaDevices.getUserMedia({
@@ -44,7 +52,7 @@ const abrirCameraRotulo = async (aoCapturar) => {
     }
     aoCapturarFoto = aoCapturar
     videoRotulo.srcObject = streamRotulo
-    areaCamera.classList.remove("d-none")
+    mostrarAreaCamera(destino)
     videoRotulo.classList.remove("d-none")
     btnCapturar.classList.remove("d-none")
 }

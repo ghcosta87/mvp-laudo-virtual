@@ -36,3 +36,32 @@ def test_predicao_rejeita_dados_invalidos(cliente):
 def test_codigo_de_barras_invalido(cliente):
     resposta = cliente.get("/vinhos/codigo/abc")
     assert resposta.status_code == HTTPStatus.BAD_REQUEST
+
+
+def test_comparacao_de_dois_vinhos(cliente):
+    corpo = {
+        "apreciado": {"nome": "Meu tinto", "tipo": 1, "alcool": 13.5},
+        "experimentar": {"tipo": 1, "alcool": 12.0, "acucar_residual": 2.0},
+    }
+    resposta = cliente.post("/comparacao", json=corpo)
+    assert resposta.status_code == HTTPStatus.OK
+    dados = resposta.get_json()
+    for lado in ("apreciado", "experimentar"):
+        assert isinstance(dados[lado]["alta_qualidade"], bool)
+    assert 0 < dados["afinidade"] <= 1
+    assert "acucar_residual" not in dados["experimentar"]["campos_estimados"]
+    assert "acucar_residual" in dados["apreciado"]["campos_estimados"]
+    atributos = {linha["atributo"]: linha for linha in dados["atributos"]}
+    assert atributos["alcool"] == {"atributo": "alcool", "apreciado": 13.5, "experimentar": 12.0}
+    assert atributos["acucar_residual"]["apreciado"] is None
+
+
+def test_comparacao_de_vinhos_iguais_tem_afinidade_maxima(cliente):
+    vinho = {"tipo": 0, "alcool": 11.0}
+    resposta = cliente.post("/comparacao", json={"apreciado": vinho, "experimentar": vinho})
+    assert resposta.get_json()["afinidade"] == 1.0
+
+
+def test_comparacao_exige_os_dois_vinhos(cliente):
+    resposta = cliente.post("/comparacao", json={"apreciado": {"tipo": 1}})
+    assert resposta.status_code == HTTPStatus.UNPROCESSABLE_ENTITY

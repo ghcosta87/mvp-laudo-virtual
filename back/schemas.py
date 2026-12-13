@@ -41,6 +41,33 @@ class ResultadoPredicaoSchema(BaseModel):
     campos_estimados: list[str]
 
 
+class ComparacaoSchema(BaseModel):
+    """Vinho que o usuário já aprecia (referência) e vinho que ele quer experimentar."""
+    apreciado: VinhoSchema
+    experimentar: VinhoSchema
+
+
+class AvaliacaoVinhoSchema(BaseModel):
+    alta_qualidade: bool
+    confianca: Optional[float] = Field(None, description="probabilidade da classe prevista (0 a 1)")
+    campos_estimados: list[str]
+
+
+class AtributoComparadoSchema(BaseModel):
+    atributo: str
+    apreciado: Optional[float] = None
+    experimentar: Optional[float] = None
+
+
+class ResultadoComparacaoSchema(BaseModel):
+    apreciado: AvaliacaoVinhoSchema
+    experimentar: AvaliacaoVinhoSchema
+    afinidade: float = Field(..., description="semelhança entre os dois vinhos (0 a 1)")
+    veredito: str
+    mensagem: str
+    atributos: list[AtributoComparadoSchema]
+
+
 class CodigoPathSchema(BaseModel):
     codigo: str = Field(..., description="código de barras (EAN/UPC) lido da garrafa")
 

@@ -1,7 +1,13 @@
-// Prova Virtual - lógica da tela
+// Prova Virtual - lógica da tela de comparação
 
 const URL_API = "http://127.0.0.1:5000"
 const CHAVE_FAVORITOS = "prova_virtual_favoritos"
+
+// Os dois lados da comparação
+const LADOS = {
+    apreciado: "Vinho que eu aprecio",
+    experimentar: "Vinho que quero experimentar",
+}
 
 // Atributos de laboratório: quase nunca estão no rótulo, por isso são opcionais
 const CAMPOS_LABORATORIO = [
@@ -18,10 +24,10 @@ const CAMPOS_LABORATORIO = [
 const CAMPOS_NUMERICOS = ["alcool", "acucar_residual", ...CAMPOS_LABORATORIO.map(c => c.id)]
 
 const NOMES_CAMPOS = {
-    alcool: "álcool", acucar_residual: "açúcar", acidez_fixa: "acidez fixa",
-    acidez_volatil: "acidez volátil", acido_citrico: "ácido cítrico", cloretos: "cloretos",
-    so2_livre: "SO₂ livre", so2_total: "SO₂ total", densidade: "densidade", ph: "pH",
-    sulfatos: "sulfatos",
+    tipo: "Tipo", alcool: "Álcool (% vol.)", acucar_residual: "Açúcar (g/L)",
+    acidez_fixa: "Acidez fixa", acidez_volatil: "Acidez volátil", acido_citrico: "Ácido cítrico",
+    cloretos: "Cloretos", so2_livre: "SO₂ livre", so2_total: "SO₂ total", densidade: "Densidade",
+    ph: "pH", sulfatos: "Sulfatos",
 }
 
 const VEREDITOS = {
@@ -29,13 +35,9 @@ const VEREDITOS = {
     vale_arriscar: "🍷🤔",
     talvez: "🍷🙂",
     nao_e_pra_voce: "🍷🙅",
-    boa_aposta: "🍷👍",
-    comum: "🍷😐",
 }
 
-const formVinho = document.getElementById("form-vinho")
-const avisoFonte = document.getElementById("aviso-fonte")
-let ultimoVinhoAvaliado = null
+const formComparacao = document.getElementById("form-comparacao")
 
 
 // ---------- Utilidades ----------
@@ -65,41 +67,111 @@ const escaparHtml = (texto) => {
     return div.innerHTML
 }
 
-const mostrarAviso = (texto) => {
-    avisoFonte.textContent = texto
-    avisoFonte.classList.remove("d-none")
+const campo = (lado, id) => document.getElementById(`${lado}-${id}`)
+
+const mostrarAviso = (lado, texto) => {
+    const aviso = campo(lado, "aviso")
+    aviso.textContent = texto
+    aviso.classList.remove("d-none")
+}
+
+const esconderAviso = (lado) => campo(lado, "aviso").classList.add("d-none")
+
+const atualizarLabels = (lado) => {
+    document.querySelectorAll(`[data-lado=${lado}] .form-outline`)
+        .forEach(el => mdb.Input.getOrCreateInstance(el).update())
 }
 
 
-// ---------- Formulário ----------
+// ---------- Formulário (um por lado) ----------
 
-const montarCamposLaboratorio = () => {
-    let html = ""
-    CAMPOS_LABORATORIO.forEach(campo => {
-        html += `
-            <div class="col-sm-4">
+const htmlCampoNumerico = (lado, id, rotulo, passo, colunas = "col-sm-4") => `
+    <div class="${colunas}">
+        <div class="form-outline" data-mdb-input-init>
+            <input type="number" id="${lado}-${id}" class="form-control" step="${passo}" min="0">
+            <label class="form-label" for="${lado}-${id}">${rotulo}</label>
+        </div>
+    </div>`
+
+const montarFormulario = (container) => {
+    const lado = container.dataset.lado
+    const camposLaboratorio = CAMPOS_LABORATORIO
+        .map(c => htmlCampoNumerico(lado, c.id, c.rotulo, c.passo))
+        .join("")
+
+    container.innerHTML = `
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-vinho btn-sm" data-acao="codigo" data-mdb-ripple-init>
+                <i class="fas fa-qrcode me-1"></i> Código / QR
+            </button>
+            <button type="button" class="btn btn-vinho btn-sm" data-acao="foto" data-mdb-ripple-init>
+                <i class="fas fa-camera me-1"></i> Foto do rótulo
+            </button>
+            <label class="btn btn-outline-secondary btn-sm mb-0" for="${lado}-arquivo" data-mdb-ripple-init>
+                <i class="fas fa-upload me-1"></i> Enviar imagem
+            </label>
+            <input type="file" id="${lado}-arquivo" accept="image/*" capture="environment" hidden>
+        </div>
+
+        <div id="${lado}-aviso" class="alert alert-info py-2 small d-none"></div>
+
+        <div class="row g-3">
+            <div class="col-12">
                 <div class="form-outline" data-mdb-input-init>
-                    <input type="number" id="${campo.id}" class="form-control" step="${campo.passo}" min="0">
-                    <label class="form-label" for="${campo.id}">${campo.rotulo}</label>
+                    <input type="text" id="${lado}-nome" class="form-control" maxlength="120">
+                    <label class="form-label" for="${lado}-nome">Nome do vinho (opcional)</label>
                 </div>
-            </div>`
-    })
-    const container = document.getElementById("campos-laboratorio")
-    container.innerHTML = html
+            </div>
+            <div class="col-sm-4">
+                <div class="btn-group w-100" role="group" aria-label="Tipo do vinho">
+                    <input type="radio" class="btn-check" name="${lado}-tipo" id="${lado}-tipo-tinto" value="1" checked>
+                    <label class="btn btn-outline-vinho btn-sm" for="${lado}-tipo-tinto">Tinto</label>
+                    <input type="radio" class="btn-check" name="${lado}-tipo" id="${lado}-tipo-branco" value="0">
+                    <label class="btn btn-outline-vinho btn-sm" for="${lado}-tipo-branco">Branco</label>
+                </div>
+            </div>
+            ${htmlCampoNumerico(lado, "alcool", "Álcool (% vol.)", 0.1)}
+            ${htmlCampoNumerico(lado, "acucar_residual", "Açúcar (g/L)", 0.1)}
+        </div>
+
+        <!-- Dados de laboratório: opcionais, quase nunca estão no rótulo -->
+        <button type="button" class="btn btn-link px-0 mt-3" data-acao="laboratorio">
+            <i class="fas fa-flask me-1"></i> Dados de laboratório (opcional)
+        </button>
+        <div id="${lado}-laboratorio" class="row g-3 d-none">${camposLaboratorio}</div>`
+
     container.querySelectorAll(".form-outline").forEach(el => new mdb.Input(el))
+
+    // Botões de busca deste lado
+    container.querySelector("[data-acao=codigo]").addEventListener("click", () => {
+        abrirLeitorCodigo((texto) => tratarCodigoLido(lado, texto), LADOS[lado])
+    })
+    container.querySelector("[data-acao=foto]").addEventListener("click", () => {
+        abrirCameraRotulo((foto) => enviarFotoRotulo(lado, foto), LADOS[lado])
+    })
+    campo(lado, "arquivo").addEventListener("change", (evento) => {
+        const arquivo = evento.target.files[0]
+        if (arquivo) {
+            enviarFotoRotulo(lado, arquivo)
+        }
+        evento.target.value = ""
+    })
+    container.querySelector("[data-acao=laboratorio]").addEventListener("click", () => {
+        campo(lado, "laboratorio").classList.toggle("d-none")
+    })
 }
 
-// Lê o formulário e devolve só os campos preenchidos
-const lerFormulario = () => {
+// Lê o formulário de um lado e devolve só os campos preenchidos
+const lerFormulario = (lado) => {
     const vinho = {
-        tipo: Number(formVinho.querySelector("input[name=tipo]:checked").value),
+        tipo: Number(document.querySelector(`input[name=${lado}-tipo]:checked`).value),
     }
-    const nome = document.getElementById("nome").value.trim()
+    const nome = campo(lado, "nome").value.trim()
     if (nome) {
         vinho.nome = nome
     }
     CAMPOS_NUMERICOS.forEach(id => {
-        const valor = document.getElementById(id).value
+        const valor = campo(lado, id).value
         if (valor !== "") {
             vinho[id] = Number(valor)
         }
@@ -107,22 +179,35 @@ const lerFormulario = () => {
     return vinho
 }
 
-// Preenche o formulário com o que veio da API (rótulo ou código de barras)
-const preencherFormulario = (dados) => {
+// Preenche um lado com um vinho completo (ex.: favorito salvo)
+const preencherComVinho = (lado, vinho) => {
+    campo(lado, "nome").value = vinho.nome || ""
+    campo(lado, vinho.tipo === 0 ? "tipo-branco" : "tipo-tinto").checked = true
+    CAMPOS_NUMERICOS.forEach(id => {
+        campo(lado, id).value = vinho[id] ?? ""
+    })
+    // Se o favorito tem dados de laboratório, mostra a seção
+    if (CAMPOS_LABORATORIO.some(c => vinho[c.id] !== undefined)) {
+        campo(lado, "laboratorio").classList.remove("d-none")
+    }
+    atualizarLabels(lado)
+}
+
+// Preenche um lado com o que veio da API (rótulo ou código de barras)
+const preencherComBusca = (lado, dados) => {
     if (dados.nome) {
-        document.getElementById("nome").value = [dados.nome, dados.safra].filter(Boolean).join(" ")
+        campo(lado, "nome").value = [dados.nome, dados.safra].filter(Boolean).join(" ")
     }
     if (dados.tipo === 0 || dados.tipo === 1) {
-        document.getElementById(dados.tipo === 1 ? "tipo-tinto" : "tipo-branco").checked = true
+        campo(lado, dados.tipo === 1 ? "tipo-tinto" : "tipo-branco").checked = true
     }
     if (dados.alcool !== null && dados.alcool !== undefined) {
-        document.getElementById("alcool").value = dados.alcool
+        campo(lado, "alcool").value = dados.alcool
     }
     if (dados.acucar_residual !== null && dados.acucar_residual !== undefined) {
-        document.getElementById("acucar_residual").value = dados.acucar_residual
+        campo(lado, "acucar_residual").value = dados.acucar_residual
     }
-    // Atualiza a posição dos labels do MDB nos campos preenchidos
-    formVinho.querySelectorAll(".form-outline").forEach(el => mdb.Input.getOrCreateInstance(el).update())
+    atualizarLabels(lado)
 
     let texto = `Dados encontrados via ${dados.fonte}.`
     if (dados.produtor) {
@@ -134,66 +219,66 @@ const preencherFormulario = (dados) => {
     if (dados.tipo === null || dados.tipo === undefined) {
         texto += " Confira o tipo (tinto/branco)."
     }
-    mostrarAviso(texto)
+    mostrarAviso(lado, texto)
 }
 
 
 // ---------- Busca do vinho ----------
 
-const tratarCodigoLido = async (texto) => {
+const tratarCodigoLido = async (lado, texto) => {
     const codigo = texto.trim()
 
     // QR code de rótulo eletrônico costuma ser um link: só mostramos, não abrimos sozinhos
     if (codigo.startsWith("http")) {
-        mostrarAviso(`O QR code aponta para ${codigo}. Abra o link para ver os dados e digite-os abaixo.`)
+        mostrarAviso(lado, `O QR code aponta para ${codigo}. Abra o link para ver os dados e digite-os abaixo.`)
         return
     }
     if (!/^\d{8,14}$/.test(codigo)) {
-        mostrarAviso(`Código lido: "${codigo}". Não é um código de barras de produto.`)
+        mostrarAviso(lado, `Código lido: "${codigo}". Não é um código de barras de produto.`)
         return
     }
 
     try {
         const dados = await chamarApi(`/vinhos/codigo/${codigo}`)
-        preencherFormulario(dados)
+        preencherComBusca(lado, dados)
         mostrarToast("Vinho encontrado!")
     } catch (erro) {
         mostrarToast(erro.message, "erro")
     }
 }
 
-const enviarFotoRotulo = async (arquivo) => {
+const enviarFotoRotulo = async (lado, arquivo) => {
     const formData = new FormData()
     formData.append("imagem", arquivo, arquivo.name || "rotulo.jpg")
 
-    mostrarAviso("Lendo o rótulo...")
+    mostrarAviso(lado, "Lendo o rótulo...")
     try {
         const dados = await chamarApi("/vinhos/rotulo", { method: "POST", body: formData })
-        preencherFormulario(dados)
+        preencherComBusca(lado, dados)
         mostrarToast("Rótulo lido!")
     } catch (erro) {
-        avisoFonte.classList.add("d-none")
+        esconderAviso(lado)
         mostrarToast(erro.message, "erro")
     }
 }
 
 
-// ---------- Predição ----------
+// ---------- Comparação ----------
 
-const provarVinho = async (evento) => {
+const compararVinhos = async (evento) => {
     evento.preventDefault()
-    const vinho = lerFormulario()
-    const botao = document.getElementById("btn-provar")
+    const apreciado = lerFormulario("apreciado")
+    const experimentar = lerFormulario("experimentar")
+    const botao = document.getElementById("btn-comparar")
     botao.disabled = true
 
     try {
-        const resultado = await chamarApi("/predicao", {
+        const resultado = await chamarApi("/comparacao", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ vinho, favoritos: carregarFavoritos() }),
+            body: JSON.stringify({ apreciado, experimentar }),
         })
-        ultimoVinhoAvaliado = vinho
-        mostrarResultado(resultado)
+        mostrarResultado(resultado, apreciado, experimentar)
     } catch (erro) {
         mostrarToast(erro.message, "erro")
     } finally {
@@ -201,26 +286,70 @@ const provarVinho = async (evento) => {
     }
 }
 
-const mostrarResultado = (resultado) => {
+const formatarValor = (atributo, valor, estimados) => {
+    if (valor === null || valor === undefined) {
+        return estimados.includes(atributo)
+            ? '<span class="text-muted fst-italic">estimado</span>'
+            : '<span class="text-muted">-</span>'
+    }
+    if (atributo === "tipo") {
+        return valor === 1 ? "Tinto" : "Branco"
+    }
+    return escaparHtml(String(valor).replace(".", ","))
+}
+
+const htmlQualidade = (avaliacao) => {
+    const confianca = avaliacao.confianca !== null ? ` · ${Math.round(avaliacao.confianca * 100)}%` : ""
+    return avaliacao.alta_qualidade
+        ? `<span class="badge badge-alta">Alta (nota ≥ 7)${confianca}</span>`
+        : `<span class="badge badge-comum">Comum${confianca}</span>`
+}
+
+const mostrarResultado = (resultado, apreciado, experimentar) => {
     document.getElementById("resultado-vazio").classList.add("d-none")
     document.getElementById("resultado").classList.remove("d-none")
 
-    document.getElementById("veredito-emoji").textContent = VEREDITOS[resultado.veredito]
+    document.getElementById("veredito-emoji").textContent = VEREDITOS[resultado.veredito] || "🍷"
     document.getElementById("veredito-mensagem").textContent = resultado.mensagem
-    document.getElementById("res-qualidade").textContent =
-        resultado.alta_qualidade ? "Alta (nota ≥ 7)" : "Comum"
-    document.getElementById("res-confianca").textContent =
-        resultado.confianca !== null ? `${Math.round(resultado.confianca * 100)}%` : "-"
 
-    const afinidade = resultado.afinidade
-    document.getElementById("res-afinidade").textContent =
-        afinidade !== null ? `${Math.round(afinidade * 100)}%` : "sem favoritos"
-    document.getElementById("barra-afinidade").style.width = `${Math.round((afinidade || 0) * 100)}%`
+    const afinidade = Math.round(resultado.afinidade * 100)
+    document.getElementById("res-afinidade").textContent = `${afinidade}%`
+    document.getElementById("barra-afinidade").style.width = `${afinidade}%`
 
-    const estimados = resultado.campos_estimados.map(c => NOMES_CAMPOS[c]).filter(Boolean)
-    document.getElementById("res-estimados").textContent = estimados.length
-        ? `Estimados a partir de vinhos parecidos do dataset: ${estimados.join(", ")}. Quanto mais dados reais, mais confiável o resultado.`
+    // Nomes e qualidade prevista no topo da tabela
+    let html = `
+        <tr>
+            <th scope="row">Nome</th>
+            <td class="text-center">${escaparHtml(apreciado.nome || "Sem nome")}</td>
+            <td class="text-center">${escaparHtml(experimentar.nome || "Sem nome")}</td>
+        </tr>
+        <tr class="linha-qualidade">
+            <th scope="row">Qualidade prevista</th>
+            <td class="text-center">${htmlQualidade(resultado.apreciado)}</td>
+            <td class="text-center">${htmlQualidade(resultado.experimentar)}</td>
+        </tr>`
+
+    // Atributos informados em pelo menos um dos vinhos
+    resultado.atributos.forEach(linha => {
+        html += `
+        <tr>
+            <th scope="row">${NOMES_CAMPOS[linha.atributo] || escaparHtml(linha.atributo)}</th>
+            <td class="text-center">${formatarValor(linha.atributo, linha.apreciado, resultado.apreciado.campos_estimados)}</td>
+            <td class="text-center">${formatarValor(linha.atributo, linha.experimentar, resultado.experimentar.campos_estimados)}</td>
+        </tr>`
+    })
+    document.getElementById("tabela-comparacao").innerHTML = html
+
+    const estimados = new Set([
+        ...resultado.apreciado.campos_estimados,
+        ...resultado.experimentar.campos_estimados,
+    ])
+    document.getElementById("res-estimados").textContent = estimados.size
+        ? `${estimados.size} atributo(s) foram estimados a partir de vinhos parecidos do dataset. ` +
+          "Quanto mais dados reais, mais confiável o resultado."
         : "Todos os dados foram informados por você."
+
+    document.getElementById("card-resultado").scrollIntoView({ behavior: "smooth" })
 }
 
 
@@ -231,23 +360,53 @@ const carregarFavoritos = () => JSON.parse(localStorage.getItem(CHAVE_FAVORITOS)
 const salvarFavoritos = (favoritos) => {
     localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(favoritos))
     document.getElementById("contador-favoritos").textContent = favoritos.length
+    atualizarSelectFavoritos(favoritos)
 }
 
-const marcarGostei = () => {
-    if (!ultimoVinhoAvaliado) {
+const descreverVinho = (vinho) => {
+    const tipo = vinho.tipo === 1 ? "Tinto" : "Branco"
+    const alcool = vinho.alcool !== undefined ? ` · ${vinho.alcool}%` : ""
+    return `${vinho.nome || "Sem nome"} (${tipo}${alcool})`
+}
+
+const atualizarSelectFavoritos = (favoritos) => {
+    const select = document.getElementById("select-favorito")
+    select.innerHTML = '<option value="">Usar um favorito salvo…</option>'
+    favoritos.forEach((vinho, indice) => {
+        const opcao = document.createElement("option")
+        opcao.value = indice
+        opcao.textContent = descreverVinho(vinho)  // textContent: sem risco de XSS
+        select.appendChild(opcao)
+    })
+    select.disabled = favoritos.length === 0
+}
+
+const salvarApreciadoNosFavoritos = () => {
+    const vinho = lerFormulario("apreciado")
+    if (vinho.alcool === undefined && !vinho.nome) {
+        mostrarToast("Preencha pelo menos o nome ou o álcool antes de salvar.", "erro")
         return
     }
     const favoritos = carregarFavoritos()
-    favoritos.push(ultimoVinhoAvaliado)
+    favoritos.push(vinho)
     salvarFavoritos(favoritos)
-    mostrarToast("Adicionado aos favoritos!")
+    mostrarToast("Salvo nos favoritos!")
+}
+
+const usarFavorito = (indice) => {
+    const vinho = carregarFavoritos()[indice]
+    if (vinho) {
+        preencherComVinho("apreciado", vinho)
+        esconderAviso("apreciado")
+    }
 }
 
 const renderizarFavoritos = () => {
     const favoritos = carregarFavoritos()
     const lista = document.getElementById("lista-favoritos")
     if (!favoritos.length) {
-        lista.innerHTML = '<li class="list-group-item text-muted">Nenhum favorito ainda.</li>'
+        lista.innerHTML = '<li class="list-group-item text-muted">Nenhum favorito ainda. ' +
+            'Preencha o "Vinho que eu aprecio" e clique em <strong>Salvar nos favoritos</strong>.</li>'
         return
     }
     let html = ""
@@ -257,10 +416,16 @@ const renderizarFavoritos = () => {
         html += `
             <li class="list-group-item d-flex justify-content-between align-items-center">
                 <span><strong>${escaparHtml(vinho.nome || "Sem nome")}</strong><br>
-                <small class="text-muted">${tipo}${alcool}</small></span>
-                <button type="button" class="btn btn-link text-danger btn-remover" data-indice="${indice}">
-                    <i class="fas fa-trash"></i>
-                </button>
+                <small class="text-muted">${tipo}${escaparHtml(alcool)}</small></span>
+                <span class="text-nowrap">
+                    <button type="button" class="btn btn-outline-vinho btn-sm btn-usar" data-indice="${indice}">
+                        Usar
+                    </button>
+                    <button type="button" class="btn btn-link text-danger btn-remover" data-indice="${indice}"
+                        aria-label="Remover">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </span>
             </li>`
     })
     lista.innerHTML = html
@@ -290,32 +455,33 @@ const carregarInfoModelo = async () => {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    montarCamposLaboratorio()
+    document.querySelectorAll(".lado-vinho").forEach(montarFormulario)
     salvarFavoritos(carregarFavoritos())
     carregarInfoModelo()
 
-    formVinho.addEventListener("submit", provarVinho)
-    document.getElementById("btn-ler-codigo").addEventListener("click", () => abrirLeitorCodigo(tratarCodigoLido))
-    document.getElementById("btn-foto-rotulo").addEventListener("click", () => abrirCameraRotulo(enviarFotoRotulo))
-    document.getElementById("input-arquivo-rotulo").addEventListener("change", (evento) => {
-        const arquivo = evento.target.files[0]
-        if (arquivo) {
-            enviarFotoRotulo(arquivo)
+    formComparacao.addEventListener("submit", compararVinhos)
+    document.getElementById("btn-salvar-favorito").addEventListener("click", salvarApreciadoNosFavoritos)
+    document.getElementById("select-favorito").addEventListener("change", (evento) => {
+        if (evento.target.value !== "") {
+            usarFavorito(Number(evento.target.value))
         }
         evento.target.value = ""
     })
-    document.getElementById("btn-laboratorio").addEventListener("click", () => {
-        document.getElementById("campos-laboratorio").classList.toggle("d-none")
-    })
-    document.getElementById("btn-gostei").addEventListener("click", marcarGostei)
     document.getElementById("btn-favoritos").addEventListener("click", () => {
         renderizarFavoritos()
         mdb.Modal.getOrCreateInstance(document.getElementById("modal-favoritos")).show()
     })
     document.getElementById("lista-favoritos").addEventListener("click", (evento) => {
-        const botao = evento.target.closest(".btn-remover")
-        if (botao) {
-            removerFavorito(Number(botao.dataset.indice))
+        const remover = evento.target.closest(".btn-remover")
+        if (remover) {
+            removerFavorito(Number(remover.dataset.indice))
+            return
+        }
+        const usar = evento.target.closest(".btn-usar")
+        if (usar) {
+            usarFavorito(Number(usar.dataset.indice))
+            mdb.Modal.getInstance(document.getElementById("modal-favoritos")).hide()
+            mostrarToast("Favorito carregado em \"Vinho que eu aprecio\".")
         }
     })
 })

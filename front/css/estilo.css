@@ -79,9 +79,58 @@ body {
     line-height: 1.2;
 }
 
-#card-resultado {
-    position: sticky;
-    top: 1rem;
+/* Cartões dos dois vinhos comparados */
+.card-vinho {
+    border-top: 4px solid var(--vinho);
+}
+
+.card-experimentar {
+    border-top-color: var(--vinho-escuro);
+    background-color: #fff;
+}
+
+.etiqueta {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.2rem 0.6rem;
+    border-radius: 1rem;
+}
+
+.etiqueta-apreciado {
+    background-color: var(--vinho-claro);
+    color: var(--vinho);
+}
+
+.etiqueta-experimentar {
+    background-color: var(--vinho-escuro);
+    color: #fff;
+}
+
+/* Tabela de comparação */
+.tabela-comparacao th[scope="row"] {
+    font-weight: 500;
+    color: #555;
+}
+
+.tabela-comparacao thead th {
+    color: var(--vinho);
+}
+
+.linha-qualidade {
+    background-color: var(--vinho-claro);
+}
+
+.badge-alta {
+    background-color: var(--vinho);
+    color: #fff;
+}
+
+.badge-comum {
+    background-color: #e0e0e0;
+    color: #333;
 }
 
 /* Toast */
