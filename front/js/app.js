@@ -207,11 +207,26 @@ const preencherComBusca = (lado, dados) => {
     if (dados.acucar_residual !== null && dados.acucar_residual !== undefined) {
         campo(lado, "acucar_residual").value = dados.acucar_residual
     }
+
+    // Dados de laboratório vindos da ficha técnica (busca na internet)
+    const daFicha = dados.campos_ficha_tecnica || []
+    CAMPOS_LABORATORIO.forEach(c => {
+        if (dados[c.id] !== null && dados[c.id] !== undefined) {
+            campo(lado, c.id).value = dados[c.id]
+        }
+    })
+    if (daFicha.some(id => CAMPOS_LABORATORIO.some(c => c.id === id))) {
+        campo(lado, "laboratorio").classList.remove("d-none")
+    }
     atualizarLabels(lado)
 
     let texto = `Dados encontrados via ${dados.fonte}.`
     if (dados.produtor) {
         texto += ` Produtor: ${dados.produtor}.`
+    }
+    if (daFicha.length) {
+        const nomes = daFicha.map(id => NOMES_CAMPOS[id] || id).join(", ")
+        texto += ` Da ficha técnica: ${nomes}.`
     }
     if (dados.aviso) {
         texto += ` ${dados.aviso}`
@@ -220,6 +235,33 @@ const preencherComBusca = (lado, dados) => {
         texto += " Confira o tipo (tinto/branco)."
     }
     mostrarAviso(lado, texto)
+    mostrarFontes(lado, dados.fontes || [])
+}
+
+// Lista as páginas usadas na busca da ficha técnica. Monta os links com o DOM
+// (textContent) e só aceita https, para um título ou endereço vindo de fora
+// não conseguir injetar HTML ou javascript na página.
+const mostrarFontes = (lado, fontes) => {
+    const aviso = campo(lado, "aviso")
+    const validas = fontes.filter(f => typeof f.url === "string" && f.url.startsWith("https://"))
+    if (!validas.length) {
+        return
+    }
+    const lista = document.createElement("div")
+    lista.className = "mt-1"
+    lista.append("Fontes: ")
+    validas.forEach((fonte, indice) => {
+        const link = document.createElement("a")
+        link.href = fonte.url
+        link.target = "_blank"
+        link.rel = "noopener noreferrer"
+        link.textContent = fonte.titulo || `fonte ${indice + 1}`
+        lista.append(link)
+        if (indice < validas.length - 1) {
+            lista.append(" · ")
+        }
+    })
+    aviso.appendChild(lista)
 }
 
 

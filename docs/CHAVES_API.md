@@ -17,6 +17,9 @@ O app funciona sem nenhuma chave. A chave do Gemini só troca a leitura simulada
 ## 1. Chave do Google Gemini (foto do rótulo)
 
 O Gemini lê o texto da foto do rótulo e devolve nome, produtor, país, safra, tipo e teor alcoólico.
+Em seguida, com a **busca do Google** (*grounding*), ele procura a **ficha técnica** daquele vinho na internet
+(site do produtor, PDFs de ficha técnica, lojas) para preencher os dados de laboratório que o rótulo não traz:
+acidez, açúcar residual, pH, SO₂ etc. A mesma chave serve para as duas etapas.
 A chave é gratuita e não exige cartão de crédito.
 
 ### Passo a passo
@@ -41,6 +44,21 @@ A chave é gratuita e não exige cartão de crédito.
 
 7. Reinicie o back-end (`Ctrl+C` e `python app.py` de novo). O `.env` só é lido quando o servidor sobe.
 
+### Como funciona a busca da ficha técnica
+
+1. **Pesquisa** (com Google Search): o Gemini pesquisa o vinho e relata os valores publicados e as páginas de onde vieram.
+2. **Extração** (sem internet): o relatório é convertido para as unidades do dataset (ex.: acidez em H₂SO₄ × 1,53).
+3. **Validação** (no back-end): só entram números dentro das faixas aceitas pelo modelo (ex.: pH entre 2 e 5).
+
+Travas contra números inventados:
+- **Sem fontes, sem dados:** se a busca não devolver nenhuma página, os valores são descartados.
+- **O rótulo tem prioridade:** o que está escrito na garrafa nunca é sobrescrito pelo que veio da internet.
+- **Transparência:** a tela lista quais campos vieram da ficha técnica e mostra os links das fontes.
+
+Muitos produtores não publicam a análise completa (é comum aparecer só álcool, acidez total, pH e açúcar). O que
+não for encontrado continua vazio e é estimado pelo `KNNImputer` do modelo. A busca pode variar de uma chamada para
+outra. Para desligar a busca e ler só o rótulo, mude `BUSCAR_FICHA_TECNICA = False` em `back/constantes.py`.
+
 ### Como conferir se funcionou
 
 - Na tela, use **Foto do rótulo** ou **Enviar imagem** com a foto de um rótulo real.
@@ -61,7 +79,8 @@ A chave é gratuita e não exige cartão de crédito.
 | Erro `429` / `RESOURCE_EXHAUSTED` no log | limite gratuito de requisições atingido | espere alguns minutos (o limite é por minuto e por dia) |
 | Erro `404` / modelo não encontrado no log | o nome do modelo mudou ou não está disponível para a sua chave | troque `MODELO_GEMINI` em `back/constantes.py` por um modelo listado no AI Studio |
 
-Os limites da camada gratuita mudam com o tempo. Confira os valores atuais em
+A leitura com busca faz **3 chamadas** ao Gemini por foto (rótulo, pesquisa e extração), então consome a cota mais
+rápido. Os limites da camada gratuita, inclusive os de pesquisas com Google Search, mudam com o tempo. Confira os valores atuais em
 https://ai.google.dev/gemini-api/docs/rate-limits.
 
 ### Cuidados de segurança

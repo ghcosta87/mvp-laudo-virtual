@@ -1,8 +1,10 @@
 """Testes da integração do modelo com a API (rodar dentro da pasta back: pytest -v)."""
+import io
 from http import HTTPStatus
 
 import pytest
 
+import busca_vinhos
 from app import app
 
 
@@ -65,3 +67,32 @@ def test_comparacao_de_vinhos_iguais_tem_afinidade_maxima(cliente):
 def test_comparacao_exige_os_dois_vinhos(cliente):
     resposta = cliente.post("/comparacao", json={"apreciado": {"tipo": 1}})
     assert resposta.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+# ---------- Leitura do rótulo / ficha técnica (sem chamar a internet) ----------
+
+
+def test_extrair_json_de_bloco_markdown():
+    texto = 'Aqui está:\n```json\n{"ph": 3.4, "so2_total": 120}\n```'
+    assert busca_vinhos.extrair_json(texto) == {"ph": 3.4, "so2_total": 120}
+
+
+def test_extrair_json_sem_json_gera_erro():
+    with pytest.raises(busca_vinhos.ErroBusca):
+        busca_vinhos.extrair_json("não encontrei a ficha técnica")
+
+
+def test_validar_laboratorio_descarta_valores_fora_da_faixa():
+    dados = {"ph": 35, "so2_total": 120, "acidez_volatil": "0,4", "acucar_residual": "2.8",
+             "cloretos": True, "densidade": 0.995, "sulfatos": "não informado"}
+    assert busca_vinhos.validar_laboratorio(dados) == {
+        "so2_total": 120.0, "acidez_volatil": 0.4, "acucar_residual": 2.8, "densidade": 0.995,
+    }
+
+
+def test_rotulo_sem_chave_usa_leitura_simulada(cliente, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    resposta = cliente.post("/vinhos/rotulo", data={"imagem": (io.BytesIO(b"x"), "r.png", "image/png")},
+                            content_type="multipart/form-data")
+    assert resposta.status_code == HTTPStatus.OK
+    assert resposta.get_json()["simulado"] is True

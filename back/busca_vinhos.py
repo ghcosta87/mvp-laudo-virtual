@@ -1,7 +1,8 @@
 """Busca de dados do vinho em fontes externas.
 
 - Código de barras -> Open Food Facts (base pública e gratuita, sem chave).
-- Foto do rótulo -> Google Gemini (lê o texto do rótulo e devolve JSON).
+- Foto do rótulo -> Google Gemini (lê o texto do rótulo e devolve JSON) e, em seguida,
+  Gemini + Google Search procuram a ficha técnica do vinho para preencher os dados de laboratório.
   Sem GEMINI_API_KEY no .env, devolve uma leitura simulada para o MVP
   continuar funcionando (o front mostra o aviso).
 """
@@ -78,18 +79,167 @@ def buscar_por_codigo(codigo):
     }
 
 
+# Atributos de laboratório do dataset (Wine Quality), com as unidades que o modelo espera
+CAMPOS_LABORATORIO = [
+    "acidez_fixa", "acidez_volatil", "acido_citrico", "acucar_residual", "cloretos",
+    "so2_livre", "so2_total", "densidade", "ph", "sulfatos",
+]
+
 PROMPT_ROTULO = """
 Você recebe a foto do rótulo de uma garrafa de vinho.
 Responda SOMENTE um JSON com as chaves:
-nome (string), produtor (string), pais (string), safra (inteiro),
+nome (string), produtor (string), pais (string), regiao (string), uva (string), safra (inteiro),
 tipo (1 para tinto, 0 para branco, null se rosé/espumante/desconhecido),
 alcool (número, % vol.), acucar_residual (número em g/L, só se estiver escrito).
 Use null para o que não estiver visível no rótulo. Não invente valores.
 """
 
+PROMPT_PESQUISA_FICHA = """
+Pesquise no Google a ficha técnica (análise laboratorial) deste vinho e diga quais valores ela publica:
+{descricao}
+
+Faça pelo menos duas pesquisas, por exemplo "<nome> <safra> ficha técnica" e
+"<nome> <safra> technical sheet pH residual sugar". Priorize o site do produtor e PDFs de ficha técnica.
+Se não achar a safra informada, use a safra mais próxima do mesmo vinho e diga qual foi.
+
+Relate, para cada valor encontrado, o número, a unidade exatamente como publicada e a página de onde veio:
+teor alcoólico, acidez total ou fixa, acidez volátil, ácido cítrico, açúcar residual, cloretos,
+SO2 livre, SO2 total, densidade, pH e sulfatos. Não estime nem use valores de outros vinhos.
+"""
+
+PROMPT_EXTRAIR_FICHA = """
+Abaixo está um relatório de pesquisa sobre a ficha técnica de um vinho.
+Extraia SOMENTE os valores que o relatório afirma terem sido publicados para este vinho
+e responda SOMENTE um JSON com as chaves abaixo, convertendo para estas unidades:
+- alcool: % vol.
+- acidez_fixa: g/L de ácido tartárico. Se só houver "acidez total", use esse valor.
+  Se a acidez estiver em g/L de ácido sulfúrico (H2SO4), multiplique por 1,53.
+- acidez_volatil: g/L de ácido acético.
+- acido_citrico: g/L.
+- acucar_residual: g/L.
+- cloretos: g/L de cloreto de sódio (se estiver em mg/L, divida por 1000).
+- so2_livre: mg/L.
+- so2_total: mg/L.
+- densidade: g/cm³.
+- ph: pH.
+- sulfatos: g/L de sulfato de potássio.
+- safra_encontrada: inteiro, a safra da ficha técnica usada (ou null).
+- observacao: frase curta dizendo de onde vieram os dados ou por que não foram encontrados.
+Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
+
+RELATÓRIO:
+{relatorio}
+"""
+
+
+def extrair_json(texto):
+    """Extrai o primeiro objeto JSON de um texto (o modelo às vezes responde em bloco ```json)."""
+    inicio, fim = texto.find("{"), texto.rfind("}")
+    if inicio == -1 or fim <= inicio:
+        raise ErroBusca("resposta do Gemini não tem JSON")
+    try:
+        return json.loads(texto[inicio:fim + 1])
+    except json.JSONDecodeError as erro:
+        raise ErroBusca("resposta do Gemini não é JSON") from erro
+
+
+def limites_do_schema(campo):
+    """Lê os limites (ge/le) que o VinhoSchema aceita para um campo."""
+    from schemas import VinhoSchema  # import local: evita dependência circular na carga
+
+    minimo = maximo = None
+    for regra in VinhoSchema.model_fields[campo].metadata:
+        minimo = getattr(regra, "ge", minimo)
+        maximo = getattr(regra, "le", maximo)
+    return minimo, maximo
+
+
+def para_numero(valor):
+    """Converte 6.49, "6.49" ou "6,49" em float. Retorna None para o que não for número."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    if isinstance(valor, str):
+        try:
+            return float(valor.strip().replace(",", "."))
+        except ValueError:
+            return None
+    return None
+
+
+def validar_laboratorio(dados):
+    """Mantém só os valores numéricos dentro dos limites aceitos pelo modelo.
+    Um número fora da faixa (ex.: pH 35) é descartado em vez de ir para a predição."""
+    validos = {}
+    for campo in CAMPOS_LABORATORIO + ["alcool"]:
+        valor = para_numero(dados.get(campo))
+        if valor is None:
+            continue
+        minimo, maximo = limites_do_schema(campo)
+        if (minimo is not None and valor < minimo) or (maximo is not None and valor > maximo):
+            logger.warning("Valor fora da faixa descartado: %s=%s", campo, valor)
+            continue
+        validos[campo] = round(float(valor), 4)
+    return validos
+
+
+def descrever_vinho(vinho):
+    """Monta a descrição usada na busca da ficha técnica."""
+    partes = [
+        f"Nome: {vinho.get('nome')}",
+        f"Produtor: {vinho.get('produtor') or 'desconhecido'}",
+        f"País: {vinho.get('pais') or 'desconhecido'}",
+        f"Região: {vinho.get('regiao') or 'desconhecida'}",
+        f"Uva: {vinho.get('uva') or 'desconhecida'}",
+        f"Safra: {vinho.get('safra') or 'desconhecida'}",
+        f"Tipo: {dict([(1, 'tinto'), (0, 'branco')]).get(vinho.get('tipo'), 'desconhecido')}",
+    ]
+    return "\n".join(partes)
+
+
+def fontes_da_busca(resposta):
+    """Lista as páginas que o Google Search devolveu para embasar a resposta."""
+    fontes = []
+    try:
+        trechos = resposta.candidates[0].grounding_metadata.grounding_chunks or []
+    except (AttributeError, IndexError, TypeError):
+        return fontes
+    for trecho in trechos:
+        web = getattr(trecho, "web", None)
+        if web and web.uri and web.uri.startswith("https://"):
+            fontes.append({"titulo": web.title or web.domain or "fonte", "url": web.uri})
+    return fontes[:const.MAX_FONTES_FICHA]
+
+
+def buscar_ficha_tecnica(cliente, types, vinho):
+    """Busca os dados de laboratório do vinho em duas etapas:
+    1) pesquisa com Google Search (texto livre: pedir JSON aqui faz o modelo pular a busca);
+    2) extração do relatório para JSON, sem internet, só com o que o relatório traz.
+    Retorna (valores validados, fontes, observação)."""
+    pesquisa = cliente.models.generate_content(
+        model=const.MODELO_GEMINI,
+        contents=PROMPT_PESQUISA_FICHA.format(descricao=descrever_vinho(vinho)),
+        config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]),
+    )
+    fontes = fontes_da_busca(pesquisa)
+    if not fontes:
+        # Sem páginas de fonte, a resposta veio da "memória" do modelo: não confiamos nos números
+        logger.warning("Ficha técnica sem fontes da busca: valores descartados")
+        return {}, [], None
+
+    extracao = cliente.models.generate_content(
+        model=const.MODELO_GEMINI,
+        contents=PROMPT_EXTRAIR_FICHA.format(relatorio=pesquisa.text or ""),
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    dados = extrair_json(extracao.text or "")
+    return validar_laboratorio(dados), fontes, dados.get("observacao")
+
 
 def ler_rotulo(imagem_bytes, mime_type):
-    """Lê o rótulo com o Gemini. Sem chave configurada, devolve dados simulados."""
+    """Lê o rótulo com o Gemini e, se achar o nome do vinho, busca a ficha técnica
+    (dados de laboratório) na internet. Sem chave configurada, devolve dados simulados."""
     chave = os.getenv("GEMINI_API_KEY")
     if not chave:
         logger.warning("GEMINI_API_KEY ausente: usando leitura simulada")
@@ -99,6 +249,7 @@ def ler_rotulo(imagem_bytes, mime_type):
     from google import genai
     from google.genai import types
 
+    # 1) Leitura do rótulo (só o que está escrito na garrafa)
     try:
         cliente = genai.Client(api_key=chave)
         resposta = cliente.models.generate_content(
@@ -109,9 +260,9 @@ def ler_rotulo(imagem_bytes, mime_type):
             ],
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
-        dados = json.loads(resposta.text)
-    except json.JSONDecodeError as erro:
-        raise ErroBusca("resposta do Gemini não é JSON") from erro
+        dados = extrair_json(resposta.text or "")
+    except ErroBusca:
+        raise
     except Exception as erro:  # o SDK lança vários tipos de erro de rede/API
         logger.exception("Erro ao chamar o Gemini")
         raise ErroBusca(str(erro)) from erro
@@ -119,6 +270,32 @@ def ler_rotulo(imagem_bytes, mime_type):
     chaves = ["nome", "produtor", "pais", "safra", "tipo", "alcool", "acucar_residual"]
     vinho = {chave: dados.get(chave) for chave in chaves}
     vinho["fonte"] = "Leitura do rótulo (Gemini)"
+    vinho["campos_ficha_tecnica"] = []
+    vinho["fontes"] = []
+
+    # 2) Ficha técnica: completa os dados de laboratório que o rótulo não traz
+    if not const.BUSCAR_FICHA_TECNICA or not vinho.get("nome"):
+        return vinho
+    contexto = {**vinho, "regiao": dados.get("regiao"), "uva": dados.get("uva")}
+    try:
+        laboratorio, fontes, observacao = buscar_ficha_tecnica(cliente, types, contexto)
+    except Exception:  # a busca é um extra: se falhar, a leitura do rótulo continua valendo
+        logger.exception("Erro ao buscar a ficha técnica")
+        vinho["aviso"] = const.MSG_FICHA_NAO_ENCONTRADA
+        return vinho
+
+    for campo, valor in laboratorio.items():
+        # O que está escrito no rótulo tem prioridade sobre o que veio da internet
+        if vinho.get(campo) is None:
+            vinho[campo] = valor
+            vinho["campos_ficha_tecnica"].append(campo)
+    vinho["fontes"] = fontes
+    if vinho["campos_ficha_tecnica"]:
+        vinho["aviso"] = const.MSG_FICHA_ENCONTRADA
+    else:
+        vinho["aviso"] = observacao or const.MSG_FICHA_NAO_ENCONTRADA
+    logger.info("Ficha técnica: %d campos preenchidos, %d fontes",
+                len(vinho["campos_ficha_tecnica"]), len(fontes))
     return vinho
 
 

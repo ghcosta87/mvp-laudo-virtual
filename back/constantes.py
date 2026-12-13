@@ -19,6 +19,8 @@ URL_OPEN_FOOD_FACTS = "https://world.openfoodfacts.org/api/v2/product/{codigo}.j
 USER_AGENT = "ProvaVirtual/1.0 (projeto academico)"
 TIMEOUT_API_SEGUNDOS = 10
 MODELO_GEMINI = "gemini-3.1-flash-lite"
+BUSCAR_FICHA_TECNICA = True   # depois de ler o rótulo, busca os dados de laboratório na internet
+MAX_FONTES_FICHA = 5          # quantas páginas de fonte mostrar na tela
 
 # Mensagens
 MSG_CODIGO_INVALIDO = "Código de barras inválido. Use só números (8 a 14 dígitos)."
@@ -26,4 +28,7 @@ MSG_VINHO_NAO_ENCONTRADO = "Vinho não encontrado na base pública. Preencha os 
 MSG_API_INDISPONIVEL = "Serviço de busca de vinhos indisponível no momento."
 MSG_IMAGEM_INVALIDA = "Envie uma imagem JPG, PNG ou WEBP de até 5 MB."
 MSG_ROTULO_NAO_LIDO = "Não foi possível ler o rótulo. Tente outra foto ou digite os dados."
+MSG_FICHA_ENCONTRADA = ("Dados de laboratório preenchidos a partir da ficha técnica encontrada na internet. "
+                        "Confira as fontes: podem ser de outra safra.")
+MSG_FICHA_NAO_ENCONTRADA = "Ficha técnica não encontrada: os dados de laboratório serão estimados pelo modelo."
 MSG_DADOS_SIMULADOS = "Leitura simulada: configure GEMINI_API_KEY no .env para ler rótulos de verdade."

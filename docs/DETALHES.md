@@ -217,7 +217,7 @@ dataset, e as que leem rótulo exigem cadastro e chave.
 |---|---|---|---|
 | Código de barras (EAN) | [Open Food Facts](https://world.openfoodfacts.org) (base pública de produtos, inclui vinhos com álcool, açúcar e categoria tinto/branco) | grátis, sem cadastro | ✅ funciona |
 | QR code | lido no navegador (`html5-qrcode`). Se for um código de produto, busca no Open Food Facts; se for um link (rótulo eletrônico), só mostra o link | grátis | ✅ funciona |
-| Foto do rótulo | Google Gemini lê o texto do rótulo e devolve JSON (mesma integração do MVP 1) | camada grátis do AI Studio | ⚠️ modo simulado |
+| Foto do rótulo | Google Gemini lê o texto do rótulo e, com a busca do Google, procura a ficha técnica do vinho para preencher os dados de laboratório | camada grátis do AI Studio | ⚠️ modo simulado |
 
 O código de busca fica isolado em `busca_vinhos.py`, então trocar por WineAPI no futuro é só mudar esse arquivo.
 
@@ -237,6 +237,10 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
   e o usuário avisado de que a foto vai para um serviço externo (LGPD: transparência e finalidade).
 - **Validação de entrada:** todos os campos passam por schemas Pydantic com limites físicos (ex.: pH entre 2 e 5, álcool
   até 25%). Valores absurdos retornam 422 e não chegam ao modelo. Uploads só aceitam JPG/PNG/WEBP até 5 MB (413 acima disso).
+- **Dados vindos de IA e da internet:** os valores da ficha técnica só são aceitos se a busca devolver páginas de
+  fonte (senão podem ter sido inventados pelo modelo), passam pelos mesmos limites físicos do schema antes de chegar ao
+  modelo, não sobrescrevem o que está no rótulo e aparecem marcados na tela com os links das fontes.
+  Títulos e links das fontes são montados com `textContent` e só com `https://`, sem risco de XSS.
 - **Sem SSRF:** o QR code pode conter qualquer URL. O back-end **não** acessa links lidos do QR; apenas mostra ao usuário.
   As chamadas externas vão só para endereços fixos (Open Food Facts e Gemini), com *timeout*.
 - **XSS:** textos vindos de fora (nome do vinho do rótulo/API) são escapados antes de entrar no HTML.

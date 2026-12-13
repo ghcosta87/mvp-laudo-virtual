@@ -76,8 +76,13 @@ class RotuloFormSchema(BaseModel):
     imagem: FileStorage
 
 
+class FonteSchema(BaseModel):
+    titulo: str
+    url: str
+
+
 class VinhoEncontradoSchema(BaseModel):
-    """Dados que conseguimos extrair do rótulo ou da base pública."""
+    """Dados que conseguimos extrair do rótulo, da base pública ou da ficha técnica."""
     nome: Optional[str] = None
     produtor: Optional[str] = None
     pais: Optional[str] = None
@@ -85,6 +90,18 @@ class VinhoEncontradoSchema(BaseModel):
     tipo: Optional[int] = None
     alcool: Optional[float] = None
     acucar_residual: Optional[float] = None
+    acidez_fixa: Optional[float] = None
+    acidez_volatil: Optional[float] = None
+    acido_citrico: Optional[float] = None
+    cloretos: Optional[float] = None
+    so2_livre: Optional[float] = None
+    so2_total: Optional[float] = None
+    densidade: Optional[float] = None
+    ph: Optional[float] = None
+    sulfatos: Optional[float] = None
+    campos_ficha_tecnica: list[str] = Field(default_factory=list,
+                                            description="campos preenchidos pela ficha técnica da internet")
+    fontes: list[FonteSchema] = Field(default_factory=list, description="páginas usadas na busca")
     fonte: str
     simulado: bool = False
     aviso: Optional[str] = None
