@@ -25,17 +25,22 @@ de 0 a 10 dada por especialistas.
 Apenas ~20% dos vinhos são de alta qualidade, então as classes são desbalanceadas e a métrica principal é o **F1-score**
 (a acurácia sozinha engana: chutar "comum" sempre já acerta 80%).
 
-**Resultado do notebook** (holdout de 20%, validação cruzada 10-fold, GridSearchCV nos 4 algoritmos):
+**Resultado do notebook** (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
+4 algoritmos × dados originais, padronizados e normalizados, como no material da aula).
+A tabela mostra a melhor visão dos dados de cada algoritmo:
 
 | Modelo | F1 (validação cruzada) | Acurácia (teste) | Precisão (teste) | Recall (teste) | F1 (teste) |
 |---|---|---|---|---|---|
 | **KNN** (padronizado, k=7, manhattan) ✅ | 0,648 | 0,884 | 0,731 | 0,648 | **0,687** |
-| SVM (padronizado, balanced) | 0,629 | 0,852 | 0,605 | 0,723 | 0,658 |
-| Árvore de Classificação (balanced) | 0,582 | 0,838 | 0,592 | 0,578 | 0,585 |
-| Naive Bayes | 0,491 | 0,742 | 0,397 | 0,594 | 0,476 |
+| SVM (padronizado, C=100, gamma=1) | 0,626 | 0,861 | 0,668 | 0,582 | 0,622 |
+| Árvore de Classificação (normalizado) | 0,568 | 0,837 | 0,583 | 0,605 | 0,594 |
+| Naive Bayes (dados originais) | 0,491 | 0,742 | 0,397 | 0,594 | 0,476 |
 
 O modelo exportado é um **pipeline** completo (`KNNImputer → StandardScaler → KNN`), salvo com `pickle` em
 `back/ml_model/modelo_vinho.pkl`.
+
+O `KNNImputer` na frente do pipeline é o diferencial do projeto: ele completa os dados de laboratório que o rótulo
+não traz usando vinhos parecidos do treino (veja a seção 2).
 
 ## 2. Como o app responde "vou gostar?"
 
