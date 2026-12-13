@@ -146,3 +146,52 @@ def test_ficha_so_com_alcool_nao_diz_que_achou_laboratorio(monkeypatch):
     vinho = busca_vinhos.completar_com_ficha_tecnica({"nome": "Vinho"}, cliente=object(), types=None)
     assert vinho["campos_ficha_tecnica"] == ["alcool"]
     assert vinho["aviso"] == busca_vinhos.const.MSG_FICHA_SO_ALCOOL
+
+
+def test_ficha_de_vinho_digitado(cliente, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-de-teste")
+    monkeypatch.setattr(busca_vinhos, "buscar_ficha_tecnica",
+                        lambda *a: ({"ph": 3.3, "acidez_fixa": 5.5}, [{"titulo": "produtor", "url": "https://x"}], None))
+    resposta = cliente.post("/vinhos/ficha", json={"nome": "Vinho Digitado 2020", "tipo": 1})
+    assert resposta.status_code == HTTPStatus.OK
+    dados = resposta.get_json()
+    assert dados["ficha_consultada"] is True
+    assert dados["ph"] == 3.3 and sorted(dados["campos_ficha_tecnica"]) == ["acidez_fixa", "ph"]
+
+
+def test_ficha_sem_chave_avisa_que_vai_estimar(cliente, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    dados = cliente.post("/vinhos/ficha", json={"nome": "Vinho Digitado"}).get_json()
+    assert dados["ficha_consultada"] is False
+    assert dados["aviso"] == busca_vinhos.const.MSG_SEM_CHAVE_FICHA
+
+
+def test_ficha_exige_nome(cliente):
+    assert cliente.post("/vinhos/ficha", json={"tipo": 1}).status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+class RespostaNaoEncontrada:
+    status_code = 404
+    ok = False
+
+
+def test_codigo_fora_do_open_food_facts_tenta_identificar(cliente, monkeypatch):
+    monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaNaoEncontrada())
+    chamados = []
+
+    def identificar_falso(codigo):
+        chamados.append(codigo)
+        return {"nome": "Vinho Achado na Internet", "fonte": "Busca do código de barras na internet (Gemini)",
+                "campos_ficha_tecnica": [], "fontes": [], "ficha_consultada": True}
+
+    monkeypatch.setattr(busca_vinhos, "identificar_por_codigo", identificar_falso)
+    resposta = cliente.get("/vinhos/codigo/7891234567895")
+    assert resposta.status_code == HTTPStatus.OK
+    assert resposta.get_json()["nome"] == "Vinho Achado na Internet"
+    assert chamados == ["7891234567895"]
+
+
+def test_codigo_nao_identificado_continua_404(cliente, monkeypatch):
+    monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaNaoEncontrada())
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert cliente.get("/vinhos/codigo/7891234567895").status_code == HTTPStatus.NOT_FOUND

@@ -39,6 +39,10 @@ const VEREDITOS = {
 
 const formComparacao = document.getElementById("form-comparacao")
 
+// Nome do vinho cuja ficha técnica já foi consultada no Gemini, por lado.
+// Evita pesquisar de novo o mesmo vinho (cada busca gasta cota da API).
+const fichaConsultada = { apreciado: null, experimentar: null }
+
 
 // ---------- Utilidades ----------
 
@@ -261,6 +265,53 @@ const preencherComBusca = (lado, dados) => {
     }
     mostrarAviso(lado, texto)
     mostrarFontes(lado, dados.fontes || [])
+    if (dados.ficha_consultada) {
+        fichaConsultada[lado] = campo(lado, "nome").value.trim()
+    }
+}
+
+const temDadosLaboratorio = (vinho) => CAMPOS_LABORATORIO.some(c => vinho[c.id] !== undefined)
+
+// Preenche só os campos de laboratório que estão vazios com o que veio da ficha técnica
+const aplicarFicha = (lado, dados) => {
+    const preenchidos = []
+    const ids = ["acucar_residual", ...CAMPOS_LABORATORIO.map(c => c.id)]
+    ids.forEach(id => {
+        if (dados[id] !== null && dados[id] !== undefined && campo(lado, id).value === "") {
+            campo(lado, id).value = dados[id]
+            preenchidos.push(NOMES_CAMPOS[id] || id)
+        }
+    })
+    if (preenchidos.length) {
+        campo(lado, "laboratorio").classList.remove("d-none")
+    }
+    atualizarLabels(lado)
+    const texto = preenchidos.length
+        ? `Ficha técnica encontrada: ${preenchidos.join(", ")}. ${dados.aviso || ""}`
+        : `${dados.aviso || "Ficha técnica não encontrada."} Os dados de laboratório serão estimados pelo modelo.`
+    mostrarAviso(lado, texto.trim())
+    mostrarFontes(lado, dados.fontes || [])
+}
+
+// Antes de o modelo estimar: se o vinho tem nome e nenhum dado de laboratório,
+// pesquisa a ficha técnica no Gemini (uma vez por nome)
+const consultarFichaSeVazio = async (lado) => {
+    const vinho = lerFormulario(lado)
+    if (!vinho.nome || temDadosLaboratorio(vinho) || fichaConsultada[lado] === vinho.nome) {
+        return
+    }
+    fichaConsultada[lado] = vinho.nome
+    mostrarAviso(lado, "Buscando a ficha técnica do vinho antes de estimar...")
+    try {
+        const dados = await chamarApi("/vinhos/ficha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nome: vinho.nome, tipo: vinho.tipo, alcool: vinho.alcool }),
+        })
+        aplicarFicha(lado, dados)
+    } catch (erro) {
+        mostrarAviso(lado, `Não foi possível buscar a ficha técnica (${erro.message}). Os dados serão estimados.`)
+    }
 }
 
 // Lista as páginas usadas na busca da ficha técnica. Monta os links com o DOM
@@ -334,12 +385,19 @@ const enviarFotoRotulo = async (lado, arquivo) => {
 
 const compararVinhos = async (evento) => {
     evento.preventDefault()
-    const apreciado = lerFormulario("apreciado")
-    const experimentar = lerFormulario("experimentar")
     const botao = document.getElementById("btn-comparar")
+    const textoBotao = botao.innerHTML
     botao.disabled = true
 
     try {
+        // 1) Gemini antes do modelo: completa os vinhos sem nenhum dado de laboratório
+        botao.innerHTML = '<i class="fas fa-magnifying-glass me-1"></i> Buscando fichas técnicas...'
+        await Promise.all(Object.keys(LADOS).map(consultarFichaSeVazio))
+
+        // 2) Comparação com o que foi informado + o que veio da ficha técnica
+        botao.innerHTML = '<i class="fas fa-scale-balanced me-1"></i> Comparando...'
+        const apreciado = lerFormulario("apreciado")
+        const experimentar = lerFormulario("experimentar")
         const resultado = await chamarApi("/comparacao", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -350,6 +408,7 @@ const compararVinhos = async (evento) => {
         mostrarToast(erro.message, "erro")
     } finally {
         botao.disabled = false
+        botao.innerHTML = textoBotao
     }
 }
 

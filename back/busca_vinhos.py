@@ -1,7 +1,9 @@
 """Busca de dados do vinho em fontes externas.
 
-- Código de barras -> Open Food Facts (base pública e gratuita, sem chave) e, com a chave do
-  Gemini, a ficha técnica do vinho encontrado (dados de laboratório).
+- Código de barras -> Open Food Facts (base pública e gratuita, sem chave). Com a chave do Gemini,
+  busca a ficha técnica do vinho encontrado e, se o Open Food Facts não conhecer o código,
+  pesquisa o código na internet para identificar o vinho.
+- Vinho digitado (rota /vinhos/ficha) -> ficha técnica, antes de o modelo estimar os dados.
 - Foto do rótulo -> Google Gemini (lê o texto do rótulo e devolve JSON) e, em seguida,
   Gemini + Google Search procuram a ficha técnica do vinho para preencher os dados de laboratório.
   Sem GEMINI_API_KEY no .env, devolve uma leitura simulada para o MVP
@@ -51,13 +53,13 @@ def buscar_por_codigo(codigo):
         raise ErroBusca(str(erro)) from erro
 
     if resposta.status_code == 404:
-        return None
+        return identificar_por_codigo(codigo)
     if not resposta.ok:
         raise ErroBusca(f"Open Food Facts respondeu {resposta.status_code}")
 
     dados = resposta.json()
     if dados.get("status") != 1:
-        return None
+        return identificar_por_codigo(codigo)
 
     produto = dados.get("product", {})
     nutrientes = produto.get("nutriments", {})
@@ -129,6 +131,25 @@ e responda SOMENTE um JSON com as chaves abaixo, convertendo para estas unidades
 - safra_encontrada: inteiro, a safra da ficha técnica usada (ou null).
 - observacao: frase curta dizendo de onde vieram os dados ou por que não foram encontrados.
 Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
+
+RELATÓRIO:
+{relatorio}
+"""
+
+
+PROMPT_IDENTIFICAR_CODIGO = """
+Pesquise no Google o código de barras (EAN/GTIN) {codigo} e descubra a qual produto ele pertence.
+Se for um vinho, diga o nome completo, o produtor, o país, a safra (se houver), se é tinto, branco,
+rosé ou espumante, e o teor alcoólico, citando as páginas onde encontrou. Se o código não for de um vinho
+ou não for encontrado, diga isso claramente. Não adivinhe.
+"""
+
+PROMPT_EXTRAIR_IDENTIFICACAO = """
+Abaixo está um relatório de pesquisa sobre um código de barras.
+Responda SOMENTE um JSON com as chaves:
+e_vinho (true/false), nome (string), produtor (string), pais (string), safra (inteiro),
+tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (número, % vol.).
+Use null para o que o relatório não trouxer. Não acrescente nada que não esteja no relatório.
 
 RELATÓRIO:
 {relatorio}
@@ -251,17 +272,16 @@ def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
     """
     vinho.setdefault("campos_ficha_tecnica", [])
     vinho.setdefault("fontes", [])
+    vinho.setdefault("ficha_consultada", False)
     if not const.BUSCAR_FICHA_TECNICA or not vinho.get("nome"):
         return vinho
 
     if cliente is None:
-        chave = os.getenv("GEMINI_API_KEY")
-        if not chave:
+        cliente, types = criar_cliente_gemini()
+        if cliente is None:
             return vinho
-        from google import genai
-        from google.genai import types
-        cliente = genai.Client(api_key=chave)
 
+    vinho["ficha_consultada"] = True
     contexto = {**vinho, **(extras or {})}
     try:
         laboratorio, fontes, observacao = buscar_ficha_tecnica(cliente, types, contexto)
@@ -285,6 +305,72 @@ def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
     logger.info("Ficha técnica: %d campos preenchidos, %d fontes",
                 len(vinho["campos_ficha_tecnica"]), len(fontes))
     return vinho
+
+
+def criar_cliente_gemini():
+    """Retorna (cliente, types) do Gemini, ou (None, None) se não houver chave."""
+    chave = os.getenv("GEMINI_API_KEY")
+    if not chave:
+        return None, None
+    from google import genai
+    from google.genai import types
+    return genai.Client(api_key=chave), types
+
+
+def identificar_por_codigo(codigo):
+    """Quando o Open Food Facts não conhece o código, pesquisa o código no Google (via Gemini)
+    para descobrir qual vinho é e, se achar, busca a ficha técnica dele.
+    Retorna None se não houver chave, se nada for encontrado ou se o produto não for vinho."""
+    cliente, types = criar_cliente_gemini()
+    if cliente is None:
+        return None
+    try:
+        pesquisa = cliente.models.generate_content(
+            model=const.MODELO_GEMINI,
+            contents=PROMPT_IDENTIFICAR_CODIGO.format(codigo=codigo),
+            config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]),
+        )
+        fontes = fontes_da_busca(pesquisa)
+        if not fontes:
+            logger.info("Código %s: busca sem fontes, vinho não identificado", codigo)
+            return None
+        extracao = cliente.models.generate_content(
+            model=const.MODELO_GEMINI,
+            contents=PROMPT_EXTRAIR_IDENTIFICACAO.format(relatorio=pesquisa.text or ""),
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
+        dados = extrair_json(extracao.text or "")
+    except Exception:  # sem identificação, a rota responde "não encontrado"
+        logger.exception("Erro ao identificar o código de barras com o Gemini")
+        return None
+
+    if not dados.get("e_vinho") or not dados.get("nome"):
+        return None
+    tipo = dados.get("tipo") if dados.get("tipo") in (0, 1) else None
+    vinho = {
+        "nome": dados.get("nome"),
+        "produtor": dados.get("produtor"),
+        "pais": dados.get("pais"),
+        "safra": dados.get("safra") if isinstance(dados.get("safra"), int) else None,
+        "tipo": tipo,
+        "alcool": validar_laboratorio({"alcool": dados.get("alcool")}).get("alcool"),
+        "fonte": "Busca do código de barras na internet (Gemini)",
+    }
+    vinho = completar_com_ficha_tecnica(vinho, cliente, types, extras={"codigo_barras": codigo})
+    # As páginas que identificaram o vinho também são fontes
+    vinho["fontes"] = (fontes + vinho["fontes"])[:const.MAX_FONTES_FICHA]
+    return vinho
+
+
+def buscar_ficha(vinho):
+    """Busca só a ficha técnica de um vinho digitado pelo usuário (rota /vinhos/ficha).
+    É chamada antes de comparar, quando o vinho não tem nenhum dado de laboratório."""
+    resultado = {chave: vinho.get(chave) for chave in ("nome", "produtor", "safra", "tipo", "alcool")}
+    resultado["fonte"] = "Ficha técnica (Gemini)"
+    resultado = completar_com_ficha_tecnica(resultado)
+    if not resultado["ficha_consultada"]:
+        resultado["aviso"] = const.MSG_SEM_CHAVE_FICHA
+    return resultado
 
 
 def ler_rotulo(imagem_bytes, mime_type):

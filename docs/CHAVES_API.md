@@ -60,6 +60,15 @@ Muitos produtores não publicam a análise completa (é comum aparecer só álco
 não for encontrado continua vazio e é estimado pelo `KNNImputer` do modelo. A busca pode variar de uma chamada para
 outra. Para desligar a busca e ler só o rótulo, mude `BUSCAR_FICHA_TECNICA = False` em `back/constantes.py`.
 
+### Antes de estimar, o Gemini é consultado
+
+Ao clicar em **Comparar vinhos**, se um dos vinhos tem nome mas **nenhum** dado de laboratório (por exemplo, foi
+digitado à mão), o app pesquisa a ficha técnica dele (rota `POST /vinhos/ficha`) antes de o modelo estimar.
+Cada nome é pesquisado uma vez só. O que a ficha não trouxer continua sendo estimado pelo `KNNImputer`.
+
+Se o código de barras não estiver no Open Food Facts, o Gemini pesquisa o próprio código na internet para
+identificar o vinho e buscar a ficha técnica. Sem a chave, o app avisa que vai estimar e segue normalmente.
+
 ### Como conferir se funcionou
 
 - Na tela, use **Foto do rótulo** ou **Enviar imagem** com a foto de um rótulo real.

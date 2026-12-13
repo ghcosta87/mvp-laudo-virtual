@@ -68,6 +68,15 @@ class ResultadoComparacaoSchema(BaseModel):
     atributos: list[AtributoComparadoSchema]
 
 
+class FichaPedidoSchema(BaseModel):
+    """Vinho digitado pelo usuário cuja ficha técnica deve ser pesquisada."""
+    nome: str = Field(..., min_length=2, max_length=120, examples=["Esporão Reserva Branco 2022"])
+    produtor: Optional[str] = Field(None, max_length=120)
+    safra: Optional[int] = Field(None, ge=1900, le=2100)
+    tipo: Optional[int] = Field(None, ge=0, le=1, description="1 = tinto, 0 = branco")
+    alcool: Optional[float] = Field(None, ge=0, le=25)
+
+
 class CodigoPathSchema(BaseModel):
     codigo: str = Field(..., description="código de barras (EAN/UPC) lido da garrafa")
 
@@ -102,6 +111,7 @@ class VinhoEncontradoSchema(BaseModel):
     campos_ficha_tecnica: list[str] = Field(default_factory=list,
                                             description="campos preenchidos pela ficha técnica da internet")
     fontes: list[FonteSchema] = Field(default_factory=list, description="páginas usadas na busca")
+    ficha_consultada: bool = Field(False, description="a ficha técnica foi pesquisada no Gemini")
     fonte: str
     simulado: bool = False
     aviso: Optional[str] = None

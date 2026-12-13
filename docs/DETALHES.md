@@ -182,7 +182,8 @@ Só substitua em produção se todos os testes passarem.
 | GET | `/modelo` | algoritmo, atributos e métricas do modelo embarcado |
 | POST | `/comparacao` | recebe `{apreciado, experimentar}` e devolve a qualidade prevista dos dois, a semelhança, o veredito e a tabela lado a lado |
 | POST | `/predicao` | recebe `{vinho, favoritos}` e devolve qualidade prevista, confiança, afinidade e veredito |
-| GET | `/vinhos/codigo/<codigo>` | busca o vinho pelo código de barras no Open Food Facts |
+| GET | `/vinhos/codigo/<codigo>` | busca o vinho pelo código de barras no Open Food Facts (ou na internet, via Gemini) e a ficha técnica |
+| POST | `/vinhos/ficha` | pesquisa a ficha técnica (dados de laboratório) de um vinho digitado, antes de o modelo estimar |
 | POST | `/vinhos/rotulo` | lê a foto do rótulo (campo `imagem`) e devolve nome, tipo, álcool... |
 
 Exemplo de `/comparacao` (usado pela tela):

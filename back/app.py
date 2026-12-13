@@ -11,7 +11,7 @@ from flask_openapi3 import Info, OpenAPI, Tag
 import busca_vinhos
 import constantes as const
 import modelo
-from schemas import (CodigoPathSchema, ComparacaoSchema, ErroSchema,
+from schemas import (CodigoPathSchema, ComparacaoSchema, ErroSchema, FichaPedidoSchema,
                      InfoModeloSchema, PredicaoSchema, ResultadoComparacaoSchema,
                      ResultadoPredicaoSchema, RotuloFormSchema,
                      VinhoEncontradoSchema)
@@ -85,7 +85,7 @@ def comparacao(body: ComparacaoSchema):
 @app.get("/vinhos/codigo/<codigo>", tags=[tag_vinhos],
          responses={HTTPStatus.OK: VinhoEncontradoSchema, HTTPStatus.NOT_FOUND: ErroSchema})
 def buscar_por_codigo(path: CodigoPathSchema):
-    """Busca o vinho pelo código de barras na base pública Open Food Facts."""
+    """Busca o vinho pelo código de barras no Open Food Facts (ou, se não estiver lá, na internet via Gemini)."""
     codigo = path.codigo.strip()
     if not codigo.isdigit() or not 8 <= len(codigo) <= 14:
         return {"error": const.MSG_CODIGO_INVALIDO}, HTTPStatus.BAD_REQUEST
@@ -101,6 +101,13 @@ def buscar_por_codigo(path: CodigoPathSchema):
     if vinho is None:
         return {"error": const.MSG_VINHO_NAO_ENCONTRADO}, HTTPStatus.NOT_FOUND
     return vinho, HTTPStatus.OK
+
+
+@app.post("/vinhos/ficha", tags=[tag_vinhos],
+          responses={HTTPStatus.OK: VinhoEncontradoSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
+def buscar_ficha(body: FichaPedidoSchema):
+    """Pesquisa a ficha técnica (dados de laboratório) de um vinho digitado, antes de o modelo estimar."""
+    return busca_vinhos.buscar_ficha(body.model_dump()), HTTPStatus.OK
 
 
 @app.post("/vinhos/rotulo", tags=[tag_vinhos],
