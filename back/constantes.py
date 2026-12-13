@@ -30,5 +30,7 @@ MSG_IMAGEM_INVALIDA = "Envie uma imagem JPG, PNG ou WEBP de até 5 MB."
 MSG_ROTULO_NAO_LIDO = "Não foi possível ler o rótulo. Tente outra foto ou digite os dados."
 MSG_FICHA_ENCONTRADA = ("Dados de laboratório preenchidos a partir da ficha técnica encontrada na internet. "
                         "Confira as fontes: podem ser de outra safra.")
+MSG_FICHA_SO_ALCOOL = ("A ficha técnica encontrada traz só o teor alcoólico: "
+                       "os dados de laboratório serão estimados pelo modelo.")
 MSG_FICHA_NAO_ENCONTRADA = "Ficha técnica não encontrada: os dados de laboratório serão estimados pelo modelo."
 MSG_DADOS_SIMULADOS = "Leitura simulada: configure GEMINI_API_KEY no .env para ler rótulos de verdade."

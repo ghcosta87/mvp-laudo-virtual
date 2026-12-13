@@ -1,6 +1,7 @@
 """Busca de dados do vinho em fontes externas.
 
-- Código de barras -> Open Food Facts (base pública e gratuita, sem chave).
+- Código de barras -> Open Food Facts (base pública e gratuita, sem chave) e, com a chave do
+  Gemini, a ficha técnica do vinho encontrado (dados de laboratório).
 - Foto do rótulo -> Google Gemini (lê o texto do rótulo e devolve JSON) e, em seguida,
   Gemini + Google Search procuram a ficha técnica do vinho para preencher os dados de laboratório.
   Sem GEMINI_API_KEY no .env, devolve uma leitura simulada para o MVP
@@ -68,7 +69,7 @@ def buscar_por_codigo(codigo):
     alcool = nutrientes.get("alcohol_100g", nutrientes.get("alcohol"))
     alcool = float(alcool) if alcool not in (None, "") else None
 
-    return {
+    vinho = {
         "nome": produto.get("product_name") or None,
         "produtor": produto.get("brands") or None,
         "pais": produto.get("countries") or None,
@@ -77,6 +78,8 @@ def buscar_por_codigo(codigo):
         "acucar_residual": acucar,
         "fonte": "Open Food Facts",
     }
+    # O Open Food Facts quase nunca traz análise laboratorial: busca a ficha técnica do vinho
+    return completar_com_ficha_tecnica(vinho, extras={"codigo_barras": codigo})
 
 
 # Atributos de laboratório do dataset (Wine Quality), com as unidades que o modelo espera
@@ -195,6 +198,8 @@ def descrever_vinho(vinho):
         f"Safra: {vinho.get('safra') or 'desconhecida'}",
         f"Tipo: {dict([(1, 'tinto'), (0, 'branco')]).get(vinho.get('tipo'), 'desconhecido')}",
     ]
+    if vinho.get("codigo_barras"):
+        partes.append(f"Código de barras (EAN): {vinho['codigo_barras']}")
     return "\n".join(partes)
 
 
@@ -237,6 +242,51 @@ def buscar_ficha_tecnica(cliente, types, vinho):
     return validar_laboratorio(dados), fontes, dados.get("observacao")
 
 
+def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
+    """Preenche os dados de laboratório de um vinho já identificado (pelo rótulo ou pelo
+    código de barras) com a ficha técnica encontrada na internet.
+
+    O que já está no vinho tem prioridade: a ficha só preenche campos vazios.
+    Sem chave do Gemini, sem nome do vinho ou com a busca desligada, devolve o vinho como veio.
+    """
+    vinho.setdefault("campos_ficha_tecnica", [])
+    vinho.setdefault("fontes", [])
+    if not const.BUSCAR_FICHA_TECNICA or not vinho.get("nome"):
+        return vinho
+
+    if cliente is None:
+        chave = os.getenv("GEMINI_API_KEY")
+        if not chave:
+            return vinho
+        from google import genai
+        from google.genai import types
+        cliente = genai.Client(api_key=chave)
+
+    contexto = {**vinho, **(extras or {})}
+    try:
+        laboratorio, fontes, observacao = buscar_ficha_tecnica(cliente, types, contexto)
+    except Exception:  # a busca é um extra: se falhar, os dados já encontrados continuam valendo
+        logger.exception("Erro ao buscar a ficha técnica")
+        vinho["aviso"] = const.MSG_FICHA_NAO_ENCONTRADA
+        return vinho
+
+    for campo, valor in laboratorio.items():
+        if vinho.get(campo) is None:
+            vinho[campo] = valor
+            vinho["campos_ficha_tecnica"].append(campo)
+    vinho["fontes"] = fontes
+    # O aviso só fala em "dados de laboratório" se algum deles veio mesmo da ficha
+    if any(campo in CAMPOS_LABORATORIO for campo in vinho["campos_ficha_tecnica"]):
+        vinho["aviso"] = const.MSG_FICHA_ENCONTRADA
+    elif vinho["campos_ficha_tecnica"]:
+        vinho["aviso"] = const.MSG_FICHA_SO_ALCOOL
+    else:
+        vinho["aviso"] = observacao or const.MSG_FICHA_NAO_ENCONTRADA
+    logger.info("Ficha técnica: %d campos preenchidos, %d fontes",
+                len(vinho["campos_ficha_tecnica"]), len(fontes))
+    return vinho
+
+
 def ler_rotulo(imagem_bytes, mime_type):
     """Lê o rótulo com o Gemini e, se achar o nome do vinho, busca a ficha técnica
     (dados de laboratório) na internet. Sem chave configurada, devolve dados simulados."""
@@ -270,33 +320,10 @@ def ler_rotulo(imagem_bytes, mime_type):
     chaves = ["nome", "produtor", "pais", "safra", "tipo", "alcool", "acucar_residual"]
     vinho = {chave: dados.get(chave) for chave in chaves}
     vinho["fonte"] = "Leitura do rótulo (Gemini)"
-    vinho["campos_ficha_tecnica"] = []
-    vinho["fontes"] = []
 
     # 2) Ficha técnica: completa os dados de laboratório que o rótulo não traz
-    if not const.BUSCAR_FICHA_TECNICA or not vinho.get("nome"):
-        return vinho
-    contexto = {**vinho, "regiao": dados.get("regiao"), "uva": dados.get("uva")}
-    try:
-        laboratorio, fontes, observacao = buscar_ficha_tecnica(cliente, types, contexto)
-    except Exception:  # a busca é um extra: se falhar, a leitura do rótulo continua valendo
-        logger.exception("Erro ao buscar a ficha técnica")
-        vinho["aviso"] = const.MSG_FICHA_NAO_ENCONTRADA
-        return vinho
-
-    for campo, valor in laboratorio.items():
-        # O que está escrito no rótulo tem prioridade sobre o que veio da internet
-        if vinho.get(campo) is None:
-            vinho[campo] = valor
-            vinho["campos_ficha_tecnica"].append(campo)
-    vinho["fontes"] = fontes
-    if vinho["campos_ficha_tecnica"]:
-        vinho["aviso"] = const.MSG_FICHA_ENCONTRADA
-    else:
-        vinho["aviso"] = observacao or const.MSG_FICHA_NAO_ENCONTRADA
-    logger.info("Ficha técnica: %d campos preenchidos, %d fontes",
-                len(vinho["campos_ficha_tecnica"]), len(fontes))
-    return vinho
+    extras = {"regiao": dados.get("regiao"), "uva": dados.get("uva")}
+    return completar_com_ficha_tecnica(vinho, cliente, types, extras)
 
 
 def leitura_simulada():

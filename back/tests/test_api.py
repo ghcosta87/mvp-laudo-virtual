@@ -96,3 +96,53 @@ def test_rotulo_sem_chave_usa_leitura_simulada(cliente, monkeypatch):
                             content_type="multipart/form-data")
     assert resposta.status_code == HTTPStatus.OK
     assert resposta.get_json()["simulado"] is True
+
+
+class RespostaFalsa:
+    """Imita a resposta do requests para o Open Food Facts."""
+    status_code = 200
+    ok = True
+
+    def json(self):
+        return {"status": 1, "product": {
+            "product_name": "Vinho do Teste", "brands": "Adega X", "countries": "Portugal",
+            "categories_tags": ["en:red-wines"], "nutriments": {"alcohol_100g": 13.0},
+        }}
+
+
+def test_codigo_de_barras_completa_com_a_ficha_tecnica(cliente, monkeypatch):
+    monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaFalsa())
+    monkeypatch.setenv("GEMINI_API_KEY", "chave-de-teste")
+    contextos = []
+
+    def ficha_falsa(_cliente, _types, contexto):
+        contextos.append(contexto)
+        # a ficha traz um álcool diferente: o do Open Food Facts deve ser mantido
+        return {"ph": 3.4, "so2_total": 110.0, "alcool": 14.5}, [{"titulo": "produtor", "url": "https://x"}], None
+
+    monkeypatch.setattr(busca_vinhos, "buscar_ficha_tecnica", ficha_falsa)
+    dados = cliente.get("/vinhos/codigo/5601012011500").get_json()
+
+    assert dados["fonte"] == "Open Food Facts"
+    assert dados["ph"] == 3.4 and dados["so2_total"] == 110.0
+    assert dados["alcool"] == 13.0
+    assert sorted(dados["campos_ficha_tecnica"]) == ["ph", "so2_total"]
+    assert dados["fontes"][0]["url"] == "https://x"
+    assert contextos[0]["codigo_barras"] == "5601012011500"
+
+
+def test_codigo_de_barras_sem_chave_traz_so_o_open_food_facts(cliente, monkeypatch):
+    monkeypatch.setattr(busca_vinhos.requests, "get", lambda *a, **k: RespostaFalsa())
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    dados = cliente.get("/vinhos/codigo/5601012011500").get_json()
+    assert dados["nome"] == "Vinho do Teste"
+    assert dados["campos_ficha_tecnica"] == []
+    assert dados.get("ph") is None
+
+
+def test_ficha_so_com_alcool_nao_diz_que_achou_laboratorio(monkeypatch):
+    monkeypatch.setattr(busca_vinhos, "buscar_ficha_tecnica",
+                        lambda *a: ({"alcool": 12.5}, [{"titulo": "loja", "url": "https://x"}], None))
+    vinho = busca_vinhos.completar_com_ficha_tecnica({"nome": "Vinho"}, cliente=object(), types=None)
+    assert vinho["campos_ficha_tecnica"] == ["alcool"]
+    assert vinho["aviso"] == busca_vinhos.const.MSG_FICHA_SO_ALCOOL

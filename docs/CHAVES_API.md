@@ -2,15 +2,16 @@
 
 [← voltar ao README](../README.md)
 
-O Prova Virtual preenche os dados do vinho de três formas. Só a **foto do rótulo** precisa de chave:
+O Prova Virtual preenche os dados do vinho de três formas:
 
-| Forma de preencher | Serviço | Precisa de chave? | Sem configurar nada |
+| Forma de preencher | Serviço | Sem chave | Com a chave do Gemini |
 |---|---|---|---|
-| Código de barras (EAN) | [Open Food Facts](https://world.openfoodfacts.org) | ❌ não | ✅ funciona |
-| QR code | lido no próprio navegador | ❌ não | ✅ funciona |
-| Foto do rótulo | [Google Gemini](https://ai.google.dev) | ✅ `GEMINI_API_KEY` | ⚠️ devolve um vinho de demonstração, com aviso na tela |
+| Código de barras (câmera ou digitado) | [Open Food Facts](https://world.openfoodfacts.org) | ✅ nome, produtor, tipo, álcool, açúcar | ✅ + ficha técnica (dados de laboratório) |
+| QR code | lido no próprio navegador | ✅ funciona | ✅ igual |
+| Foto do rótulo | [Google Gemini](https://ai.google.dev) | ⚠️ vinho de demonstração, com aviso na tela | ✅ leitura real + ficha técnica |
 
-O app funciona sem nenhuma chave. A chave do Gemini só troca a leitura simulada do rótulo pela leitura de verdade.
+O app funciona sem nenhuma chave. A chave do Gemini liga a leitura real do rótulo e a busca da ficha técnica
+(acidez, pH, SO₂...) para os vinhos encontrados pela foto **ou** pelo código de barras.
 
 ---
 
@@ -95,6 +96,11 @@ https://ai.google.dev/gemini-api/docs/rate-limits.
 ---
 
 ## 2. Open Food Facts (código de barras): sem chave
+
+> Com a chave do Gemini configurada, depois de achar o vinho no Open Food Facts o app também busca a ficha técnica
+> dele (seção 1), porque o Open Food Facts quase nunca traz dados de laboratório. A busca usa o nome, o produtor e o
+> próprio código de barras do vinho. Sem a chave, o código de barras traz só o que está no Open Food Facts.
+
 
 O [Open Food Facts](https://world.openfoodfacts.org) é uma base pública e colaborativa de produtos. A busca pelo código de
 barras funciona sem cadastro e sem chave. O back-end se identifica com um `User-Agent` próprio
