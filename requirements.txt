@@ -1,0 +1,12 @@
+# Use a mesma versão do scikit-learn do Colab (o notebook imprime a versão na exportação)
+scikit-learn==1.10.0
+pandas
+flask
+flask-openapi3
+flask-cors
+pydantic
+python-dotenv
+requests
+google-genai
+pytest
+matplotlib

@@ -1,0 +1,94 @@
+/* Cores do Prova Virtual */
+:root {
+    --vinho: #7b1e3a;
+    --vinho-escuro: #561428;
+    --vinho-claro: #f6e9ed;
+}
+
+body {
+    background-color: #faf7f8;
+}
+
+/* Cabeçalho */
+.cabecalho {
+    background: linear-gradient(135deg, var(--vinho-escuro), var(--vinho));
+    color: #fff;
+    padding: 1.25rem 0 0.75rem;
+}
+
+.logo {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.subtitulo {
+    margin: 0.25rem auto 0;
+    opacity: 0.85;
+}
+
+/* Botões na cor do vinho */
+.btn-vinho {
+    background-color: var(--vinho);
+    color: #fff;
+}
+
+.btn-vinho:hover,
+.btn-vinho:focus {
+    background-color: var(--vinho-escuro);
+    color: #fff;
+}
+
+.btn-outline-vinho {
+    border: 2px solid var(--vinho);
+    color: var(--vinho);
+}
+
+.btn-check:checked + .btn-outline-vinho,
+.btn-outline-vinho:hover {
+    background-color: var(--vinho);
+    color: #fff;
+}
+
+.text-vinho {
+    color: var(--vinho);
+}
+
+.bg-vinho {
+    background-color: var(--vinho);
+}
+
+/* Câmera */
+.area-camera {
+    background: #111;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.area-camera video,
+#leitor-codigo {
+    width: 100%;
+    border-radius: 0.5rem;
+}
+
+/* Resultado */
+.veredito {
+    font-size: 4rem;
+    text-align: center;
+    line-height: 1.2;
+}
+
+#card-resultado {
+    position: sticky;
+    top: 1rem;
+}
+
+/* Toast */
+.toast.sucesso {
+    background-color: #2e7d32;
+}
+
+.toast.erro {
+    background-color: #c62828;
+}

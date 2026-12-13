@@ -1,0 +1,117 @@
+"""API do Prova Virtual: carrega o modelo e responde às predições."""
+import logging
+import os
+from http import HTTPStatus
+from logging.handlers import RotatingFileHandler
+
+from dotenv import load_dotenv
+from flask_cors import CORS
+from flask_openapi3 import Info, OpenAPI, Tag
+
+import busca_vinhos
+import constantes as const
+import modelo
+from schemas import (CodigoPathSchema, ErroSchema, InfoModeloSchema,
+                     PredicaoSchema, ResultadoPredicaoSchema, RotuloFormSchema,
+                     VinhoEncontradoSchema)
+
+load_dotenv()
+
+# Logging em arquivo (rotativo) e avisos no console
+os.makedirs("logs", exist_ok=True)
+file_handler = RotatingFileHandler("logs/debug.log", maxBytes=5_000_000,
+                                   backupCount=3, encoding="utf-8")
+console_handler = logging.StreamHandler()
+console_handler.setLevel(logging.WARNING)
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s - %(levelname)s - %(name)s - %(message)s",
+                    handlers=[file_handler, console_handler])
+logger = logging.getLogger(__name__)
+
+info = Info(title="Prova Virtual API", version="1.0.0",
+            description="Diz se você vai gostar de um vinho antes de abrir a garrafa.")
+app = OpenAPI(__name__, info=info)
+app.config["MAX_CONTENT_LENGTH"] = const.TAMANHO_MAXIMO_IMAGEM
+CORS(app)
+
+tag_modelo = Tag(name="Modelo", description="Predição de qualidade e afinidade com o gosto do usuário")
+tag_vinhos = Tag(name="Vinhos", description="Busca de dados do vinho por código de barras ou foto do rótulo")
+
+
+@app.get("/", tags=[tag_modelo])
+def home():
+    """Mostra que a API está no ar e aponta para a documentação."""
+    return {"status": "ok", "documentacao": "/openapi"}, HTTPStatus.OK
+
+
+@app.get("/modelo", tags=[tag_modelo],
+         responses={HTTPStatus.OK: InfoModeloSchema})
+def info_modelo():
+    """Informações do modelo embarcado (algoritmo, atributos e métricas do teste)."""
+    meta = modelo.METADADOS
+    return {
+        "algoritmo": meta["algoritmo"],
+        "atributos": meta["atributos"],
+        "metricas_teste": meta["metricas_teste"],
+        "nota_corte": meta["nota_corte"],
+    }, HTTPStatus.OK
+
+
+@app.post("/predicao", tags=[tag_modelo],
+          responses={HTTPStatus.OK: ResultadoPredicaoSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
+def predicao(body: PredicaoSchema):
+    """Prevê se o vinho é de alta qualidade e compara com os favoritos do usuário."""
+    vinho = body.vinho.model_dump()
+    favoritos = [f.model_dump() for f in body.favoritos]
+
+    resultado = modelo.avaliar_vinho(vinho, favoritos)
+    # Loga só o resultado, nunca os dados do usuário (ver README, seção de segurança)
+    logger.info("Predição: %s (afinidade=%s, %d favoritos)",
+                resultado["veredito"], resultado["afinidade"], len(favoritos))
+    return resultado, HTTPStatus.OK
+
+
+@app.get("/vinhos/codigo/<codigo>", tags=[tag_vinhos],
+         responses={HTTPStatus.OK: VinhoEncontradoSchema, HTTPStatus.NOT_FOUND: ErroSchema})
+def buscar_por_codigo(path: CodigoPathSchema):
+    """Busca o vinho pelo código de barras na base pública Open Food Facts."""
+    codigo = path.codigo.strip()
+    if not codigo.isdigit() or not 8 <= len(codigo) <= 14:
+        return {"error": const.MSG_CODIGO_INVALIDO}, HTTPStatus.BAD_REQUEST
+
+    try:
+        vinho = busca_vinhos.buscar_por_codigo(codigo)
+    except busca_vinhos.ErroBusca as erro:
+        logger.warning("Falha no Open Food Facts: %s", erro)
+        if str(erro) == "timeout":
+            return {"error": const.MSG_API_INDISPONIVEL}, HTTPStatus.GATEWAY_TIMEOUT
+        return {"error": const.MSG_API_INDISPONIVEL}, HTTPStatus.BAD_GATEWAY
+
+    if vinho is None:
+        return {"error": const.MSG_VINHO_NAO_ENCONTRADO}, HTTPStatus.NOT_FOUND
+    return vinho, HTTPStatus.OK
+
+
+@app.post("/vinhos/rotulo", tags=[tag_vinhos],
+          responses={HTTPStatus.OK: VinhoEncontradoSchema, HTTPStatus.BAD_REQUEST: ErroSchema})
+def ler_rotulo(form: RotuloFormSchema):
+    """Lê a foto do rótulo e devolve os dados encontrados (nome, tipo, álcool...)."""
+    imagem = form.imagem
+    if imagem.mimetype not in const.TIPOS_IMAGEM_PERMITIDOS:
+        return {"error": const.MSG_IMAGEM_INVALIDA}, HTTPStatus.BAD_REQUEST
+
+    # A imagem fica só em memória: não é gravada em disco
+    try:
+        vinho = busca_vinhos.ler_rotulo(imagem.read(), imagem.mimetype)
+    except busca_vinhos.ErroBusca:
+        return {"error": const.MSG_ROTULO_NAO_LIDO}, HTTPStatus.BAD_GATEWAY
+    return vinho, HTTPStatus.OK
+
+
+@app.errorhandler(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+def imagem_grande(_erro):
+    return {"error": const.MSG_IMAGEM_INVALIDA}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+
+
+if __name__ == "__main__":
+    app.run(debug=True, threaded=True)

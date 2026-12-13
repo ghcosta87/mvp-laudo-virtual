@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prova Virtual</title>
+
+    <!-- MDB (Material Design Bootstrap) + ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.min.css">
+    <link rel="stylesheet" href="css/estilo.css">
+</head>
+
+<body>
+    <!-- Cabeçalho -->
+    <header class="cabecalho">
+        <div class="container d-flex align-items-center justify-content-between">
+            <h1 class="logo"><i class="fas fa-wine-glass-alt"></i> Prova Virtual</h1>
+            <button type="button" class="btn btn-outline-light btn-sm" id="btn-favoritos" data-mdb-ripple-init>
+                <i class="fas fa-heart"></i> Favoritos <span class="badge bg-light text-dark" id="contador-favoritos">0</span>
+            </button>
+        </div>
+        <p class="container subtitulo">Descubra se você vai gostar do vinho antes de abrir a garrafa.</p>
+    </header>
+
+    <main class="container my-4">
+        <div class="row g-4">
+
+            <!-- Coluna 1: entrada dos dados -->
+            <section class="col-lg-7">
+                <div class="card shadow-1">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">1. Encontre o vinho</h2>
+
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            <button type="button" class="btn btn-vinho" id="btn-ler-codigo" data-mdb-ripple-init>
+                                <i class="fas fa-qrcode me-1"></i> Código / QR
+                            </button>
+                            <button type="button" class="btn btn-vinho" id="btn-foto-rotulo" data-mdb-ripple-init>
+                                <i class="fas fa-camera me-1"></i> Foto do rótulo
+                            </button>
+                            <label class="btn btn-outline-secondary mb-0" for="input-arquivo-rotulo" data-mdb-ripple-init>
+                                <i class="fas fa-upload me-1"></i> Enviar imagem
+                            </label>
+                            <input type="file" id="input-arquivo-rotulo" accept="image/*" capture="environment" hidden>
+                        </div>
+
+                        <!-- Área da câmera (aparece só quando está em uso) -->
+                        <div id="area-camera" class="area-camera d-none">
+                            <div id="leitor-codigo"></div>
+                            <video id="video-rotulo" class="d-none" autoplay playsinline muted></video>
+                            <canvas id="canvas-rotulo" class="d-none"></canvas>
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="button" class="btn btn-vinho d-none" id="btn-capturar" data-mdb-ripple-init>
+                                    <i class="fas fa-circle-dot me-1"></i> Capturar
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="btn-fechar-camera" data-mdb-ripple-init>
+                                    Fechar câmera
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="aviso-fonte" class="alert alert-info py-2 d-none"></div>
+
+                        <h2 class="h5 mb-3">2. Confira os dados</h2>
+                        <form id="form-vinho" novalidate>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="form-outline" data-mdb-input-init>
+                                        <input type="text" id="nome" class="form-control" maxlength="120">
+                                        <label class="form-label" for="nome">Nome do vinho (opcional)</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-4">
+                                    <label class="form-label d-block small text-muted">Tipo</label>
+                                    <div class="btn-group w-100" role="group">
+                                        <input type="radio" class="btn-check" name="tipo" id="tipo-tinto" value="1" checked>
+                                        <label class="btn btn-outline-vinho" for="tipo-tinto">Tinto</label>
+                                        <input type="radio" class="btn-check" name="tipo" id="tipo-branco" value="0">
+                                        <label class="btn btn-outline-vinho" for="tipo-branco">Branco</label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="form-outline" data-mdb-input-init>
+                                        <input type="number" id="alcool" class="form-control" step="0.1" min="0" max="25">
+                                        <label class="form-label" for="alcool">Álcool (% vol.)</label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="form-outline" data-mdb-input-init>
+                                        <input type="number" id="acucar_residual" class="form-control" step="0.1" min="0">
+                                        <label class="form-label" for="acucar_residual">Açúcar (g/L)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dados de laboratório: opcionais, quase nunca estão no rótulo -->
+                            <button type="button" class="btn btn-link px-0 mt-3" id="btn-laboratorio">
+                                <i class="fas fa-flask me-1"></i> Dados de laboratório (opcional)
+                            </button>
+                            <p class="small text-muted mb-2">
+                                Campos em branco são estimados a partir de vinhos parecidos do dataset (mesmo tipo e teor alcoólico).
+                            </p>
+                            <div id="campos-laboratorio" class="row g-3 d-none"></div>
+
+                            <button type="submit" class="btn btn-vinho btn-lg w-100 mt-4" id="btn-provar" data-mdb-ripple-init>
+                                <i class="fas fa-wine-glass me-1"></i> Provar virtualmente
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Coluna 2: resultado -->
+            <section class="col-lg-5">
+                <div class="card shadow-1" id="card-resultado">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">3. Resultado</h2>
+                        <div id="resultado-vazio" class="text-muted text-center py-5">
+                            <i class="fas fa-wine-bottle fa-3x mb-3"></i>
+                            <p>Preencha os dados e clique em <strong>Provar virtualmente</strong>.</p>
+                        </div>
+
+                        <div id="resultado" class="d-none">
+                            <div class="veredito" id="veredito-emoji"></div>
+                            <p class="fs-5 text-center" id="veredito-mensagem"></p>
+
+                            <ul class="list-group list-group-light mb-3">
+                                <li class="list-group-item d-flex justify-content-between">
+                                    Qualidade prevista <strong id="res-qualidade"></strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    Confiança do modelo <strong id="res-confianca"></strong>
+                                </li>
+                                <li class="list-group-item">
+                                    <div class="d-flex justify-content-between">
+                                        Afinidade com seus favoritos <strong id="res-afinidade"></strong>
+                                    </div>
+                                    <div class="progress mt-2" style="height: 8px">
+                                        <div class="progress-bar bg-vinho" id="barra-afinidade" style="width: 0%"></div>
+                                    </div>
+                                </li>
+                            </ul>
+
+                            <p class="small text-muted" id="res-estimados"></p>
+
+                            <button type="button" class="btn btn-outline-vinho w-100" id="btn-gostei" data-mdb-ripple-init>
+                                <i class="fas fa-heart me-1"></i> Já provei e gostei deste vinho
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="small text-muted mt-3" id="info-modelo"></p>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal: favoritos -->
+    <div class="modal fade" id="modal-favoritos" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-heart text-vinho me-1"></i> Vinhos que gostei</h5>
+                    <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">
+                        Seus favoritos ficam salvos só neste navegador. O servidor não guarda nada.
+                    </p>
+                    <ul class="list-group list-group-light" id="lista-favoritos"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notificação -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast align-items-center text-white border-0" role="alert">
+            <div class="toast-body" id="toast-mensagem"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.umd.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="js/camera.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

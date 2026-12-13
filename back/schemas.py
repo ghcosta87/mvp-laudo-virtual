@@ -1,0 +1,74 @@
+"""Schemas (Pydantic) de entrada e saída das rotas."""
+from typing import Optional
+
+from flask_openapi3 import FileStorage
+from pydantic import BaseModel, Field
+
+import constantes as const
+
+
+class VinhoSchema(BaseModel):
+    """Dados de um vinho. Só o tipo é obrigatório: o que faltar o modelo
+    completa com a média de vinhos parecidos do dataset (KNNImputer)."""
+    nome: Optional[str] = Field(None, max_length=120, examples=["Quinta do Exemplo Tinto"])
+    tipo: int = Field(..., ge=0, le=1, description="1 = tinto, 0 = branco")
+    alcool: Optional[float] = Field(None, ge=0, le=25, description="% vol.", examples=[13.0])
+    acucar_residual: Optional[float] = Field(None, ge=0, le=100, description="g/L")
+    acidez_fixa: Optional[float] = Field(None, ge=0, le=20, description="g/L ácido tartárico")
+    acidez_volatil: Optional[float] = Field(None, ge=0, le=3, description="g/L ácido acético")
+    acido_citrico: Optional[float] = Field(None, ge=0, le=3, description="g/L")
+    cloretos: Optional[float] = Field(None, ge=0, le=1, description="g/L cloreto de sódio")
+    so2_livre: Optional[float] = Field(None, ge=0, le=300, description="mg/L")
+    so2_total: Optional[float] = Field(None, ge=0, le=500, description="mg/L")
+    densidade: Optional[float] = Field(None, ge=0.98, le=1.05, description="g/cm³")
+    ph: Optional[float] = Field(None, ge=2, le=5)
+    sulfatos: Optional[float] = Field(None, ge=0, le=3, description="g/L sulfato de potássio")
+
+
+class PredicaoSchema(BaseModel):
+    """Vinho a avaliar + vinhos que o usuário marcou que gostou.
+    Os favoritos ficam guardados só no navegador do usuário."""
+    vinho: VinhoSchema
+    favoritos: list[VinhoSchema] = Field(default_factory=list, max_length=const.MAX_FAVORITOS)
+
+
+class ResultadoPredicaoSchema(BaseModel):
+    alta_qualidade: bool
+    confianca: Optional[float] = Field(None, description="probabilidade da classe prevista (0 a 1)")
+    afinidade: Optional[float] = Field(None, description="semelhança com os favoritos (0 a 1)")
+    veredito: str
+    mensagem: str
+    campos_estimados: list[str]
+
+
+class CodigoPathSchema(BaseModel):
+    codigo: str = Field(..., description="código de barras (EAN/UPC) lido da garrafa")
+
+
+class RotuloFormSchema(BaseModel):
+    imagem: FileStorage
+
+
+class VinhoEncontradoSchema(BaseModel):
+    """Dados que conseguimos extrair do rótulo ou da base pública."""
+    nome: Optional[str] = None
+    produtor: Optional[str] = None
+    pais: Optional[str] = None
+    safra: Optional[int] = None
+    tipo: Optional[int] = None
+    alcool: Optional[float] = None
+    acucar_residual: Optional[float] = None
+    fonte: str
+    simulado: bool = False
+    aviso: Optional[str] = None
+
+
+class InfoModeloSchema(BaseModel):
+    algoritmo: str
+    atributos: list[str]
+    metricas_teste: dict[str, float]
+    nota_corte: int
+
+
+class ErroSchema(BaseModel):
+    error: str
