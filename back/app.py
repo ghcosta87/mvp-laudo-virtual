@@ -5,6 +5,7 @@ from http import HTTPStatus
 from logging.handlers import RotatingFileHandler
 
 from dotenv import load_dotenv
+from flask import redirect
 from flask_cors import CORS
 from flask_openapi3 import Info, OpenAPI, Tag
 
@@ -35,14 +36,15 @@ app = OpenAPI(__name__, info=info)
 app.config["MAX_CONTENT_LENGTH"] = const.TAMANHO_MAXIMO_IMAGEM
 CORS(app)
 
+tag_home = Tag(name="Home", description="Redireciona para a documentação Swagger")
 tag_modelo = Tag(name="Modelo", description="Predição de qualidade e afinidade com o gosto do usuário")
 tag_vinhos = Tag(name="Vinhos", description="Busca de dados do vinho por código de barras ou foto do rótulo")
 
 
-@app.get("/", tags=[tag_modelo])
+@app.get("/", tags=[tag_home])
 def home():
-    """Mostra que a API está no ar e aponta para a documentação."""
-    return {"status": "ok", "documentacao": "/openapi"}, HTTPStatus.OK
+    """Redireciona para a documentação Swagger, onde as rotas podem ser testadas (Try it out)."""
+    return redirect("/openapi/swagger")
 
 
 @app.get("/modelo", tags=[tag_modelo],

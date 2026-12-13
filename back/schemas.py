@@ -2,7 +2,7 @@
 from typing import Optional
 
 from flask_openapi3 import FileStorage
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 import constantes as const
 
@@ -31,6 +31,11 @@ class PredicaoSchema(BaseModel):
     vinho: VinhoSchema
     favoritos: list[VinhoSchema] = Field(default_factory=list, max_length=const.MAX_FAVORITOS)
 
+    model_config = ConfigDict(openapi_extra={"example": {
+        "vinho": {"nome": "Tinto da casa", "tipo": 1, "alcool": 13.5},
+        "favoritos": [{"nome": "Meu tinto preferido", "tipo": 1, "alcool": 13.0, "acucar_residual": 2.0}],
+    }})
+
 
 class ResultadoPredicaoSchema(BaseModel):
     alta_qualidade: bool
@@ -45,6 +50,11 @@ class ComparacaoSchema(BaseModel):
     """Vinho que o usuário já aprecia (referência) e vinho que ele quer experimentar."""
     apreciado: VinhoSchema
     experimentar: VinhoSchema
+
+    model_config = ConfigDict(openapi_extra={"example": {
+        "apreciado": {"nome": "Meu tinto preferido", "tipo": 1, "alcool": 13.5, "ph": 3.5},
+        "experimentar": {"nome": "Branco novo", "tipo": 0, "alcool": 11.0, "acucar_residual": 4.0},
+    }})
 
 
 class AvaliacaoVinhoSchema(BaseModel):
@@ -76,9 +86,14 @@ class FichaPedidoSchema(BaseModel):
     tipo: Optional[int] = Field(None, ge=0, le=1, description="1 = tinto, 0 = branco")
     alcool: Optional[float] = Field(None, ge=0, le=25)
 
+    model_config = ConfigDict(openapi_extra={
+        "example": {"nome": "Esporão Reserva Branco 2022", "produtor": "Herdade do Esporão", "tipo": 0},
+    })
+
 
 class CodigoPathSchema(BaseModel):
-    codigo: str = Field(..., description="código de barras (EAN/UPC) lido da garrafa")
+    codigo: str = Field(..., description="código de barras (EAN/UPC) lido da garrafa",
+                        json_schema_extra={"example": "7804320559001"})
 
 
 class RotuloFormSchema(BaseModel):

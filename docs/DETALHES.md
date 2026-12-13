@@ -204,7 +204,29 @@ Exemplo de `/predicao` (um vinho contra uma lista de favoritos):
 }
 ```
 
-A documentação interativa (Swagger) fica em `http://127.0.0.1:5000/openapi` com o back-end rodando.
+### Testando as APIs pelo Swagger
+
+A documentação interativa usa o Swagger UI (pacote `flask-openapi3[swagger]`, já no `requirements.txt`).
+
+1. Rode o back-end (`cd back && python app.py`).
+2. Abra `http://127.0.0.1:5000` no navegador: ele redireciona para `http://127.0.0.1:5000/openapi/swagger`.
+3. Clique em uma rota (ex.: `POST /comparacao`), depois em **Try it out**. O corpo já vem com um exemplo válido.
+4. Edite o exemplo se quiser e clique em **Execute**. O Swagger mostra o `curl` equivalente, o código HTTP e o JSON
+   de resposta.
+
+Testes sugeridos para a apresentação:
+
+| Rota | O que testar | Resposta esperada |
+|---|---|---|
+| `GET /modelo` | nada a preencher | 200 com algoritmo e métricas do modelo |
+| `POST /comparacao` | exemplo pronto | 200 com qualidade dos dois vinhos, semelhança e veredito |
+| `POST /comparacao` | trocar `"ph": 3.5` por `"ph": 35` | 422: validação de entrada barra o valor fora da faixa |
+| `POST /vinhos/ficha` | exemplo pronto (precisa da chave do Gemini) | 200 com os dados de laboratório e as fontes |
+| `GET /vinhos/codigo/{codigo}` | `7804320559001` | 200 com o vinho do Open Food Facts |
+| `GET /vinhos/codigo/{codigo}` | `abc` | 400: código inválido |
+| `POST /vinhos/rotulo` | enviar a foto de um rótulo | 200 com os dados lidos (simulado sem a chave) |
+
+> Se `/openapi/swagger` der erro 404, o pacote da tela não está instalado: rode `pip install -r requirements.txt`.
 
 ## 7. Busca de dados do vinho (API externa)
 
