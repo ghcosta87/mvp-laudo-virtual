@@ -23,6 +23,7 @@ os vinhos que **você marcou que gostou**.
 7. [Busca de dados do vinho (API externa)](#7-busca-de-dados-do-vinho-api-externa)
 8. [Desenvolvimento de software seguro](#8-desenvolvimento-de-software-seguro)
 9. [Limitações e próximos passos](#9-limitações-e-próximos-passos)
+10. [Plano de execução e critérios de avaliação](#10-plano-de-execução-e-critérios-de-avaliação)
 
 ---
 
@@ -74,6 +75,7 @@ A tela sempre lista quais campos foram estimados, para o usuário saber o quanto
 ```
 mvp2/
 ├── README.md
+├── requirements.txt               # dependências do back-end e do notebook local
 ├── colab/
 │   └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab)
 ├── dataset/                       # arquivos originais da UCI (lidos pelo notebook via URL raw)
@@ -91,7 +93,6 @@ mvp2/
 │   │   ├── test_modelo.py         # desempenho mínimo do modelo
 │   │   └── test_api.py            # integração modelo + API
 │   ├── pytest.ini
-│   ├── requirements.txt
 │   └── .env.example
 └── front/
     ├── index.html                 # SPA com MDB
@@ -103,16 +104,39 @@ mvp2/
 
 ## 4. Como executar
 
-> Feito para rodar no WSL (Ubuntu) com Python 3.10 ou mais novo. A versão do `scikit-learn` precisa ser a mesma usada no Colab para
-> carregar o `.pkl` (o notebook imprime a versão na exportação).
+### Versões mínimas
+
+| Item | Versão mínima | Por quê |
+|---|---|---|
+| Python | **3.12** | exigido pelo `scikit-learn` 1.10 e pelo `numpy` 2.5 |
+| scikit-learn | **1.10.0** (exata) | o `.pkl` precisa ser carregado com a mesma versão usada no Colab para gerá-lo |
+| pandas | 3.1 | requer Python 3.11+ |
+| numpy | 2.5 | requer Python 3.12+ |
+
+Testado no WSL (Ubuntu) com Python 3.12.16, scikit-learn 1.10.0, pandas 3.1.2 e numpy 2.5.5.
+
+> O Ubuntu 22.04 vem com Python 3.10, que **não** instala o scikit-learn 1.10. Se `python3 --version` mostrar menos que 3.12,
+> use o [uv](https://docs.astral.sh/uv/) para baixar o Python 3.12 sem mexer no Python do sistema
+> (instale o uv com `pip install --user uv`, ou siga a página de instalação dele).
+
+### Ambiente virtual
+
+Na raiz do projeto (`mvp2/`):
+
+```bash
+uv python install 3.12
+uv venv env --python 3.12 --seed      # ou: python3.12 -m venv env
+source env/bin/activate
+pip install -r requirements.txt ipykernel
+```
+
+No VS Code, selecione `env` como kernel do notebook (*Select Kernel*) e como interpretador Python.
 
 ### Back-end
 
 ```bash
+source env/bin/activate     # se ainda não estiver ativo
 cd back
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
 cp .env.example .env        # opcional: coloque sua GEMINI_API_KEY para ler rótulos de verdade
 python app.py
 ```
@@ -220,6 +244,70 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
 - A afinidade é uma regra de distância, não um modelo treinado com o gosto do usuário. Com mais avaliações (gostei / não gostei),
   daria para treinar um classificador pessoal.
 - Linhas duplicadas no dataset podem deixar a avaliação um pouco otimista (detalhes no notebook).
+
+## 10. Plano de execução e critérios de avaliação
+
+### 10.1 Cronograma (até 20/12)
+
+**Etapa 1 — Escolha e validação do dataset (13/12 a 14/12)**
+
+- Selecionar um dataset de classificação (UCI, Kaggle, Hugging Face ou Google Datasets) diferente dos trabalhados em aula
+  e com carregamento direto via URL (`raw.githubusercontent.com` ou link público direto) dentro do Colab.
+- Garantir que não haja dados sensíveis ou confidenciais sem tratamento adequado.
+
+**Etapa 2 — Notebook de Machine Learning no Google Colab (14/12 a 16/12)**
+
+- Montar o fluxo completo usando Python, Scikit-Learn, `Pipeline`, `cross_val_score` / `GridSearchCV` e divisão
+  `train_test_split` (holdout).
+- Incluir etapas de pré-processamento com normalização (`MinMaxScaler`) e padronização (`StandardScaler`) via
+  `ColumnTransformer` / `Pipeline`.
+- Treinar e comparar KNN, Árvore de Classificação (`DecisionTreeClassifier`), Naive Bayes e SVM (`SVC`), otimizando
+  hiperparâmetros e comparando métricas (ex.: Acurácia, Precisão, Recall, F1-Score).
+- Exportar o melhor modelo (joblib ou pickle) e redigir células de texto explicando cada decisão, análise de resultados
+  e conclusão geral (vale 4,0 pontos no total).
+- Salvar no GitHub via **Arquivo → Salvar uma cópia no GitHub** e testar a execução limpa
+  (**Runtime → Restart and run all**).
+
+**Etapa 3 — Aplicação Full Stack + Teste Automatizado com PyTest (16/12 a 18/12)**
+
+- **Back-end:** criar endpoint que carrega o modelo exportado na inicialização e recebe as features de entrada para
+  retornar a classe prevista.
+- **Front-end:** criar interface simples com formulário para preenchimento dos atributos e exibição clara do resultado
+  da predição.
+- **PyTest:** criar suíte de testes carregando o modelo e o conjunto de avaliação, verificando métricas contra
+  thresholds mínimos (ex.: `f1_macro >= 0.80` ou `accuracy >= 0.85`). Se um novo modelo ficar abaixo do limite,
+  o teste falha e bloqueia o avanço.
+- Essa parte soma 4,0 pontos na avaliação.
+
+**Etapa 4 — Segurança, Revisão e Gravação do Vídeo (18/12 a 20/12)**
+
+- Redigir a reflexão de Desenvolvimento de Software Seguro (aplicável no notebook, no README.md e/ou na apresentação):
+  anonimização/pseudonimização de dados (ex.: remoção de identificadores diretos, k-anonimato, mascaramento),
+  validação de entradas no back-end, prevenção contra injeção/payloads maliciosos e proteção da integridade do
+  artefato de modelo.
+- Gravar o vídeo de até 3 minutos (vale 2,0 pontos):
+
+  | Tempo | Conteúdo |
+  |---|---|
+  | 0:00–0:45 | Problema, dataset escolhido e resumo do pipeline/comparação no Colab |
+  | 0:45–1:45 | Demonstração da aplicação full stack rodando e fazendo predições em tempo real |
+  | 1:45–2:30 | Execução do pytest mostrando os thresholds e o comportamento de aprovação/reprovação |
+  | 2:30–3:00 | Práticas de Desenvolvimento de Software Seguro aplicadas ao projeto |
+
+- Fazer o upload do vídeo, atualizar o README.md, conferir que o link público do GitHub abre sem restrições e
+  entregar antes de 20/12.
+
+### 10.2 Checklist rápido da nota (10,0 pts)
+
+| Bloco | Critério | Peso |
+|---|---|---|
+| Colab | Execução do início ao fim sem erros no Google Colab | 1,0 pt |
+| Colab | Etapas completas + documentação textual consistente | 2,0 pts |
+| Colab | Análise crítica de resultados e conclusão | 1,0 pt |
+| Full Stack | Integração modelo ↔ back-end ↔ front-end funcional | 2,0 pts |
+| Full Stack | Teste automatizado com pytest e thresholds de desempenho | 1,0 pt |
+| Full Stack | Código limpo, organizado e boas práticas em Python | 1,0 pt |
+| Vídeo | Qualidade, clareza, objetividade e completude (até 3 min) | 2,0 pts |
 
 ---
 
