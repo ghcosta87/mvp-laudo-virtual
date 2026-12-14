@@ -27,26 +27,26 @@ const procurar = async (termo) => {
         mostrarToast("Digite pelo menos 2 letras.", "erro")
         return
     }
-    const botao = document.getElementById("btn-procurar")
+    const botao = btnProcurar
     botao.disabled = true
-    document.getElementById("carregando").classList.remove("d-none")
-    iniciarEspera(document.getElementById("carregando-texto"), MENSAGENS_ESPERA.busca)
-    document.getElementById("vazio").classList.add("d-none")
-    document.getElementById("painel-filtros").classList.add("d-none")
-    document.getElementById("resultados").innerHTML = ""
-    document.getElementById("avisos").innerHTML = ""
-    document.getElementById("fontes").textContent = ""
+    carregando.classList.remove("d-none")
+    iniciarEspera(carregandoTexto, MENSAGENS_ESPERA.busca)
+    buscaVazia.classList.add("d-none")
+    painelFiltros.classList.add("d-none")
+    listaResultados.innerHTML = ""
+    avisosBusca.innerHTML = ""
+    fontesBusca.textContent = ""
 
     try {
         resultadoBusca = await chamarApi(`/vinhos/busca?termo=${encodeURIComponent(termo)}`)
         mostrarResultadoBusca()
     } catch (erro) {
         mostrarToast(erro.message || "Erro na busca.", "erro")
-        document.getElementById("vazio").classList.remove("d-none")
+        buscaVazia.classList.remove("d-none")
     } finally {
         botao.disabled = false
-        document.getElementById("carregando").classList.add("d-none")
-        pararEspera(document.getElementById("carregando-texto"))
+        carregando.classList.add("d-none")
+        pararEspera(carregandoTexto)
     }
 }
 
@@ -55,7 +55,7 @@ const procurar = async (termo) => {
 
 // Botões de qualidade: Alta, Média, Baixa e "Sem classificação"
 const montarFiltroFaixas = (faixas) => {
-    const container = document.getElementById("filtro-faixas")
+    const container = filtroFaixas
     container.innerHTML = ""
     const opcoes = [...faixas].reverse().map(f => ({ valor: f, texto: FAIXAS[f]?.texto || f }))
     opcoes.push({ valor: "sem", texto: "Sem classificação" })
@@ -74,9 +74,9 @@ const montarFiltroFaixas = (faixas) => {
 const lerFiltros = () => ({
     faixas: [...document.querySelectorAll(".filtro-faixa:checked")].map(el => el.value),
     tipo: document.querySelector("input[name=filtro-tipo]:checked").value,
-    fonte: document.getElementById("filtro-fonte").value,
-    soLaboratorio: document.getElementById("filtro-laboratorio").checked,
-    ordem: document.getElementById("ordenar").value,
+    fonte: filtroFonte.value,
+    soLaboratorio: filtroLaboratorio.checked,
+    ordem: selectOrdenar.value,
 })
 
 const passaNosFiltros = (vinho, filtros) => {
@@ -197,7 +197,7 @@ const htmlCartao = (vinho) => {
 
 // Páginas usadas pela busca na internet. Montadas com o DOM e só https (evita XSS).
 const mostrarFontesBusca = (fontes) => {
-    const elemento = document.getElementById("fontes")
+    const elemento = fontesBusca
     elemento.textContent = ""
     const validas = (fontes || []).filter(f => typeof f.url === "string" && f.url.startsWith("https://"))
     if (!validas.length) {
@@ -218,7 +218,7 @@ const mostrarFontesBusca = (fontes) => {
 }
 
 const mostrarAvisos = (avisos) => {
-    const container = document.getElementById("avisos")
+    const container = avisosBusca
     container.innerHTML = ""
     avisos.forEach(texto => {
         const aviso = document.createElement("div")
@@ -236,11 +236,11 @@ const atualizarLista = () => {
     const filtros = lerFiltros()
     const visiveis = ordenar(resultadoBusca.vinhos.filter(v => passaNosFiltros(v, filtros)), filtros.ordem)
 
-    document.getElementById("resultados").innerHTML = visiveis.map(htmlCartao).join("")
-    document.getElementById("contagem").textContent =
+    listaResultados.innerHTML = visiveis.map(htmlCartao).join("")
+    contagem.textContent =
         `${visiveis.length} de ${resultadoBusca.total} vinho(s) para "${resultadoBusca.termo}"`
 
-    const vazio = document.getElementById("vazio")
+    const vazio = buscaVazia
     vazio.classList.toggle("d-none", visiveis.length > 0)
     if (!visiveis.length) {
         vazio.innerHTML = resultadoBusca.total
@@ -252,11 +252,11 @@ const atualizarLista = () => {
 const mostrarResultadoBusca = () => {
     // Guarda a posição original: os botões dos cartões apontam para ela
     resultadoBusca.vinhos.forEach((vinho, indice) => { vinho.indice = indice })
-    document.getElementById("termo").value = resultadoBusca.termo
+    inputTermo.value = resultadoBusca.termo
     montarFiltroFaixas(resultadoBusca.faixas)
     mostrarAvisos(resultadoBusca.avisos || [])
     mostrarFontesBusca(resultadoBusca.fontes)
-    document.getElementById("painel-filtros").classList.toggle("d-none", resultadoBusca.total === 0)
+    painelFiltros.classList.toggle("d-none", resultadoBusca.total === 0)
     atualizarLista()
 }
 
@@ -305,18 +305,18 @@ const favoritar = (vinho) => {
 // ---------- Inicialização ----------
 
 document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("form-busca").addEventListener("submit", (evento) => {
+    formBusca.addEventListener("submit", (evento) => {
         evento.preventDefault()
-        procurar(document.getElementById("termo").value)
+        procurar(inputTermo.value)
     })
     document.querySelectorAll(".sugestao").forEach(botao => {
         botao.addEventListener("click", () => procurar(botao.textContent))
     })
 
     // Qualquer filtro alterado redesenha a lista (sem nova busca)
-    document.getElementById("painel-filtros").addEventListener("change", atualizarLista)
+    painelFiltros.addEventListener("change", atualizarLista)
 
-    document.getElementById("resultados").addEventListener("click", (evento) => {
+    listaResultados.addEventListener("click", (evento) => {
         const botao = evento.target.closest("[data-indice]")
         if (!botao) {
             return

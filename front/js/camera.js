@@ -1,12 +1,6 @@
 // Câmera: leitura de código de barras / QR code e foto do rótulo.
 // Funciona em localhost ou https (o navegador bloqueia a câmera em http comum).
 
-const areaCamera = document.getElementById("area-camera")
-const videoRotulo = document.getElementById("video-rotulo")
-const canvasRotulo = document.getElementById("canvas-rotulo")
-const btnCapturar = document.getElementById("btn-capturar")
-const cameraDestino = document.getElementById("camera-destino")
-
 let leitorCodigo = null      // instância do Html5Qrcode
 let streamRotulo = null      // stream da câmera para a foto do rótulo
 let aoCapturarFoto = null    // callback chamado com a foto capturada
@@ -89,4 +83,4 @@ const fecharCamera = async () => {
 }
 
 btnCapturar.addEventListener("click", capturarFoto)
-document.getElementById("btn-fechar-camera").addEventListener("click", fecharCamera)
+btnFecharCamera.addEventListener("click", fecharCamera)

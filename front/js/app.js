@@ -14,9 +14,9 @@ const mostrarTela = () => {
     document.querySelectorAll("[data-link-tela]").forEach(link => {
         link.classList.toggle("d-none", link.dataset.linkTela === tela)
     })
-    document.getElementById("cabecalho").classList.toggle("cabecalho-inicio", tela === "inicio")
-    document.getElementById("logo").classList.toggle("logo-grande", tela === "inicio")
-    document.getElementById("subtitulo").textContent = TELAS[tela]
+    cabecalho.classList.toggle("cabecalho-inicio", tela === "inicio")
+    tituloLogo.classList.toggle("logo-grande", tela === "inicio")
+    subtitulo.textContent = TELAS[tela]
     window.scrollTo(0, 0)
     if (tela !== "comparar") {
         fecharCamera()  // não deixa a câmera ligada numa tela escondida

@@ -35,10 +35,10 @@ const pararEspera = (elemento) => {
 }
 
 const mostrarToast = (mensagem, tipo = "sucesso") => {
-    const elemento = document.getElementById("toast")
+    const elemento = toast
     elemento.classList.remove("sucesso", "erro")
     elemento.classList.add(tipo)
-    document.getElementById("toast-mensagem").textContent = mensagem
+    toastMensagem.textContent = mensagem
     mdb.Toast.getOrCreateInstance(elemento, { delay: DURACAO_TOAST_MS }).show()
 }
 
@@ -75,7 +75,7 @@ const carregarFavoritos = () => JSON.parse(localStorage.getItem(CHAVE_FAVORITOS)
 
 const guardarFavoritos = (favoritos) => {
     localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(favoritos))
-    const contador = document.getElementById("contador-favoritos")
+    const contador = contadorFavoritos
     if (contador) {
         contador.textContent = favoritos.length
     }
@@ -83,7 +83,7 @@ const guardarFavoritos = (favoritos) => {
 
 // Rodapé com o modelo em uso
 const carregarInfoModelo = async () => {
-    const elemento = document.getElementById("info-modelo")
+    const elemento = infoModelo
     try {
         const info = await chamarApi("/modelo")
         const f1 = Math.round(info.metricas_teste.f1 * 100)

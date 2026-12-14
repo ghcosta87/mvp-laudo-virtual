@@ -1,7 +1,5 @@
 // Prova Virtual - tela "Comparar vinhos" e favoritos (usa js/comum.js e js/camera.js)
 
-const formComparacao = document.getElementById("form-comparacao")
-
 // Nome do vinho cuja ficha técnica já foi consultada no Gemini, por lado.
 // Evita pesquisar de novo o mesmo vinho (cada busca gasta cota da API).
 const fichaConsultada = { apreciado: null, experimentar: null }
@@ -308,7 +306,7 @@ const enviarFotoRotulo = async (lado, arquivo) => {
 
 const compararVinhos = async (evento) => {
     evento.preventDefault()
-    const botao = document.getElementById("btn-comparar")
+    const botao = btnComparar
     botao.disabled = true
 
     try {
@@ -347,15 +345,15 @@ const formatarValor = (atributo, valor, estimados) => {
 }
 
 const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
-    document.getElementById("resultado-vazio").classList.add("d-none")
-    document.getElementById("resultado").classList.remove("d-none")
+    resultadoVazio.classList.add("d-none")
+    resultadoComparacao.classList.remove("d-none")
 
-    document.getElementById("veredito-emoji").textContent = VEREDITOS[resultado.veredito] || "🍷"
-    document.getElementById("veredito-mensagem").textContent = resultado.mensagem
+    vereditoEmoji.textContent = VEREDITOS[resultado.veredito] || "🍷"
+    vereditoMensagem.textContent = resultado.mensagem
 
     const afinidade = Math.round(resultado.afinidade * 100)
-    document.getElementById("res-afinidade").textContent = `${afinidade}%`
-    document.getElementById("barra-afinidade").style.width = `${afinidade}%`
+    resAfinidade.textContent = `${afinidade}%`
+    barraAfinidade.style.width = `${afinidade}%`
 
     // Nomes e qualidade prevista no topo da tabela
     let html = `
@@ -379,18 +377,18 @@ const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
             <td class="text-center">${formatarValor(linha.atributo, linha.experimentar, resultado.experimentar.campos_estimados)}</td>
         </tr>`
     })
-    document.getElementById("tabela-comparacao").innerHTML = html
+    tabelaComparacao.innerHTML = html
 
     const estimados = new Set([
         ...resultado.apreciado.campos_estimados,
         ...resultado.experimentar.campos_estimados,
     ])
-    document.getElementById("res-estimados").textContent = estimados.size
+    resEstimados.textContent = estimados.size
         ? `${estimados.size} atributo(s) foram estimados a partir de vinhos parecidos do dataset. ` +
           "Quanto mais dados reais, mais confiável o resultado."
         : "Todos os dados foram informados por você."
 
-    document.getElementById("card-resultado").scrollIntoView({ behavior: "smooth" })
+    cardResultado.scrollIntoView({ behavior: "smooth" })
 }
 
 
@@ -408,7 +406,7 @@ const descreverVinho = (vinho) => {
 }
 
 const atualizarSelectFavoritos = (favoritos) => {
-    const select = document.getElementById("select-favorito")
+    const select = selectFavorito
     select.innerHTML = '<option value="">Usar um favorito salvo…</option>'
     favoritos.forEach((vinho, indice) => {
         const opcao = document.createElement("option")
@@ -441,7 +439,7 @@ const usarFavorito = (indice) => {
 
 const renderizarFavoritos = () => {
     const favoritos = carregarFavoritos()
-    const lista = document.getElementById("lista-favoritos")
+    const lista = listaFavoritos
     if (!favoritos.length) {
         lista.innerHTML = '<li class="list-group-item text-muted">Nenhum favorito ainda. ' +
             'Preencha o "Vinho que eu aprecio" e clique em <strong>Salvar nos favoritos</strong>.</li>'
@@ -493,18 +491,18 @@ document.addEventListener("DOMContentLoaded", () => {
     salvarFavoritos(carregarFavoritos())
 
     formComparacao.addEventListener("submit", compararVinhos)
-    document.getElementById("btn-salvar-favorito").addEventListener("click", salvarApreciadoNosFavoritos)
-    document.getElementById("select-favorito").addEventListener("change", (evento) => {
+    btnSalvarFavorito.addEventListener("click", salvarApreciadoNosFavoritos)
+    selectFavorito.addEventListener("change", (evento) => {
         if (evento.target.value !== "") {
             usarFavorito(Number(evento.target.value))
         }
         evento.target.value = ""
     })
-    document.getElementById("btn-favoritos").addEventListener("click", () => {
+    btnFavoritos.addEventListener("click", () => {
         renderizarFavoritos()
-        mdb.Modal.getOrCreateInstance(document.getElementById("modal-favoritos")).show()
+        mdb.Modal.getOrCreateInstance(modalFavoritos).show()
     })
-    document.getElementById("lista-favoritos").addEventListener("click", (evento) => {
+    listaFavoritos.addEventListener("click", (evento) => {
         const remover = evento.target.closest(".btn-remover")
         if (remover) {
             removerFavorito(Number(remover.dataset.indice))
@@ -513,7 +511,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const usar = evento.target.closest(".btn-usar")
         if (usar) {
             usarFavorito(Number(usar.dataset.indice))
-            mdb.Modal.getInstance(document.getElementById("modal-favoritos")).hide()
+            mdb.Modal.getInstance(modalFavoritos).hide()
             location.hash = "comparar"
             mostrarToast("Favorito carregado em \"Vinho que eu aprecio\".")
         }

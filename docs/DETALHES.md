@@ -131,6 +131,7 @@ mvp2/
     ├── index.html                 # página única com as 3 telas: início, comparar e procurar (MDB)
     ├── css/estilo.css
     └── js/
+        ├── elements.js            # elementos fixos do index.html (getElementById)
         ├── constantes.js          # endereço da API, campos, faixas, telas e mensagens de espera
         ├── comum.js               # avisos, animação de espera, selos de qualidade, favoritos
         ├── camera.js              # leitura de código/QR e foto do rótulo

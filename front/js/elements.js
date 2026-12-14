@@ -1,0 +1,56 @@
+// Prova Virtual - elementos fixos do index.html usados pelos scripts
+// (os campos de cada lado da comparação são criados pelo comparar.js e lidos com campo(lado, id))
+
+// Cabeçalho, rodapé e avisos
+const cabecalho = document.getElementById("cabecalho")
+const tituloLogo = document.getElementById("logo")
+const subtitulo = document.getElementById("subtitulo")
+const btnFavoritos = document.getElementById("btn-favoritos")
+const contadorFavoritos = document.getElementById("contador-favoritos")
+const infoModelo = document.getElementById("info-modelo")
+const toast = document.getElementById("toast")
+const toastMensagem = document.getElementById("toast-mensagem")
+
+// Modal de favoritos
+const modalFavoritos = document.getElementById("modal-favoritos")
+const listaFavoritos = document.getElementById("lista-favoritos")
+
+// Câmera (código de barras e foto do rótulo)
+const areaCamera = document.getElementById("area-camera")
+const cameraDestino = document.getElementById("camera-destino")
+const videoRotulo = document.getElementById("video-rotulo")
+const canvasRotulo = document.getElementById("canvas-rotulo")
+const btnCapturar = document.getElementById("btn-capturar")
+const btnFecharCamera = document.getElementById("btn-fechar-camera")
+
+// Tela Comparar vinhos
+const formComparacao = document.getElementById("form-comparacao")
+const selectFavorito = document.getElementById("select-favorito")
+const btnSalvarFavorito = document.getElementById("btn-salvar-favorito")
+const btnComparar = document.getElementById("btn-comparar")
+const cardResultado = document.getElementById("card-resultado")
+const resultadoVazio = document.getElementById("resultado-vazio")
+const resultadoComparacao = document.getElementById("resultado")
+const vereditoEmoji = document.getElementById("veredito-emoji")
+const vereditoMensagem = document.getElementById("veredito-mensagem")
+const resAfinidade = document.getElementById("res-afinidade")
+const barraAfinidade = document.getElementById("barra-afinidade")
+const tabelaComparacao = document.getElementById("tabela-comparacao")
+const resEstimados = document.getElementById("res-estimados")
+
+// Tela Procurar vinhos
+const formBusca = document.getElementById("form-busca")
+const inputTermo = document.getElementById("termo")
+const btnProcurar = document.getElementById("btn-procurar")
+const carregando = document.getElementById("carregando")
+const carregandoTexto = document.getElementById("carregando-texto")
+const avisosBusca = document.getElementById("avisos")
+const painelFiltros = document.getElementById("painel-filtros")
+const filtroFaixas = document.getElementById("filtro-faixas")
+const filtroFonte = document.getElementById("filtro-fonte")
+const selectOrdenar = document.getElementById("ordenar")
+const filtroLaboratorio = document.getElementById("filtro-laboratorio")
+const contagem = document.getElementById("contagem")
+const listaResultados = document.getElementById("resultados")
+const buscaVazia = document.getElementById("vazio")
+const fontesBusca = document.getElementById("fontes")
