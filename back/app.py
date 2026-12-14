@@ -5,17 +5,14 @@ from http import HTTPStatus
 from logging.handlers import RotatingFileHandler
 
 from dotenv import load_dotenv
-from flask import redirect
+from flask import Flask, request
 from flask_cors import CORS
-from flask_openapi3 import Info, OpenAPI, Tag
+from pydantic import ValidationError
 
 import busca_vinhos
 import constantes as const
 import modelo
-from schemas import (BuscaQuerySchema, CodigoPathSchema, ComparacaoSchema, ErroSchema, FichaPedidoSchema,
-                     InfoModeloSchema, PredicaoSchema, ResultadoComparacaoSchema,
-                     ResultadoBuscaSchema, ResultadoPredicaoSchema, RotuloFormSchema,
-                     VinhoEncontradoSchema)
+from schemas import BuscaQuerySchema, ComparacaoSchema, FichaPedidoSchema, PredicaoSchema
 
 load_dotenv()
 
@@ -30,25 +27,20 @@ logging.basicConfig(level=logging.INFO,
                     handlers=[file_handler, console_handler])
 logger = logging.getLogger(__name__)
 
-info = Info(title="Prova Virtual API", version="1.0.0",
-            description="Diz se você vai gostar de um vinho antes de abrir a garrafa.")
-app = OpenAPI(__name__, info=info)
+app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = const.TAMANHO_MAXIMO_IMAGEM
 CORS(app)
 
-tag_home = Tag(name="Home", description="Redireciona para a documentação Swagger")
-tag_modelo = Tag(name="Modelo", description="Predição de qualidade e afinidade com o gosto do usuário")
-tag_vinhos = Tag(name="Vinhos", description="Busca de vinhos por texto, código de barras ou foto do rótulo")
+
+@app.errorhandler(ValidationError)
+def dados_invalidos(erro):
+    """Entrada fora do schema (Pydantic): responde 422 com uma mensagem só, sem repetir o que foi enviado."""
+    campos = ", ".join(dict.fromkeys(str(e["loc"][-1]) for e in erro.errors() if e["loc"]))
+    return {"error": f"{const.MSG_DADOS_INVALIDOS} ({campos})" if campos else const.MSG_DADOS_INVALIDOS}, \
+        HTTPStatus.UNPROCESSABLE_ENTITY
 
 
-@app.get("/", tags=[tag_home])
-def home():
-    """Redireciona para a documentação Swagger, onde as rotas podem ser testadas (Try it out)."""
-    return redirect("/openapi/swagger")
-
-
-@app.get("/modelo", tags=[tag_modelo],
-         responses={HTTPStatus.OK: InfoModeloSchema})
+@app.get("/modelo")
 def info_modelo():
     """Informações do modelo embarcado (algoritmo, atributos e métricas do teste)."""
     meta = modelo.METADADOS
@@ -60,10 +52,10 @@ def info_modelo():
     }, HTTPStatus.OK
 
 
-@app.post("/predicao", tags=[tag_modelo],
-          responses={HTTPStatus.OK: ResultadoPredicaoSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
-def predicao(body: PredicaoSchema):
+@app.post("/predicao")
+def predicao():
     """Prevê a faixa de qualidade do vinho e compara com os favoritos do usuário."""
+    body = PredicaoSchema.model_validate(request.get_json(silent=True) or {})
     vinho = body.vinho.model_dump()
     favoritos = [f.model_dump() for f in body.favoritos]
 
@@ -74,21 +66,21 @@ def predicao(body: PredicaoSchema):
     return resultado, HTTPStatus.OK
 
 
-@app.post("/comparacao", tags=[tag_modelo],
-          responses={HTTPStatus.OK: ResultadoComparacaoSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
-def comparacao(body: ComparacaoSchema):
+@app.post("/comparacao")
+def comparacao():
     """Compara o vinho que o usuário aprecia com o vinho que ele quer experimentar."""
+    body = ComparacaoSchema.model_validate(request.get_json(silent=True) or {})
     resultado = modelo.comparar_vinhos(body.apreciado.model_dump(), body.experimentar.model_dump())
     # Loga só o resultado, nunca os dados do usuário (ver docs/DETALHES.md, segurança)
     logger.info("Comparação: %s (afinidade=%s)", resultado["veredito"], resultado["afinidade"])
     return resultado, HTTPStatus.OK
 
 
-@app.get("/vinhos/busca", tags=[tag_vinhos],
-         responses={HTTPStatus.OK: ResultadoBuscaSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
-def procurar_vinhos(query: BuscaQuerySchema):
+@app.get("/vinhos/busca")
+def procurar_vinhos():
     """Procura vinhos por texto (Open Food Facts + internet) e classifica cada um com o modelo.
     Filtros e ordenação ficam na tela, para não repetir a busca a cada clique."""
+    query = BuscaQuerySchema.model_validate(request.args.to_dict())
     termo = query.termo.strip()
     encontrados = busca_vinhos.procurar_vinhos(termo, query.limite)
 
@@ -115,11 +107,10 @@ def procurar_vinhos(query: BuscaQuerySchema):
     }, HTTPStatus.OK
 
 
-@app.get("/vinhos/codigo/<codigo>", tags=[tag_vinhos],
-         responses={HTTPStatus.OK: VinhoEncontradoSchema, HTTPStatus.NOT_FOUND: ErroSchema})
-def buscar_por_codigo(path: CodigoPathSchema):
+@app.get("/vinhos/codigo/<codigo>")
+def buscar_por_codigo(codigo):
     """Busca o vinho pelo código de barras no Open Food Facts (ou, se não estiver lá, na internet via Gemini)."""
-    codigo = path.codigo.strip()
+    codigo = codigo.strip()
     if not codigo.isdigit() or not 8 <= len(codigo) <= 14:
         return {"error": const.MSG_CODIGO_INVALIDO}, HTTPStatus.BAD_REQUEST
 
@@ -136,19 +127,18 @@ def buscar_por_codigo(path: CodigoPathSchema):
     return vinho, HTTPStatus.OK
 
 
-@app.post("/vinhos/ficha", tags=[tag_vinhos],
-          responses={HTTPStatus.OK: VinhoEncontradoSchema, HTTPStatus.UNPROCESSABLE_ENTITY: ErroSchema})
-def buscar_ficha(body: FichaPedidoSchema):
+@app.post("/vinhos/ficha")
+def buscar_ficha():
     """Pesquisa a ficha técnica (dados de laboratório) de um vinho digitado, antes de o modelo estimar."""
+    body = FichaPedidoSchema.model_validate(request.get_json(silent=True) or {})
     return busca_vinhos.buscar_ficha(body.model_dump()), HTTPStatus.OK
 
 
-@app.post("/vinhos/rotulo", tags=[tag_vinhos],
-          responses={HTTPStatus.OK: VinhoEncontradoSchema, HTTPStatus.BAD_REQUEST: ErroSchema})
-def ler_rotulo(form: RotuloFormSchema):
+@app.post("/vinhos/rotulo")
+def ler_rotulo():
     """Lê a foto do rótulo e devolve os dados encontrados (nome, tipo, álcool...)."""
-    imagem = form.imagem
-    if imagem.mimetype not in const.TIPOS_IMAGEM_PERMITIDOS:
+    imagem = request.files.get("imagem")
+    if imagem is None or imagem.mimetype not in const.TIPOS_IMAGEM_PERMITIDOS:
         return {"error": const.MSG_IMAGEM_INVALIDA}, HTTPStatus.BAD_REQUEST
 
     # A imagem fica só em memória: não é gravada em disco

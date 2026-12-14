@@ -79,7 +79,7 @@ cp back/.env.example back/.env      # opcional: coloque sua GEMINI_API_KEY
 
 ## Como rodar
 
-**1. Back-end** (API em `http://127.0.0.1:5000`; abrir esse endereço leva ao **Swagger**, onde dá para testar as rotas):
+**1. Back-end** (API em `http://127.0.0.1:5000`):
 
 ```bash
 source env/bin/activate
@@ -90,11 +90,7 @@ python app.py
 **2. Front-end:** abra `front/index.html` (tela inicial) com o **Live Server** do VS Code, ou rode
 `python -m http.server 5500` dentro de `front/` e acesse `http://127.0.0.1:5500`.
 
-**3. Testar as APIs pelo Swagger:** com o back-end rodando, abra `http://127.0.0.1:5000/openapi/swagger`,
-escolha uma rota, clique em **Try it out** (os campos já vêm com um exemplo válido) e em **Execute**.
-Passo a passo em [docs/DETALHES.md](docs/DETALHES.md#testando-as-apis-pelo-swagger).
-
-**4. Testes automatizados:**
+**3. Testes automatizados:**
 
 ```bash
 cd back

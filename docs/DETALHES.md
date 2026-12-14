@@ -110,7 +110,7 @@ mvp2/
 │   ├── DETALHES.md                # este arquivo
 │   └── CHAVES_API.md              # como conseguir a chave do Gemini
 ├── back/
-│   ├── app.py                     # rotas Flask (flask-openapi3)
+│   ├── app.py                     # rotas Flask
 │   ├── modelo.py                  # carga do modelo, comparação e regras da recomendação
 │   ├── busca_vinhos.py            # Open Food Facts (código e busca por texto) e Gemini (rótulo, ficha, busca)
 │   ├── schemas.py                 # validação de entrada e saída (Pydantic)
@@ -238,31 +238,22 @@ Exemplo de `/predicao` (um vinho contra uma lista de favoritos):
 }
 ```
 
-### Testando as APIs pelo Swagger
+### Rotas da API
 
-A documentação interativa usa o Swagger UI (pacote `flask-openapi3[swagger]`, já no `requirements.txt`).
+A entrada de cada rota é validada com Pydantic (`schemas.py`): o que vier fora das faixas recebe **422** com a
+mensagem "Dados inválidos. Confira os campos (...)".
 
-1. Rode o back-end (`cd back && python app.py`).
-2. Abra `http://127.0.0.1:5000` no navegador: ele redireciona para `http://127.0.0.1:5000/openapi/swagger`.
-3. Clique em uma rota (ex.: `POST /comparacao`), depois em **Try it out**. O corpo já vem com um exemplo válido.
-4. Edite o exemplo se quiser e clique em **Execute**. O Swagger mostra o `curl` equivalente, o código HTTP e o JSON
-   de resposta.
-
-Testes sugeridos para a apresentação:
-
-| Rota | O que testar | Resposta esperada |
+| Rota | Exemplo | Resposta esperada |
 |---|---|---|
 | `GET /modelo` | nada a preencher | 200 com algoritmo e métricas do modelo |
-| `POST /comparacao` | exemplo pronto | 200 com qualidade dos dois vinhos, semelhança e veredito |
+| `POST /comparacao` | `{"apreciado": {"tipo": 1, "alcool": 13.5, "ph": 3.5}, "experimentar": {"tipo": 0, "alcool": 11}}` | 200 com qualidade dos dois vinhos, semelhança e veredito |
 | `POST /comparacao` | trocar `"ph": 3.5` por `"ph": 35` | 422: validação de entrada barra o valor fora da faixa |
 | `GET /vinhos/busca` | `termo` = `malbec` | 200 com a lista de vinhos, a faixa de cada um e as fontes |
 | `GET /vinhos/busca` | `termo` = `a` | 422: termo curto demais |
-| `POST /vinhos/ficha` | exemplo pronto (precisa da chave do Gemini) | 200 com os dados de laboratório e as fontes |
+| `POST /vinhos/ficha` | `{"nome": "Esporão Reserva Branco 2022"}` (precisa da chave do Gemini) | 200 com os dados de laboratório e as fontes |
 | `GET /vinhos/codigo/{codigo}` | `7804320559001` | 200 com o vinho do Open Food Facts |
 | `GET /vinhos/codigo/{codigo}` | `abc` | 400: código inválido |
 | `POST /vinhos/rotulo` | enviar a foto de um rótulo | 200 com os dados lidos (simulado sem a chave) |
-
-> Se `/openapi/swagger` der erro 404, o pacote da tela não está instalado: rode `pip install -r requirements.txt`.
 
 ## 7. Busca de dados do vinho (API externa)
 

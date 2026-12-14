@@ -1,8 +1,7 @@
-"""Schemas (Pydantic) de entrada e saída das rotas."""
+"""Schemas (Pydantic) que validam a entrada das rotas: o que vier fora deles recebe erro 422."""
 from typing import Optional
 
-from flask_openapi3 import FileStorage
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 import constantes as const
 
@@ -10,9 +9,9 @@ import constantes as const
 class VinhoSchema(BaseModel):
     """Dados de um vinho: os que as fichas técnicas costumam publicar. Só o tipo é obrigatório:
     o que faltar o modelo completa com a média de vinhos parecidos do dataset (KNNImputer)."""
-    nome: Optional[str] = Field(None, max_length=120, examples=["Quinta do Exemplo Tinto"])
+    nome: Optional[str] = Field(None, max_length=120)
     tipo: int = Field(..., ge=0, le=1, description="1 = tinto, 0 = branco")
-    alcool: Optional[float] = Field(None, ge=0, le=25, description="% vol.", examples=[13.0])
+    alcool: Optional[float] = Field(None, ge=0, le=25, description="% vol.")
     acucar_residual: Optional[float] = Field(None, ge=0, le=100, description="g/L")
     acidez_fixa: Optional[float] = Field(None, ge=0, le=20, description="acidez total, g/L de ácido tartárico")
     ph: Optional[float] = Field(None, ge=2, le=5)
@@ -24,143 +23,24 @@ class PredicaoSchema(BaseModel):
     vinho: VinhoSchema
     favoritos: list[VinhoSchema] = Field(default_factory=list, max_length=const.MAX_FAVORITOS)
 
-    model_config = ConfigDict(openapi_extra={"example": {
-        "vinho": {"nome": "Tinto da casa", "tipo": 1, "alcool": 13.5},
-        "favoritos": [{"nome": "Meu tinto preferido", "tipo": 1, "alcool": 13.0, "acucar_residual": 2.0}],
-    }})
-
-
-class ResultadoPredicaoSchema(BaseModel):
-    faixa: str = Field(..., description='faixa de qualidade prevista: "baixa", "media" ou "alta"')
-    confianca: Optional[float] = Field(None, description="probabilidade da classe prevista (0 a 1)")
-    afinidade: Optional[float] = Field(None, description="semelhança com os favoritos (0 a 1)")
-    veredito: str
-    mensagem: str
-    campos_estimados: list[str]
-
 
 class ComparacaoSchema(BaseModel):
     """Vinho que o usuário já aprecia (referência) e vinho que ele quer experimentar."""
     apreciado: VinhoSchema
     experimentar: VinhoSchema
 
-    model_config = ConfigDict(openapi_extra={"example": {
-        "apreciado": {"nome": "Meu tinto preferido", "tipo": 1, "alcool": 13.5, "ph": 3.5},
-        "experimentar": {"nome": "Branco novo", "tipo": 0, "alcool": 11.0, "acucar_residual": 4.0},
-    }})
-
-
-class AvaliacaoVinhoSchema(BaseModel):
-    faixa: str = Field(..., description='faixa de qualidade prevista: "baixa", "media" ou "alta"')
-    confianca: Optional[float] = Field(None, description="probabilidade da classe prevista (0 a 1)")
-    campos_estimados: list[str]
-
-
-class AtributoComparadoSchema(BaseModel):
-    atributo: str
-    apreciado: Optional[float] = None
-    experimentar: Optional[float] = None
-
-
-class ResultadoComparacaoSchema(BaseModel):
-    apreciado: AvaliacaoVinhoSchema
-    experimentar: AvaliacaoVinhoSchema
-    afinidade: float = Field(..., description="semelhança entre os dois vinhos (0 a 1)")
-    veredito: str
-    mensagem: str
-    atributos: list[AtributoComparadoSchema]
-
 
 class FichaPedidoSchema(BaseModel):
     """Vinho digitado pelo usuário cuja ficha técnica deve ser pesquisada."""
-    nome: str = Field(..., min_length=2, max_length=120, examples=["Esporão Reserva Branco 2022"])
+    nome: str = Field(..., min_length=2, max_length=120)
     produtor: Optional[str] = Field(None, max_length=120)
     safra: Optional[int] = Field(None, ge=1900, le=2100)
     tipo: Optional[int] = Field(None, ge=0, le=1, description="1 = tinto, 0 = branco")
     alcool: Optional[float] = Field(None, ge=0, le=25)
 
-    model_config = ConfigDict(openapi_extra={
-        "example": {"nome": "Esporão Reserva Branco 2022", "produtor": "Herdade do Esporão", "tipo": 0},
-    })
-
-
-class CodigoPathSchema(BaseModel):
-    codigo: str = Field(..., description="código de barras (EAN/UPC) lido da garrafa",
-                        json_schema_extra={"example": "7804320559001"})
-
-
-class RotuloFormSchema(BaseModel):
-    imagem: FileStorage
-
-
-class FonteSchema(BaseModel):
-    titulo: str
-    url: str
-
-
-class VinhoEncontradoSchema(BaseModel):
-    """Dados que conseguimos extrair do rótulo, da base pública ou da ficha técnica."""
-    nome: Optional[str] = None
-    produtor: Optional[str] = None
-    pais: Optional[str] = None
-    safra: Optional[int] = None
-    tipo: Optional[int] = None
-    alcool: Optional[float] = None
-    acucar_residual: Optional[float] = None
-    acidez_fixa: Optional[float] = None
-    ph: Optional[float] = None
-    campos_ficha_tecnica: list[str] = Field(default_factory=list,
-                                            description="campos preenchidos pela ficha técnica da internet")
-    fontes: list[FonteSchema] = Field(default_factory=list, description="páginas usadas na busca")
-    ficha_consultada: bool = Field(False, description="a ficha técnica foi pesquisada no Gemini")
-    fonte: str
-    aviso: Optional[str] = None
-
 
 class BuscaQuerySchema(BaseModel):
     """Texto da busca: nome, uva, região, produtor... (ex.: "malbec mendoza")."""
-    termo: str = Field(..., min_length=2, max_length=80, json_schema_extra={"example": "malbec"})
+    termo: str = Field(..., min_length=2, max_length=80)
     limite: int = Field(const.LIMITE_BUSCA_PADRAO, ge=1, le=const.LIMITE_BUSCA_MAXIMO,
                         description="máximo de vinhos por fonte")
-
-
-class VinhoBuscaSchema(BaseModel):
-    """Vinho encontrado na busca, já classificado pelo modelo."""
-    nome: str
-    produtor: Optional[str] = None
-    pais: Optional[str] = None
-    safra: Optional[int] = None
-    tipo: Optional[int] = Field(None, description="1 = tinto, 0 = branco, vazio = desconhecido")
-    alcool: Optional[float] = None
-    acucar_residual: Optional[float] = None
-    acidez_fixa: Optional[float] = None
-    ph: Optional[float] = None
-    url_compra: Optional[str] = Field(None, description="página oficial ou loja do vinho, só de sites que a busca consultou")
-    classificacao_acucar: Optional[str] = Field(None, description='"seco", "meio seco" ou "suave": usada para '
-                                                                  "estimar o açúcar quando ele não é publicado")
-    fonte: str = Field(..., description='"Open Food Facts" ou "Internet (Gemini)"')
-    faixa: Optional[str] = Field(None, description="faixa prevista pelo modelo (vazio se o tipo for desconhecido)")
-    confianca: Optional[float] = None
-    campos_estimados: list[str] = Field(default_factory=list,
-                                        description="atributos que o modelo estimou por falta de dado")
-    motivo: Optional[str] = Field(None, description="por que o modelo não classificou (vazio se classificou)")
-
-
-class ResultadoBuscaSchema(BaseModel):
-    termo: str
-    total: int
-    faixas: list[str] = Field(..., description="faixas que o modelo usa, da pior para a melhor")
-    vinhos: list[VinhoBuscaSchema]
-    fontes: list[FonteSchema] = Field(default_factory=list, description="páginas usadas pela busca na internet")
-    avisos: list[str] = Field(default_factory=list)
-
-
-class InfoModeloSchema(BaseModel):
-    algoritmo: str
-    atributos: list[str]
-    classes: list[str] = Field(..., description="nome de cada classe, na ordem do número previsto")
-    metricas_teste: dict[str, float]
-
-
-class ErroSchema(BaseModel):
-    error: str

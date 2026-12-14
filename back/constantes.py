@@ -37,6 +37,7 @@ CACHE_BUSCA_SEGUNDOS = 3600   # repete a mesma busca sem gastar cota do Gemini p
 CACHE_BUSCA_MAXIMO = 100      # buscas guardadas em memória
 
 # Mensagens
+MSG_DADOS_INVALIDOS = "Dados inválidos. Confira os campos"
 MSG_CODIGO_INVALIDO = "Código de barras inválido. Use só números (8 a 14 dígitos)."
 MSG_VINHO_NAO_ENCONTRADO = "Vinho não encontrado na base pública. Preencha os dados manualmente."
 MSG_API_INDISPONIVEL = "Serviço de busca de vinhos indisponível no momento."

@@ -2,7 +2,6 @@
 scikit-learn==1.10.0
 pandas
 flask
-flask-openapi3[swagger]
 flask-cors
 pydantic
 python-dotenv
