@@ -28,8 +28,7 @@ CLASSES = ["baixa", "media", "alta"]
 # Métricas em média macro: a faixa alta (a menor) pesa o mesmo que as outras.
 # Mínimos um pouco abaixo do resultado do modelo no teste, para tolerar variações
 # se ele for treinado de novo.
-# Modelo com 4 medidas + tipo (álcool, açúcar, acidez total, pH): valores do experimento
-# experimentos/comparar_atributos.py, que repete o processo do notebook.
+# Modelo com 4 medidas + tipo (álcool, açúcar, acidez total, pH): valores da seção 8 do notebook.
 THRESHOLDS = {
     "acuracia": 0.52,   # modelo: 0,550 | o chute "sempre média" faz ~44%
     "precisao": 0.52,   # modelo: 0,547

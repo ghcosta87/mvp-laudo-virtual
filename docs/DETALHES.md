@@ -38,7 +38,7 @@ para a faixa alta pesar o mesmo que as outras). O chute "sempre média" acerta ~
 
 **Seleção de atributos:** o modelo usa só **álcool, açúcar residual, acidez total (`acidez_fixa`), pH e tipo**, os dados
 que as fichas técnicas dos produtores costumam publicar. As outras 7 medidas (cloretos, SO₂, sulfatos, densidade...)
-quase nunca estão disponíveis fora do laboratório. No mesmo holdout (`experimentos/comparar_atributos.py`):
+quase nunca estão disponíveis fora do laboratório. Num experimento feito à parte, com o mesmo holdout e o mesmo processo do notebook:
 
 | Modelo | Dados que chegam no app | F1 macro no teste |
 |---|---|---|
