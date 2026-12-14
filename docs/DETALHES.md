@@ -108,8 +108,7 @@ mvp2/
 ├── requirements.txt               # dependências do back-end e do notebook local
 ├── docs/
 │   ├── DETALHES.md                # este arquivo
-│   ├── CHAVES_API.md              # como conseguir a chave do Gemini
-│   └── PLANO.md                   # cronograma e critérios de avaliação
+│   └── CHAVES_API.md              # como conseguir a chave do Gemini
 ├── back/
 │   ├── app.py                     # rotas Flask (flask-openapi3)
 │   ├── modelo.py                  # carga do modelo, comparação e regras da recomendação

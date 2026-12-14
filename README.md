@@ -27,7 +27,7 @@ prevê a **faixa de qualidade** de cada vinho (baixa ≤ 5, média = 6, alta ≥
 
 ## Andamento
 
-Entrega até **20/12**. Cronograma completo e critérios de nota em [docs/PLANO.md](docs/PLANO.md).
+Entrega até **20/12**.
 
 **Etapa 1 — Dataset**
 - [x] Dataset de classificação escolhido (Wine Quality, UCI) e carregado por URL pública
@@ -112,7 +112,6 @@ pytest -v
 |---|---|
 | [docs/DETALHES.md](docs/DETALHES.md) | dataset e resultados do modelo, como o veredito é calculado, estrutura de pastas, versões, rotas da API, segurança e limitações |
 | [docs/CHAVES_API.md](docs/CHAVES_API.md) | passo a passo para conseguir a chave do Gemini e configurar o `.env` |
-| [docs/PLANO.md](docs/PLANO.md) | cronograma até 20/12 e checklist de critérios da nota |
 
 ---
 
