@@ -114,7 +114,6 @@ class VinhoEncontradoSchema(BaseModel):
     fontes: list[FonteSchema] = Field(default_factory=list, description="páginas usadas na busca")
     ficha_consultada: bool = Field(False, description="a ficha técnica foi pesquisada no Gemini")
     fonte: str
-    simulado: bool = False
     aviso: Optional[str] = None
 
 
@@ -132,7 +131,6 @@ class VinhoBuscaSchema(BaseModel):
     pais: Optional[str] = None
     safra: Optional[int] = None
     tipo: Optional[int] = Field(None, description="1 = tinto, 0 = branco, vazio = desconhecido")
-    codigo_barras: Optional[str] = None
     alcool: Optional[float] = None
     acucar_residual: Optional[float] = None
     acidez_fixa: Optional[float] = None

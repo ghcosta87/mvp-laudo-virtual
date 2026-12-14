@@ -470,7 +470,6 @@ def leitura_simulada():
         "alcool": 13.5,
         "acucar_residual": None,
         "fonte": "Simulação",
-        "simulado": True,
         "aviso": const.MSG_DADOS_SIMULADOS,
     }
 
@@ -534,7 +533,7 @@ def buscar_open_food_facts(termo, limite):
             params={
                 "q": f'{termo} categories:"en:wines"',  # só produtos da categoria vinhos
                 "page_size": limite,
-                "fields": "code,product_name,brands,categories,nutriments,countries",
+                "fields": "product_name,brands,categories,nutriments,countries",
             },
             timeout=const.TIMEOUT_API_SEGUNDOS,
         )
@@ -556,7 +555,6 @@ def buscar_open_food_facts(termo, limite):
             "pais": ", ".join(sem_prefixo(p).title() for p in produto.get("countries") or []) or None,
             "safra": safra_no_nome(nome),
             "tipo": tipo_pelas_categorias(produto.get("categories") or [], nome),
-            "codigo_barras": produto.get("code"),
             "fonte": "Open Food Facts",
             # açúcar vem em g/100 mL; o dataset usa g/L
             **validar_laboratorio({"alcool": nutrientes.get("alcohol_100g"),
