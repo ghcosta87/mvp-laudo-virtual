@@ -1,37 +1,6 @@
 // Prova Virtual - código usado pelas três telas
 
-const URL_API = "http://127.0.0.1:5000"
-const CHAVE_FAVORITOS = "prova_virtual_favoritos"
-
-const NOMES_CAMPOS = {
-    tipo: "Tipo", alcool: "Álcool (% vol.)", acucar_residual: "Açúcar (g/L)",
-    acidez_fixa: "Acidez total (g/L)", ph: "pH",
-}
-
-// Como cada faixa de qualidade aparece na tela
-const FAIXAS = {
-    alta: { texto: "Alta", detalhe: "nota ≥ 7", classe: "badge-alta" },
-    media: { texto: "Média", detalhe: "nota 6", classe: "badge-media" },
-    baixa: { texto: "Baixa", detalhe: "nota ≤ 5", classe: "badge-baixa" },
-}
-
 // ---------- Animação de espera ----------
-// Enquanto a API trabalha, as frases vão se trocando (com reticências animadas),
-// para o usuário ver que algo está acontecendo. Depois da última, volta para a segunda.
-const MENSAGENS_ESPERA = {
-    codigo: ["Lendo o código de barras", "Procurando no Open Food Facts", "Pesquisando o código na internet",
-        "Procurando a ficha técnica do vinho", "Conferindo os dados de laboratório", "Quase lá"],
-    rotulo: ["Enviando a foto", "Lendo o rótulo", "Identificando o vinho", "Procurando a ficha técnica",
-        "Conferindo os dados de laboratório", "Quase lá"],
-    ficha: ["Procurando a ficha técnica do vinho", "Abrindo as páginas encontradas",
-        "Conferindo os dados de laboratório", "Convertendo as unidades", "Quase lá"],
-    comparar: ["Analisando os dois vinhos", "Estimando os dados que faltam", "Calculando a semelhança",
-        "Preparando o veredito"],
-    busca: ["Procurando no Open Food Facts", "Pesquisando vinhos na internet", "Lendo as fichas técnicas",
-        "Juntando os resultados", "Classificando com o modelo", "Organizando a lista"],
-}
-const INTERVALO_ESPERA_MS = 1800
-
 // Mostra a animação dentro de `elemento` (um aviso, um botão...). Guarda o conteúdo
 // original e devolve uma função que para a animação e o restaura.
 const iniciarEspera = (elemento, mensagens) => {
@@ -70,7 +39,7 @@ const mostrarToast = (mensagem, tipo = "sucesso") => {
     elemento.classList.remove("sucesso", "erro")
     elemento.classList.add(tipo)
     document.getElementById("toast-mensagem").textContent = mensagem
-    mdb.Toast.getOrCreateInstance(elemento, { delay: 4000 }).show()
+    mdb.Toast.getOrCreateInstance(elemento, { delay: DURACAO_TOAST_MS }).show()
 }
 
 // Chamada à API que já trata o JSON de erro do back-end

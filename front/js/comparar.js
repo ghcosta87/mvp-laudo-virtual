@@ -1,29 +1,5 @@
 // Prova Virtual - tela "Comparar vinhos" e favoritos (usa js/comum.js e js/camera.js)
 
-// Os dois lados da comparação
-const LADOS = {
-    apreciado: "Vinho que eu aprecio",
-    experimentar: "Vinho que quero experimentar",
-}
-
-// Medidas que o modelo usa: as que as fichas técnicas costumam publicar (todas opcionais)
-const CAMPOS_MEDIDAS = [
-    { id: "alcool", rotulo: "Álcool (% vol.)", passo: 0.1 },
-    { id: "acucar_residual", rotulo: "Açúcar (g/L)", passo: 0.1 },
-    { id: "acidez_fixa", rotulo: "Acidez total (g/L)", passo: 0.1 },
-    { id: "ph", rotulo: "pH", passo: 0.01 },
-]
-const CAMPOS_NUMERICOS = CAMPOS_MEDIDAS.map(c => c.id)
-// O álcool está no rótulo; estas três vêm da ficha técnica do produtor
-const CAMPOS_FICHA = ["acucar_residual", "acidez_fixa", "ph"]
-
-const VEREDITOS = {
-    vai_gostar: "🍷😍",
-    vale_arriscar: "🍷🤔",
-    talvez: "🍷🙂",
-    nao_e_pra_voce: "🍷🙅",
-}
-
 const formComparacao = document.getElementById("form-comparacao")
 
 // Nome do vinho cuja ficha técnica já foi consultada no Gemini, por lado.

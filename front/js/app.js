@@ -3,12 +3,6 @@
 // Cada tela é um <main id="tela-..."> do index.html; só uma fica visível.
 // A tela atual fica no endereço (#comparar, #procurar), então o "voltar" do navegador funciona.
 
-const TELAS = {
-    inicio: "Descubra se vale abrir a garrafa antes de abrir a garrafa.",
-    comparar: "Compare um vinho que você já aprecia com outro que quer experimentar e descubra se vale abrir a garrafa.",
-    procurar: "Procure vinhos por nome, uva ou região. O modelo classifica cada um em qualidade baixa, média ou alta.",
-}
-
 const mostrarTela = () => {
     const nome = location.hash.slice(1)
     const tela = TELAS[nome] ? nome : "inicio"

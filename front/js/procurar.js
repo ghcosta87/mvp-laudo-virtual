@@ -3,18 +3,13 @@
 // A API faz a busca uma vez (Open Food Facts + internet) e classifica cada vinho com o modelo.
 // Filtros e ordenação rodam aqui no navegador: mudar um filtro não gasta outra busca.
 
-// Medidas que o modelo usa (fora o tipo). Serve para contar quantos dados são reais.
-const ATRIBUTOS_NUMERICOS = ["alcool", "acucar_residual", "acidez_fixa", "ph"]
-// As que vêm da ficha técnica (o álcool costuma estar no rótulo)
-const ATRIBUTOS_FICHA = ["acucar_residual", "acidez_fixa", "ph"]
-
 let resultadoBusca = null  // última resposta da API (/vinhos/busca)
 
 const temValor = (valor) => valor !== null && valor !== undefined
 
 // Quantos atributos do vinho vieram da fonte (o resto o modelo estima)
-const contarDadosReais = (vinho) => ATRIBUTOS_NUMERICOS.filter(a => temValor(vinho[a])).length
-const temLaboratorio = (vinho) => ATRIBUTOS_FICHA.some(a => temValor(vinho[a]))
+const contarDadosReais = (vinho) => CAMPOS_NUMERICOS.filter(a => temValor(vinho[a])).length
+const temLaboratorio = (vinho) => CAMPOS_FICHA.some(a => temValor(vinho[a]))
 
 const formatarNumero = (valor) => String(valor).replace(".", ",")
 
@@ -158,7 +153,7 @@ const htmlCartao = (vinho) => {
         : "Pesquisar onde comprar no Google"
 
     const reais = contarDadosReais(vinho)
-    let explicacao = `${reais} de ${ATRIBUTOS_NUMERICOS.length} dados publicados; o modelo estimou o resto.`
+    let explicacao = `${reais} de ${CAMPOS_NUMERICOS.length} dados publicados; o modelo estimou o resto.`
     if (vinho.faixa && !temValor(vinho.alcool)) {
         explicacao = "Sem o teor alcoólico: classificado só pelo tipo, resultado pouco confiável."
     }
@@ -271,7 +266,7 @@ const mostrarResultadoBusca = () => {
 // Só os campos que a comparação e os favoritos usam
 const vinhoParaFormulario = (vinho) => {
     const dados = { nome: nomeComSafra(vinho), tipo: vinho.tipo }
-    ATRIBUTOS_NUMERICOS.forEach(a => {
+    CAMPOS_NUMERICOS.forEach(a => {
         if (temValor(vinho[a])) {
             dados[a] = vinho[a]
         }

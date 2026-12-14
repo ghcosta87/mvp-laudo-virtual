@@ -131,7 +131,8 @@ mvp2/
     ├── index.html                 # página única com as 3 telas: início, comparar e procurar (MDB)
     ├── css/estilo.css
     └── js/
-        ├── comum.js               # endereço da API, avisos, selos de qualidade, favoritos
+        ├── constantes.js          # endereço da API, campos, faixas, telas e mensagens de espera
+        ├── comum.js               # avisos, animação de espera, selos de qualidade, favoritos
         ├── camera.js              # leitura de código/QR e foto do rótulo
         ├── comparar.js            # formulários, comparação e favoritos
         ├── procurar.js            # busca, filtros, ordenação e atalhos (comparar, favoritar, comprar)
