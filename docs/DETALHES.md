@@ -68,6 +68,12 @@ O modelo exportado é um **pipeline** completo (`KNNImputer → passos do venced
 O `KNNImputer` na frente do pipeline é o diferencial do projeto: quando a ficha técnica não traz açúcar, acidez ou pH,
 ele completa com a média de vinhos parecidos do treino (veja a seção 2).
 
+**Açúcar pela classificação do rótulo:** todo vinho brasileiro declara se é *seco* (até 4 g/L de açúcar),
+*meio seco* (4 a 25 g/L) ou *suave/doce* (acima de 25 g/L). Se o açúcar não foi publicado mas o nome, o rótulo
+ou a busca trazem essa classificação, o app usa um valor típico da faixa (2, 14 ou 45 g/L,
+`ACUCAR_POR_CLASSIFICACAO` em `constantes.py`) em vez de deixar o `KNNImputer` adivinhar. O campo continua
+marcado como estimado. "Extra seco", "brut" e "meio doce" são termos de espumante e são ignorados.
+
 ## 2. Como o app responde "vou gostar?"
 
 O usuário informa **dois vinhos**:

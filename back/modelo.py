@@ -6,6 +6,8 @@ Assim as rotas ficam curtas e as funções podem ser testadas com PyTest.
 import json
 import logging
 import pickle
+import re
+import unicodedata
 
 import pandas as pd
 
@@ -38,14 +40,40 @@ CLASSES = METADADOS["classes"]
 DESCRICAO_FAIXA = {"baixa": "baixa qualidade", "media": "qualidade média", "alta": "alta qualidade"}
 
 
+def classificacao_acucar(*textos):
+    """Procura a classificação de doçura no texto: "Miolo Tinto Seco" -> "seco".
+    Devolve "seco", "meio seco", "suave" (suave ou doce) ou None.
+    "Extra seco", "brut" e "meio doce" são termos de espumante e ficam de fora."""
+    texto = " ".join(str(t) for t in textos if t)
+    texto = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
+    texto = re.sub(r"[^a-z]+", " ", texto)
+    if re.search(r"\bmeio seco\b", texto):
+        return "meio seco"
+    if re.search(r"(?<!meio )\b(suave|doce)\b", texto):
+        return "suave"
+    if re.search(r"(?<!extra )(?<!meio )\bseco\b", texto):
+        return "seco"
+    return None
+
+
+def acucar_pela_classificacao(*textos):
+    """Açúcar residual típico (g/L) da classificação de doçura encontrada no texto, ou None."""
+    return const.ACUCAR_POR_CLASSIFICACAO.get(classificacao_acucar(*textos))
+
+
 def montar_entrada(vinho):
     """Monta a linha de entrada do modelo. Campos não informados viram NaN:
     o primeiro passo do pipeline (KNNImputer) completa com vinhos parecidos.
+    Se o açúcar não foi informado mas o nome diz "seco", "meio seco" ou "suave",
+    usa o valor típico dessa classificação (continua contando como estimado).
 
     Retorna o DataFrame e a lista dos campos que serão estimados.
     """
     linha = {a: vinho.get(a) for a in ATRIBUTOS}
     campos_estimados = [a for a, valor in linha.items() if valor is None]
+    if linha.get("acucar_residual") is None:
+        linha["acucar_residual"] = acucar_pela_classificacao(vinho.get("classificacao_acucar"),
+                                                             vinho.get("nome"))
     entrada = pd.DataFrame([linha], columns=ATRIBUTOS).astype(float)
     return entrada, campos_estimados
 

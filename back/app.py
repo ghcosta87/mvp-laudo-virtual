@@ -96,7 +96,10 @@ def procurar_vinhos(query: BuscaQuerySchema):
     for vinho in encontrados["vinhos"]:
         # cópia: o resultado da busca fica no cache sem alteração
         motivo = modelo.motivo_sem_classificacao(vinho)
-        classificado = {**vinho, "faixa": None, "confianca": None, "campos_estimados": [], "motivo": motivo}
+        classificado = {**vinho, "faixa": None, "confianca": None, "campos_estimados": [], "motivo": motivo,
+                        # "seco", "meio seco" ou "suave", da ficha ou do nome (dá o açúcar quando ele falta)
+                        "classificacao_acucar": modelo.classificacao_acucar(vinho.get("classificacao_acucar"),
+                                                                            vinho.get("nome"))}
         if motivo is None:
             classificado.update(modelo.avaliar_qualidade(vinho))
         vinhos.append(classificado)

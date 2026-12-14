@@ -138,6 +138,8 @@ class VinhoBuscaSchema(BaseModel):
     acidez_fixa: Optional[float] = None
     ph: Optional[float] = None
     url_compra: Optional[str] = Field(None, description="página oficial ou loja do vinho, só de sites que a busca consultou")
+    classificacao_acucar: Optional[str] = Field(None, description='"seco", "meio seco" ou "suave": usada para '
+                                                                  "estimar o açúcar quando ele não é publicado")
     fonte: str = Field(..., description='"Open Food Facts" ou "Internet (Gemini)"')
     faixa: Optional[str] = Field(None, description="faixa prevista pelo modelo (vazio se o tipo for desconhecido)")
     confianca: Optional[float] = None

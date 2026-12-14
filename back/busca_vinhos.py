@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 import requests
 
 import constantes as const
+import modelo
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +120,7 @@ def buscar_por_codigo(codigo):
         "fonte": "Open Food Facts",
     }
     # O Open Food Facts quase nunca traz análise laboratorial: busca a ficha técnica do vinho
-    return completar_com_ficha_tecnica(vinho, extras={"codigo_barras": codigo})
+    return estimar_acucar(completar_com_ficha_tecnica(vinho, extras={"codigo_barras": codigo}))
 
 
 # Atributos de laboratório do dataset (Wine Quality), com as unidades que o modelo espera
@@ -130,7 +131,8 @@ Você recebe a foto do rótulo de uma garrafa de vinho.
 Responda SOMENTE um JSON com as chaves:
 nome (string), produtor (string), pais (string), regiao (string), uva (string), safra (inteiro),
 tipo (1 para tinto, 0 para branco, null se rosé/espumante/desconhecido),
-alcool (número, % vol.), acucar_residual (número em g/L, só se estiver escrito).
+alcool (número, % vol.), acucar_residual (número em g/L, só se estiver escrito),
+classificacao_acucar (string: "seco", "meio seco", "suave" ou "doce", exatamente como escrito no rótulo).
 Use null para o que não estiver visível no rótulo. Não invente valores.
 """
 
@@ -167,7 +169,7 @@ RELATÓRIO:
 PROMPT_IDENTIFICAR_CODIGO = """
 Pesquise no Google o código de barras (EAN/GTIN) {codigo} e descubra a qual produto ele pertence.
 Se for um vinho, diga o nome completo, o produtor, o país, a safra (se houver), se é tinto, branco,
-rosé ou espumante, e o teor alcoólico, citando as páginas onde encontrou. Se o código não for de um vinho
+rosé ou espumante, se é seco, meio seco ou suave, e o teor alcoólico, citando as páginas onde encontrou. Se o código não for de um vinho
 ou não for encontrado, diga isso claramente. Não adivinhe.
 """
 
@@ -175,7 +177,8 @@ PROMPT_EXTRAIR_IDENTIFICACAO = """
 Abaixo está um relatório de pesquisa sobre um código de barras.
 Responda SOMENTE um JSON com as chaves:
 e_vinho (true/false), nome (string), produtor (string), pais (string), safra (inteiro),
-tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (número, % vol.).
+tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (número, % vol.),
+classificacao_acucar (string: "seco", "meio seco", "suave" ou "doce", se o relatório disser).
 Use null para o que o relatório não trouxer. Não acrescente nada que não esteja no relatório.
 
 RELATÓRIO:
@@ -334,6 +337,21 @@ def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
     return vinho
 
 
+def estimar_acucar(vinho, classificacao=None):
+    """Depois da ficha técnica: se o açúcar continua vazio e o rótulo (ou o nome) traz a
+    classificação de doçura, preenche o valor típico dela e avisa que é uma estimativa."""
+    if vinho.get("acucar_residual") is not None:
+        return vinho
+    encontrada = modelo.classificacao_acucar(classificacao, vinho.get("nome"))
+    if encontrada is None:
+        return vinho
+    valor = const.ACUCAR_POR_CLASSIFICACAO[encontrada]
+    vinho["acucar_residual"] = valor
+    aviso = const.MSG_ACUCAR_PELA_CLASSIFICACAO.format(valor=valor, classificacao=encontrada)
+    vinho["aviso"] = f"{vinho['aviso']} {aviso}" if vinho.get("aviso") else aviso
+    return vinho
+
+
 def criar_cliente_gemini():
     """Retorna (cliente, types) do Gemini, ou (None, None) se não houver chave."""
     chave = os.getenv("GEMINI_API_KEY")
@@ -384,6 +402,7 @@ def identificar_por_codigo(codigo):
         "fonte": "Busca do código de barras na internet (Gemini)",
     }
     vinho = completar_com_ficha_tecnica(vinho, cliente, types, extras={"codigo_barras": codigo})
+    vinho = estimar_acucar(vinho, dados.get("classificacao_acucar"))
     # As páginas que identificaram o vinho também são fontes
     vinho["fontes"] = (fontes + vinho["fontes"])[:const.MAX_FONTES_FICHA]
     return vinho
@@ -436,7 +455,8 @@ def ler_rotulo(imagem_bytes, mime_type):
 
     # 2) Ficha técnica: completa os dados de laboratório que o rótulo não traz
     extras = {"regiao": dados.get("regiao"), "uva": dados.get("uva")}
-    return completar_com_ficha_tecnica(vinho, cliente, types, extras)
+    vinho = completar_com_ficha_tecnica(vinho, cliente, types, extras)
+    return estimar_acucar(vinho, dados.get("classificacao_acucar"))
 
 
 def leitura_simulada():
@@ -462,7 +482,7 @@ def leitura_simulada():
 PROMPT_PESQUISA_LISTA = """
 Pesquise no Google vinhos reais, tintos ou brancos, que correspondam a esta busca: "{termo}".
 Liste até {limite} vinhos diferentes. Para cada um, diga o nome completo, o produtor, o país, a safra,
-se é tinto ou branco, o teor alcoólico e o endereço (URL completa) da página oficial do vinho no site do
+se é tinto ou branco, se é seco, meio seco ou suave, o teor alcoólico e o endereço (URL completa) da página oficial do vinho no site do
 produtor ou de uma loja onde ele é vendido. Procure também a ficha técnica do produtor e relate os valores de
 laboratório publicados (açúcar residual, acidez total e pH), com a unidade exatamente como publicada.
 Não invente vinhos nem valores: só o que as páginas encontradas trazem.
@@ -473,6 +493,7 @@ Abaixo está um relatório de pesquisa com uma lista de vinhos.
 Responda SOMENTE um JSON no formato {{"vinhos": [ ... ]}}, um objeto por vinho, com as chaves:
 nome (string), produtor (string), pais (string), safra (inteiro),
 tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (% vol.),
+classificacao_acucar (string: "seco", "meio seco", "suave" ou "doce", se o relatório disser),
 acucar_residual (g/L), acidez_fixa (g/L de ácido tartárico; se só houver "acidez total", use esse valor;
 se estiver em g/L de H2SO4, multiplique por 1,53), ph,
 url_compra (string: a URL completa, começando com https://, da página do vinho no produtor ou numa loja,
@@ -627,6 +648,8 @@ def buscar_internet(cliente, types, termo, limite):
             "safra": int(safra) if safra and 1900 <= safra <= 2100 else None,
             "tipo": dados.get("tipo") if dados.get("tipo") in (0, 1) else tipo_pelo_texto(dados["nome"]),
             "fonte": "Internet (Gemini)",
+            # o modelo usa para estimar o açúcar quando ele não vem na ficha
+            "classificacao_acucar": modelo.classificacao_acucar(dados.get("classificacao_acucar")),
             # 1º o link citado no relatório (se for de um site consultado); 2º o site do produtor
             "url_compra": (validar_url_compra(dados.get("url_compra"), paginas)
                            or site_do_produtor(dados.get("produtor"), paginas)),

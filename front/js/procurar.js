@@ -148,7 +148,12 @@ const htmlCartao = (vinho) => {
 
     const dados = []
     if (temValor(vinho.alcool)) dados.push(`Álcool ${formatarNumero(vinho.alcool)}%`)
-    if (temValor(vinho.acucar_residual)) dados.push(`Açúcar ${formatarNumero(vinho.acucar_residual)} g/L`)
+    if (temValor(vinho.acucar_residual)) {
+        dados.push(`Açúcar ${formatarNumero(vinho.acucar_residual)} g/L`)
+    } else if (vinho.classificacao_acucar) {
+        // sem o número, o modelo usa o valor típico da classificação do rótulo
+        dados.push(`${escaparHtml(vinho.classificacao_acucar)} (açúcar pela classificação)`)
+    }
     if (temValor(vinho.acidez_fixa)) dados.push(`Acidez ${formatarNumero(vinho.acidez_fixa)} g/L`)
     if (temValor(vinho.ph)) dados.push(`pH ${formatarNumero(vinho.ph)}`)
 

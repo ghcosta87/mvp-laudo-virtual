@@ -13,6 +13,11 @@ AFINIDADE_MINIMA = 0.5        # a partir daqui o vinho é "parecido" com os favo
 ALCOOL_MINIMO = 8.0
 ALCOOL_MAXIMO = 16.0
 MAX_FAVORITOS = 50            # limite de favoritos aceitos por requisição
+# Rótulo brasileiro: a classificação de doçura é obrigatória e define uma faixa de açúcar residual
+# (seco até 4 g/L, meio seco de 4 a 25 g/L, suave/doce acima de 25 g/L). Quando o açúcar não é
+# informado, usamos um valor típico de cada faixa em vez de deixar o modelo adivinhar
+# (suave: fichas reais de tintos suaves brasileiros trazem de 33 a 55 g/L).
+ACUCAR_POR_CLASSIFICACAO = {"seco": 2.0, "meio seco": 14.0, "suave": 45.0}
 
 # Upload de foto do rótulo
 TAMANHO_MAXIMO_IMAGEM = 5 * 1024 * 1024  # 5 MB
@@ -36,6 +41,7 @@ MSG_CODIGO_INVALIDO = "Código de barras inválido. Use só números (8 a 14 dí
 MSG_VINHO_NAO_ENCONTRADO = "Vinho não encontrado na base pública. Preencha os dados manualmente."
 MSG_API_INDISPONIVEL = "Serviço de busca de vinhos indisponível no momento."
 MSG_IMAGEM_INVALIDA = "Envie uma imagem JPG, PNG ou WEBP de até 5 MB."
+MSG_ACUCAR_PELA_CLASSIFICACAO = "Açúcar estimado em {valor:g} g/L pela classificação \"{classificacao}\" do rótulo."
 MSG_ROTULO_NAO_LIDO = "Não foi possível ler o rótulo. Tente outra foto ou digite os dados."
 MSG_FICHA_ENCONTRADA = ("Dados de laboratório preenchidos a partir da ficha técnica encontrada na internet. "
                         "Confira as fontes: podem ser de outra safra.")
