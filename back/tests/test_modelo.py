@@ -19,36 +19,20 @@ from modelo import carregar_metadados, carregar_modelo
 
 CAMINHO_GOLDEN = Path(__file__).parent / "golden_dataset.csv"
 
-# O teste serve para os dois modelos que o notebook já gerou. Ele descobre qual está
-# em ml_model/ pelos metadados ("classes"): sem essa chave, é o modelo binário antigo.
-METADADOS = carregar_metadados(const.CAMINHO_METADADOS)
-CLASSES = METADADOS.get("classes", ["comum", "alta"])
-ALVO = METADADOS.get("alvo", "alta_qualidade")
-TRES_FAIXAS = len(CLASSES) > 2
-# Binário: métricas da classe "alta". 3 faixas: média simples das faixas (macro),
-# para a faixa alta (a menor) pesar o mesmo que as outras.
-MEDIA = "macro" if TRES_FAIXAS else "binary"
+ALVO = "faixa_qualidade"         # coluna com a resposta certa no golden dataset
+CLASSES = ["baixa", "media", "alta"]
 
 # Requisitos de desempenho (thresholds) definidos para o Prova Virtual.
-if TRES_FAIXAS:
-    # 3 faixas: baixa (nota <= 5, ~37%), média (6, ~44%) e alta (>= 7, ~19%).
-    # PROVISÓRIOS: ajuste depois de treinar, olhando as métricas que o notebook mostrou
-    # (um pouco abaixo do resultado, para tolerar variações).
-    THRESHOLDS = {
-        "acuracia": 0.50,   # o chute "sempre média" faz ~44%
-        "precisao": 0.45,   # média macro das 3 faixas
-        "recall": 0.45,
-        "f1": 0.45,         # F1 macro: métrica principal
-    }
-else:
-    # Binário: classe positiva = alta qualidade (nota >= 7), ~19% dos dados
-    # (sem as linhas duplicadas, que foram removidas no notebook).
-    THRESHOLDS = {
-        "acuracia": 0.80,   # o chute "sempre comum" faz ~81%: ver também o teste abaixo
-        "precisao": 0.45,   # de cada 100 recomendados, ao menos 45 são bons
-        "recall": 0.45,     # encontra ao menos 45% dos vinhos bons
-        "f1": 0.48,         # equilíbrio entre precisão e recall (métrica principal)
-    }
+# 3 faixas: baixa (nota <= 5, ~37%), média (6, ~44%) e alta (>= 7, ~19%).
+# Métricas em média macro: a faixa alta (a menor) pesa o mesmo que as outras.
+# Mínimos um pouco abaixo do resultado do modelo no teste, para tolerar variações
+# se ele for treinado de novo.
+THRESHOLDS = {
+    "acuracia": 0.53,   # modelo: 0,559 | o chute "sempre média" faz ~44%
+    "precisao": 0.52,   # modelo: 0,555
+    "recall": 0.50,     # modelo: 0,539
+    "f1": 0.52,         # modelo: 0,546 | F1 macro: métrica principal
+}
 
 
 # Fixtures: o pytest roda estas funções uma vez e entrega o resultado
@@ -77,15 +61,16 @@ def metricas(modelo, dados):
     previsoes = modelo.predict(X)
     return {
         "acuracia": accuracy_score(y, previsoes),
-        "precisao": precision_score(y, previsoes, average=MEDIA, zero_division=0),
-        "recall": recall_score(y, previsoes, average=MEDIA, zero_division=0),
-        "f1": f1_score(y, previsoes, average=MEDIA, zero_division=0),
+        "precisao": precision_score(y, previsoes, average="macro", zero_division=0),
+        "recall": recall_score(y, previsoes, average="macro", zero_division=0),
+        "f1": f1_score(y, previsoes, average="macro", zero_division=0),
     }
 
 
 def test_golden_dataset_tem_os_atributos_do_modelo(dados, metadados):
     X, _ = dados
     assert list(X.columns) == metadados["atributos"]
+    assert metadados["classes"] == CLASSES  # o modelo em ml_model/ é o de 3 faixas
     assert len(X) > 0
 
 
@@ -102,7 +87,7 @@ def test_desempenho_minimo(metricas, nome_metrica):
 
 
 def test_modelo_supera_o_chute_da_classe_mais_comum(metricas, dados):
-    # "Chute": responder sempre a classe que mais aparece (comum, ou média nas 3 faixas)
+    # "Chute": responder sempre a faixa que mais aparece (média)
     _, y = dados
     acuracia_chute = y.value_counts(normalize=True).max()
     assert metricas["acuracia"] > acuracia_chute

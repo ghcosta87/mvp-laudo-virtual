@@ -20,7 +20,6 @@ def test_predicao_so_com_tipo_e_alcool(cliente):
     assert resposta.status_code == HTTPStatus.OK
     dados = resposta.get_json()
     assert dados["faixa"] in modelo.CLASSES
-    assert dados["alta_qualidade"] == (dados["faixa"] == "alta")
     assert "alcool" not in dados["campos_estimados"]
     assert "ph" in dados["campos_estimados"]
     assert dados["afinidade"] is None
@@ -293,12 +292,11 @@ def test_busca_exige_termo(cliente):
 
 
 def test_veredito_das_tres_faixas():
-    # As regras valem para o modelo de 3 faixas mesmo com o modelo binário no ar
     assert modelo.montar_veredito("alta", 0.9)[0] == "vai_gostar"
     assert modelo.montar_veredito("media", 0.9)[0] == "talvez"
     veredito, mensagem = modelo.montar_veredito("baixa", 0.9)
     assert veredito == "nao_e_pra_voce" and "baixa qualidade" in mensagem
-    assert modelo.montar_veredito("baixa", None)[0] == "comum"
+    assert modelo.montar_veredito("baixa", None)[0] == "sem_favoritos"
 
 
 def test_link_de_compra_so_de_site_consultado_pela_busca():

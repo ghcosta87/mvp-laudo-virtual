@@ -185,7 +185,6 @@ body {
     color: #fff;
 }
 
-.badge-comum,
 .badge-media {
     background-color: #e0e0e0;
     color: #333;
@@ -226,8 +225,7 @@ body {
     border-left-color: var(--vinho);
 }
 
-.card-resultado.faixa-media,
-.card-resultado.faixa-comum {
+.card-resultado.faixa-media {
     border-left-color: #c48a9b;
 }
 

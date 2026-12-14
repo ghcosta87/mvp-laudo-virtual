@@ -33,16 +33,9 @@ MODELO = carregar_modelo()
 METADADOS = carregar_metadados()
 ATRIBUTOS = METADADOS["atributos"]
 
-# Nome de cada classe, na ordem do número que o modelo devolve.
-# Modelo de 3 faixas: ["baixa", "media", "alta"]. Modelo antigo (binário), sem "classes"
-# nos metadados: 0 = comum, 1 = alta. Assim o app funciona com os dois.
-CLASSES = METADADOS.get("classes", ["comum", "alta"])
-DESCRICAO_FAIXA = {
-    "baixa": "baixa qualidade",
-    "media": "qualidade média",
-    "comum": "qualidade comum",
-    "alta": "alta qualidade",
-}
+# Faixas de qualidade, na ordem do número que o modelo devolve: 0 = baixa, 1 = media, 2 = alta
+CLASSES = METADADOS["classes"]
+DESCRICAO_FAIXA = {"baixa": "baixa qualidade", "media": "qualidade média", "alta": "alta qualidade"}
 
 
 def montar_entrada(vinho):
@@ -59,7 +52,7 @@ def montar_entrada(vinho):
 
 def prever_qualidade(entrada):
     """Retorna (faixa, confianca) para a linha de entrada.
-    faixa é o nome da classe prevista: "baixa", "media" ou "alta" (ou "comum"/"alta" no modelo binário)."""
+    faixa é o nome da classe prevista: "baixa", "media" ou "alta"."""
     classe = int(MODELO.predict(entrada)[0])
 
     confianca = None
@@ -75,7 +68,6 @@ def avaliar_qualidade(vinho):
     faixa, confianca = prever_qualidade(entrada)
     return {
         "faixa": faixa,
-        "alta_qualidade": faixa == "alta",
         "confianca": confianca,
         "campos_estimados": campos_estimados,
     }
@@ -112,11 +104,9 @@ def montar_veredito(faixa, afinidade,
     já com a preposição certa ("com seus favoritos" / "diferente dos seus favoritos"
     na /predicao, "com o vinho" / "diferente do vinho que você aprecia" na /comparacao).
     """
-    descricao = DESCRICAO_FAIXA.get(faixa, faixa)
+    descricao = DESCRICAO_FAIXA[faixa]
     if afinidade is None:
-        if faixa == "alta":
-            return "boa_aposta", "O modelo prevê alta qualidade. Marque vinhos que você gostou para uma resposta personalizada."
-        return "comum", f"O modelo prevê {descricao}. Marque vinhos que você gostou para uma resposta personalizada."
+        return "sem_favoritos", f"O modelo prevê {descricao}. Marque vinhos que você gostou para uma resposta personalizada."
 
     parecido = afinidade >= const.AFINIDADE_MINIMA
     if faixa == "alta" and parecido:

@@ -12,12 +12,11 @@ const NOMES_CAMPOS = {
     ph: "pH", sulfatos: "Sulfatos",
 }
 
-// Como cada faixa de qualidade aparece na tela. "comum" é do modelo antigo (binário).
+// Como cada faixa de qualidade aparece na tela
 const FAIXAS = {
     alta: { texto: "Alta", detalhe: "nota ≥ 7", classe: "badge-alta" },
     media: { texto: "Média", detalhe: "nota 6", classe: "badge-media" },
     baixa: { texto: "Baixa", detalhe: "nota ≤ 5", classe: "badge-baixa" },
-    comum: { texto: "Comum", detalhe: "nota ≤ 6", classe: "badge-comum" },
 }
 
 const mostrarToast = (mensagem, tipo = "sucesso") => {
@@ -77,11 +76,10 @@ const carregarInfoModelo = async () => {
         }
         const f1 = Math.round(info.metricas_teste.f1 * 100)
         const acuracia = Math.round(info.metricas_teste.acuracia * 100)
-        const tresFaixas = info.classes.length > 2
         elemento.textContent =
             `Modelo: ${info.algoritmo} treinado com o dataset Wine Quality (UCI), ` +
-            (tresFaixas ? "que classifica em 3 faixas (baixa, média e alta). " : "que separa alta qualidade de comum. ") +
-            `No teste: acurácia ${acuracia}% e F1${tresFaixas ? " macro" : ""} ${f1}%.`
+            "que classifica em 3 faixas (baixa, média e alta). " +
+            `No teste: acurácia ${acuracia}% e F1 macro ${f1}%.`
         return info
     } catch (erro) {
         mostrarToast("API fora do ar. Rode o back-end (python app.py).", "erro")

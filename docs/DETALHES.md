@@ -36,25 +36,22 @@ inflariam as métricas. Sobram **5.320 vinhos** (1.359 tintos e 3.961 brancos).
 As faixas têm tamanhos diferentes, então a métrica principal é o **F1 macro** (média simples do F1 das três faixas,
 para a faixa alta pesar o mesmo que as outras). O chute "sempre média" acerta ~44%.
 
-> **Situação atual:** o notebook já está na versão de 3 faixas, mas o modelo em `back/ml_model/` ainda é o
-> **binário** (alta ≥ 7 × comum ≤ 6), com os resultados abaixo. O back-end, o front e o PyTest funcionam com os dois:
-> eles leem as classes em `metadados_modelo.json`. Depois de rodar o notebook, substitua os arquivos e atualize esta tabela.
-
-**Resultado do modelo binário** (versão anterior do notebook) (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
+**Resultado do notebook** (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
 4 algoritmos × dados originais, padronizados e normalizados, como no material da aula).
-A tabela mostra a melhor visão dos dados de cada algoritmo:
+A tabela mostra a melhor visão dos dados de cada algoritmo (precisão, recall e F1 em média macro):
 
-| Modelo | F1 (validação cruzada) | Acurácia (teste) | Precisão (teste) | Recall (teste) | F1 (teste) |
+| Modelo | F1 macro (validação cruzada) | Acurácia (teste) | Precisão (teste) | Recall (teste) | F1 macro (teste) |
 |---|---|---|---|---|---|
-| **KNN** (padronizado, k=1, manhattan) ✅ | 0,519 | 0,812 | 0,505 | 0,515 | **0,510** |
-| Naive Bayes (dados originais) | 0,496 | 0,773 | 0,432 | 0,609 | 0,505 |
-| SVM (padronizado, C=100, gamma=0,1) | 0,467 | 0,836 | 0,599 | 0,421 | 0,494 |
-| Árvore de Classificação (padronizado) | 0,429 | 0,792 | 0,453 | 0,455 | 0,454 |
+| **KNN** (normalizado, k=7, manhattan, peso pela distância) ✅ | **0,590** | 0,559 | 0,555 | 0,539 | 0,546 |
+| SVM (padronizado, C=10) | 0,584 | 0,611 | 0,608 | 0,567 | 0,579 |
+| Árvore de Classificação (normalizado, profundidade 6) | 0,552 | 0,589 | 0,587 | 0,555 | 0,565 |
+| Naive Bayes (dados originais) | 0,523 | 0,524 | 0,518 | 0,516 | 0,516 |
 
-Com as duplicatas, o KNN chegava a F1 de 0,687 no teste, mas esse número vinha das cópias. Sem elas, os quatro
-algoritmos ficam próximos: as medidas físico-químicas explicam só parte da nota dada pelos especialistas.
+O KNN foi escolhido pela regra definida antes de olhar o teste: **maior F1 macro na validação cruzada**. No teste, o SVM
+ficou um pouco melhor, mas escolher pelo teste seria usar os dados de teste para decidir (vazamento). F1 de cada faixa
+no teste: baixa 0,623, média 0,547 e alta 0,468. A faixa média é a mais difícil de separar, porque fica entre as outras duas.
 
-O modelo exportado é um **pipeline** completo (`KNNImputer → StandardScaler → KNN`), salvo com `pickle` em
+O modelo exportado é um **pipeline** completo (`KNNImputer → MinMaxScaler → KNN`), salvo com `pickle` em
 `back/ml_model/modelo_vinho.pkl`.
 
 O `KNNImputer` na frente do pipeline é o diferencial do projeto: ele completa os dados de laboratório que o rótulo
@@ -80,7 +77,7 @@ A qualidade do vinho a experimentar e a semelhança viram um veredito:
 | Qualidade prevista do vinho a experimentar | Semelhança ≥ 0,5 | Semelhança < 0,5 |
 |---|---|---|
 | Alta | 🍷😍 Você provavelmente vai gostar | 🍷🤔 Bem avaliado, mas diferente do que você aprecia: vale arriscar |
-| Média (ou "comum" no modelo binário) | 🍷🙂 Parecido com o que você aprecia, mas qualidade média | 🍷🙅 Provavelmente não é para você |
+| Média | 🍷🙂 Parecido com o que você aprecia, mas qualidade média | 🍷🙅 Provavelmente não é para você |
 | Baixa | 🍷🙅 Parecido, mas qualidade baixa: melhor evitar | 🍷🙅 Provavelmente não é para você |
 
 A tela mostra uma tabela com os dois vinhos lado a lado (tipo, álcool, açúcar, qualidade prevista e os campos de
@@ -178,20 +175,17 @@ pytest -v
 `tests/test_modelo.py` carrega o modelo de `ml_model/` e mede o desempenho no **golden dataset** (os 20% do holdout
 que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste falha e o modelo **não deve ser implantado**.
 
-O teste descobre sozinho qual modelo está em `ml_model/` (pela chave `classes` dos metadados) e usa os mínimos certos.
-Para o modelo de **3 faixas**, as métricas são em média macro e os mínimos (acurácia 0,50; precisão, recall e F1
-0,45) são **provisórios**: depois de treinar, ajuste em `THRESHOLDS` um pouco abaixo do resultado do notebook.
+As métricas são em média macro (a faixa alta, a menor, pesa o mesmo que as outras). Os mínimos ficam um pouco abaixo
+do resultado do modelo, para tolerar a variação de um novo treino:
 
-Modelo binário atual:
+| Métrica (média macro) | Mínimo | Modelo atual |
+|---|---|---|
+| Acurácia | 0,53 | 0,559 (o chute "sempre média" faz 0,437) |
+| Precisão | 0,52 | 0,555 |
+| Recall | 0,50 | 0,539 |
+| F1 macro | 0,52 | 0,546 (métrica principal) |
 
-| Métrica (classe "alta qualidade") | Mínimo | Modelo atual | Por quê |
-|---|---|---|---|
-| Acurácia | 0,80 | 0,812 | piso geral; o teste "supera o chute" exige ainda ser melhor que "sempre comum" (0,810) |
-| Precisão | 0,45 | 0,505 | de cada 100 vinhos recomendados, ao menos 45 devem ser bons |
-| Recall | 0,45 | 0,515 | o app deve encontrar ao menos 45% dos vinhos bons |
-| F1 | 0,48 | 0,510 | métrica principal, equilibra precisão e recall |
-
-Também verifica se o modelo supera o chute da classe mais comum, se aceita entrada só com dados do rótulo (campos vazios)
+Também verifica se o modelo em `ml_model/` é o de 3 faixas, se supera o chute "sempre média", se aceita entrada só com dados do rótulo (campos vazios)
 e se os atributos do golden dataset batem com os do modelo. `tests/test_api.py` testa as rotas `/comparacao` e `/predicao` com o modelo embarcado e as buscas com respostas
 falsas (sem internet): código de barras, ficha técnica, busca por texto, cache e validação do link de compra.
 
@@ -327,8 +321,7 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
 - Com apenas tipo e álcool, a previsão é aproximada (o app avisa quais campos foram estimados).
 - A semelhança é uma regra de distância, não um modelo treinado com o gosto do usuário. Com mais avaliações (gostei / não gostei),
   daria para treinar um classificador pessoal.
-- Sem as duplicatas, o desempenho é modesto (F1 ≈ 0,51 no binário): a nota de especialistas depende de fatores que as 11 medidas não capturam.
-- O modelo binário atual é um KNN com k=1: a "confiança" mostrada é sempre 100%, porque ele olha um único vizinho.
+- O desempenho é modesto (F1 macro ≈ 0,55): a nota de especialistas depende de fatores que as 11 medidas não capturam.
 - Na busca, vinhos sem dados de laboratório são classificados quase só pelo álcool e pelo tipo (o resto é estimado).
 
 ---

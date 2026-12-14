@@ -15,25 +15,36 @@
     "alcool",
     "tipo"
   ],
+  "alvo": "faixa_qualidade",
+  "classes": [
+    "baixa",
+    "media",
+    "alta"
+  ],
+  "cortes": {
+    "media": 6,
+    "alta": 7
+  },
+  "metrica_principal": "f1_macro",
   "nota_corte": 7,
   "metricas_teste": {
-    "acuracia": 0.812,
-    "precisao": 0.5049,
-    "recall": 0.5149,
-    "f1": 0.5098
+    "acuracia": 0.5592,
+    "precisao": 0.5548,
+    "recall": 0.5394,
+    "f1": 0.5455
   },
   "desvios": {
-    "acidez_fixa": 1.3174,
-    "acidez_volatil": 0.1679,
-    "acido_citrico": 0.1463,
-    "acucar_residual": 4.5073,
-    "cloretos": 0.0372,
-    "so2_livre": 17.8784,
-    "so2_total": 56.7465,
+    "acidez_fixa": 1.2983,
+    "acidez_volatil": 0.1683,
+    "acido_citrico": 0.1456,
+    "acucar_residual": 4.547,
+    "cloretos": 0.0374,
+    "so2_livre": 17.9342,
+    "so2_total": 56.6499,
     "densidade": 0.003,
-    "ph": 0.1621,
-    "sulfatos": 0.149,
-    "alcool": 1.184,
-    "tipo": 0.4367
+    "ph": 0.1622,
+    "sulfatos": 0.1501,
+    "alcool": 1.1862,
+    "tipo": 0.4337
   }
 }

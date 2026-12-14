@@ -63,7 +63,7 @@ const procurar = async (termo) => {
 
 // ---------- Filtros e ordenação ----------
 
-// Botões de qualidade montados com as faixas que o modelo em uso tem (3 faixas ou binário)
+// Botões de qualidade: Alta, Média, Baixa e "Sem classificação"
 const montarFiltroFaixas = (faixas) => {
     const container = document.getElementById("filtro-faixas")
     container.innerHTML = ""

@@ -57,7 +57,6 @@ def info_modelo():
         "atributos": meta["atributos"],
         "classes": modelo.CLASSES,
         "metricas_teste": meta["metricas_teste"],
-        "nota_corte": meta["nota_corte"],
     }, HTTPStatus.OK
 
 

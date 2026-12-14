@@ -39,7 +39,6 @@ class PredicaoSchema(BaseModel):
 
 class ResultadoPredicaoSchema(BaseModel):
     faixa: str = Field(..., description='faixa de qualidade prevista: "baixa", "media" ou "alta"')
-    alta_qualidade: bool
     confianca: Optional[float] = Field(None, description="probabilidade da classe prevista (0 a 1)")
     afinidade: Optional[float] = Field(None, description="semelhança com os favoritos (0 a 1)")
     veredito: str
@@ -60,7 +59,6 @@ class ComparacaoSchema(BaseModel):
 
 class AvaliacaoVinhoSchema(BaseModel):
     faixa: str = Field(..., description='faixa de qualidade prevista: "baixa", "media" ou "alta"')
-    alta_qualidade: bool
     confianca: Optional[float] = Field(None, description="probabilidade da classe prevista (0 a 1)")
     campos_estimados: list[str]
 
@@ -182,7 +180,6 @@ class InfoModeloSchema(BaseModel):
     atributos: list[str]
     classes: list[str] = Field(..., description="nome de cada classe, na ordem do número previsto")
     metricas_teste: dict[str, float]
-    nota_corte: int
 
 
 class ErroSchema(BaseModel):

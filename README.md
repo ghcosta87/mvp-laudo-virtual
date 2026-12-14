@@ -38,8 +38,7 @@ Entrega até **20/12**. Cronograma completo e critérios de nota em [docs/PLANO.
 - [x] KNN, Árvore, Naive Bayes e SVM comparados com `GridSearchCV` (F1 como métrica principal)
 - [x] Melhor modelo exportado com `pickle` (`back/ml_model/`)
 - [x] Notebook alterado para **3 faixas** de qualidade (baixa, média, alta) com F1 macro
-- [ ] Rodar o notebook de 3 faixas, copiar `modelo_vinho.pkl` + `metadados_modelo.json` para `back/ml_model/` e
-      `golden_dataset.csv` para `back/tests/`, e calibrar os mínimos em `back/tests/test_modelo.py`
+- [x] Notebook de 3 faixas executado, modelo copiado para `back/ml_model/` e mínimos do PyTest calibrados
 - [ ] Preencher a análise dos resultados e a conclusão (seções 11 e 12 do notebook)
 - [ ] Salvar no GitHub pelo Colab e testar **Executar tudo** do zero no Colab
 - [ ] Adicionar o link do Colab neste README
