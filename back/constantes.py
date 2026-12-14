@@ -8,6 +8,10 @@ CAMINHO_METADADOS = PASTA_BASE / "ml_model" / "metadados_modelo.json"
 
 # Regras da recomendação
 AFINIDADE_MINIMA = 0.5        # a partir daqui o vinho é "parecido" com os favoritos
+# O dataset só tem vinhos de 8% a 14,9% de álcool: fora disso (sem álcool, culinário,
+# fortificado) o modelo estaria chutando. Um pouco de folga em cima para tintos encorpados.
+ALCOOL_MINIMO = 8.0
+ALCOOL_MAXIMO = 16.0
 MAX_FAVORITOS = 50            # limite de favoritos aceitos por requisição
 
 # Upload de foto do rótulo

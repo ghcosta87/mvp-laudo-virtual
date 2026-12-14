@@ -95,9 +95,9 @@ def procurar_vinhos(query: BuscaQuerySchema):
     vinhos = []
     for vinho in encontrados["vinhos"]:
         # cópia: o resultado da busca fica no cache sem alteração
-        classificado = {**vinho, "faixa": None, "confianca": None, "campos_estimados": []}
-        # O dataset só tem tintos e brancos: sem o tipo, o modelo não classifica
-        if vinho.get("tipo") is not None:
+        motivo = modelo.motivo_sem_classificacao(vinho)
+        classificado = {**vinho, "faixa": None, "confianca": None, "campos_estimados": [], "motivo": motivo}
+        if motivo is None:
             classificado.update(modelo.avaliar_qualidade(vinho))
         vinhos.append(classificado)
 

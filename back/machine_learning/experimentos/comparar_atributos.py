@@ -53,6 +53,9 @@ CODIGOS = {
     "3500610414688": "Chenet tinto sem álcool",
     "0012354001688": "Red Wine",
     "0060383029524": "President's Choice branco sem álcool",
+    "9300830098811": "Stock Pot Red Wine (culinário)",
+    "9310297009510": "Penfolds Red Wine",
+    "1704314830009": "Glühwein IKEA (sem álcool)",
 }
 
 

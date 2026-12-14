@@ -164,6 +164,7 @@ class VinhoBuscaSchema(BaseModel):
     confianca: Optional[float] = None
     campos_estimados: list[str] = Field(default_factory=list,
                                         description="atributos que o modelo estimou por falta de dado")
+    motivo: Optional[str] = Field(None, description="por que o modelo não classificou (vazio se classificou)")
 
 
 class ResultadoBuscaSchema(BaseModel):

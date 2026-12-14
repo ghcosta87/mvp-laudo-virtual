@@ -239,7 +239,8 @@ def test_busca_sem_chave_traz_open_food_facts_classificado(cliente, monkeypatch,
     assert malbec["safra"] == 2021 and malbec["tipo"] == 1
     assert malbec["acucar_residual"] == 3.0  # 0,3 g/100 mL -> 3 g/L
     assert malbec["faixa"] in modelo.CLASSES and "alcool" not in malbec["campos_estimados"]
-    assert sem_tipo["faixa"] is None  # sem o tipo, o modelo não classifica
+    assert sem_tipo["faixa"] is None and "Tipo desconhecido" in sem_tipo["motivo"]
+    assert malbec["motivo"] is None
     assert busca_vinhos.const.MSG_BUSCA_SEM_CHAVE in dados["avisos"]
 
 
@@ -316,3 +317,24 @@ def test_site_do_produtor_entre_as_paginas_consultadas():
     assert busca_vinhos.site_do_produtor("Viña Montes", paginas) is None
     assert busca_vinhos.site_do_produtor("Vinhos", paginas) is None  # palavra genérica não conta
     assert busca_vinhos.site_do_produtor(None, paginas) is None
+
+
+@pytest.mark.parametrize("nome, esperado", [
+    ("Malbec Reserva", 1), ("Vino Rosso", 1), ("Cabernet Sauvignon", 1),
+    ("Sauvignon Blanc", 0), ("Alvarinho 2023", 0), ("Pinot Grigio", 0),
+    ("Rosé Vinho Verde", None), ("Prosecco Brut", None), ("Vinho Verde", 0), ("Vinho Verde Tinto", 1),
+    ("Alcohol free red wine", None), ("Glühwein", None),
+])
+def test_tipo_deduzido_pelo_nome(nome, esperado):
+    assert busca_vinhos.tipo_pelas_categorias(["en:wines"], nome) == esperado
+
+
+@pytest.mark.parametrize("vinho, classifica", [
+    ({"tipo": 1, "alcool": 13.5}, True),
+    ({"tipo": None, "alcool": 13.5}, False),   # rosé/espumante
+    ({"tipo": 1}, True),                       # sem álcool informado: classifica só pelo tipo
+    ({"tipo": 1, "alcool": 0.5}, False),       # vinho sem álcool
+    ({"tipo": 0, "alcool": 19.0}, False),      # fortificado
+])
+def test_so_classifica_vinho_parecido_com_o_dataset(vinho, classifica):
+    assert (modelo.motivo_sem_classificacao(vinho) is None) == classifica

@@ -30,13 +30,45 @@ class ErroBusca(Exception):
     """Erro ao consultar um serviço externo (vira 502/504 na rota)."""
 
 
-def tipo_pelas_categorias(categorias):
-    """Converte as categorias do Open Food Facts em 1 (tinto) / 0 (branco)."""
+# Palavras que indicam a cor do vinho no nome ou nas categorias (sem acentos, minúsculas).
+# Rosé e espumante ficam sem tipo de propósito: o dataset só tem tintos e brancos.
+PALAVRAS_TINTO = {"tinto", "tinta", "red", "rouge", "rosso", "malbec", "cabernet", "merlot", "syrah", "shiraz",
+                  "tannat", "carmenere", "tempranillo", "sangiovese", "nebbiolo", "zinfandel", "primitivo",
+                  "touriga", "bonarda", "montepulciano", "grenache", "garnacha", "pinotage", "vinhao", "barbera"}
+PALAVRAS_BRANCO = {"branco", "white", "blanc", "bianco", "blanco", "chardonnay", "riesling", "alvarinho",
+                   "albarino", "loureiro", "viognier", "chenin", "moscato", "torrontes", "gewurztraminer",
+                   "grigio", "gris", "semillon", "verdejo", "arinto", "trebbiano"}
+PALAVRAS_FORA_DO_DATASET = {"rose", "rosado", "rosato", "espumante", "sparkling", "prosecco", "champagne",
+                            "cava", "frisante", "spumante", "cremant", "dealcoholized", "dealcoholised",
+                            "desalcoolizado", "alkoholfrei", "gluhwein", "gluehwein", "culinario", "cooking"}
+FRASES_SEM_ALCOOL = ("alcohol free", "sem alcool", "sin alcohol", "non alcoholic", "zero alcool")
+
+
+def tipo_pelo_texto(*textos):
+    """Deduz 1 (tinto) / 0 (branco) pelo nome e pelas categorias do vinho.
+    Retorna None se for rosé/espumante, se não houver pista ou se as pistas se contradisserem."""
+    texto = normalizar(" ".join(str(t) for t in textos if t))
+    palavras = set(texto.split())
+    if palavras & PALAVRAS_FORA_DO_DATASET or any(frase in texto for frase in FRASES_SEM_ALCOOL):
+        return None
+    tinto, branco = bool(palavras & PALAVRAS_TINTO), bool(palavras & PALAVRAS_BRANCO)
+    if tinto != branco:
+        return 1 if tinto else 0
+    # Vinho verde sem cor no nome: a grande maioria é branco (é também a região do dataset)
+    if not tinto and "vinho verde" in texto:
+        return 0
+    return None
+
+
+def tipo_pelas_categorias(categorias, nome=None):
+    """Converte as categorias do Open Food Facts em 1 (tinto) / 0 (branco).
+    Muitos produtos só têm a categoria genérica "en:wines": aí a cor vem do nome."""
     if any("red-wine" in c for c in categorias):
         return 1
     if any("white-wine" in c for c in categorias):
         return 0
-    return None
+    # "en:rose-wines" vira "en rose wines": as palavras soltas entram na busca por pistas
+    return tipo_pelo_texto(nome, *[c.replace("-", " ") for c in categorias])
 
 
 def buscar_por_codigo(codigo):
@@ -81,7 +113,7 @@ def buscar_por_codigo(codigo):
         "nome": produto.get("product_name") or None,
         "produtor": produto.get("brands") or None,
         "pais": produto.get("countries") or None,
-        "tipo": tipo_pelas_categorias(produto.get("categories_tags", [])),
+        "tipo": tipo_pelas_categorias(produto.get("categories_tags", []), produto.get("product_name")),
         "alcool": alcool,
         "acucar_residual": acucar,
         "fonte": "Open Food Facts",
@@ -516,7 +548,7 @@ def buscar_open_food_facts(termo, limite):
             "produtor": ", ".join(sem_prefixo(m) for m in produto.get("brands") or []) or None,
             "pais": ", ".join(sem_prefixo(p).title() for p in produto.get("countries") or []) or None,
             "safra": safra_no_nome(nome),
-            "tipo": tipo_pelas_categorias(produto.get("categories") or []),
+            "tipo": tipo_pelas_categorias(produto.get("categories") or [], nome),
             "codigo_barras": produto.get("code"),
             "fonte": "Open Food Facts",
             # açúcar vem em g/100 mL; o dataset usa g/L
@@ -607,7 +639,7 @@ def buscar_internet(cliente, types, termo, limite):
             "produtor": dados.get("produtor") or None,
             "pais": dados.get("pais") or None,
             "safra": int(safra) if safra and 1900 <= safra <= 2100 else None,
-            "tipo": dados.get("tipo") if dados.get("tipo") in (0, 1) else None,
+            "tipo": dados.get("tipo") if dados.get("tipo") in (0, 1) else tipo_pelo_texto(dados["nome"]),
             "fonte": "Internet (Gemini)",
             # 1º o link citado no relatório (se for de um site consultado); 2º o site do produtor
             "url_compra": (validar_url_compra(dados.get("url_compra"), paginas)

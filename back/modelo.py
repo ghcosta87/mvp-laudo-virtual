@@ -62,6 +62,19 @@ def prever_qualidade(entrada):
     return CLASSES[classe], confianca
 
 
+def motivo_sem_classificacao(vinho):
+    """Diz por que o modelo NÃO deve classificar o vinho, ou None se ele pode classificar.
+    Usada na busca, onde chegam rosés, espumantes, vinhos sem álcool e culinários."""
+    if vinho.get("tipo") is None:
+        return "Tipo desconhecido (rosé, espumante, sem álcool ou sem informação): o dataset só tem tintos e brancos."
+    alcool = vinho.get("alcool")
+    # Sem o álcool o modelo classifica só pelo tipo (a tela avisa que é pouco confiável)
+    if alcool is not None and not const.ALCOOL_MINIMO <= alcool <= const.ALCOOL_MAXIMO:
+        return (f"Álcool de {alcool:g}% fora da faixa do dataset ({const.ALCOOL_MINIMO:g}% a "
+                f"{const.ALCOOL_MAXIMO:g}%): vinho sem álcool, culinário ou fortificado.")
+    return None
+
+
 def avaliar_qualidade(vinho):
     """Roda o modelo para um vinho e devolve faixa, confiança e campos estimados."""
     entrada, campos_estimados = montar_entrada(vinho)

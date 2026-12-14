@@ -159,9 +159,13 @@ const htmlCartao = (vinho) => {
         : "Pesquisar onde comprar no Google"
 
     const reais = contarDadosReais(vinho)
-    const explicacao = vinho.faixa
-        ? `${reais} de ${ATRIBUTOS_NUMERICOS.length} dados publicados; o modelo estimou o resto.`
-        : "Sem o tipo (tinto/branco) o modelo não classifica: o dataset só tem esses dois."
+    let explicacao = `${reais} de ${ATRIBUTOS_NUMERICOS.length} dados publicados; o modelo estimou o resto.`
+    if (vinho.faixa && !temValor(vinho.alcool)) {
+        explicacao = "Sem o teor alcoólico: classificado só pelo tipo, resultado pouco confiável."
+    }
+    explicacao = vinho.faixa
+        ? explicacao
+        : escaparHtml(vinho.motivo || "O modelo não classificou este vinho.")
 
     return `
         <div class="col-md-6 col-xl-4">

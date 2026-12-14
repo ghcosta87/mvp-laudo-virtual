@@ -4,6 +4,9 @@ codigo;vinho;acidez_fixa;acucar_residual;ph;alcool;tipo;outros_dados;situacao;pr
 80272687;Vino rosso – Tavernello;;0,0;;11,5;1,0;-;ok;media (51%);media (68%)
 0085000017739;Prosecco – LaMarca (espumante);5,8;7,04;3,2;14,768;;-;sem tipo (rosé/espumante?): não classifica;;
 3770016770330;Le Petit Camarguais (rosé);;;;12,5;;-;sem tipo (rosé/espumante?): não classifica;;
-3500610414688;Chenet tinto sem álcool;;60,0;;0,5;;-;sem tipo (rosé/espumante?): não classifica;;
+3500610414688;Chenet tinto sem álcool;0,0;60,0;;0,01;;-;sem tipo (rosé/espumante?): não classifica;;
 0012354001688;Red Wine;;0,0;;;1,0;-;ok;media (73%);media (68%)
 0060383029524;President's Choice branco sem álcool;;;;;0,0;-;ok;media (88%);media (44%)
+9300830098811;Stock Pot Red Wine (culinário);;;;;;-;sem tipo (rosé/espumante?): não classifica;;
+9310297009510;Penfolds Red Wine;6,0;;3,7;14,5;1,0;-;ok;alta (67%);alta (45%)
+1704314830009;Glühwein IKEA (sem álcool);;190,0;;0,0;;-;sem tipo (rosé/espumante?): não classifica;;
