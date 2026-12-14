@@ -80,9 +80,6 @@ body {
 }
 
 /* Contador de favoritos que não é botão (tela de busca) */
-.disabled-link {
-    pointer-events: none;
-}
 
 /* Botões na cor do vinho */
 .btn-vinho {

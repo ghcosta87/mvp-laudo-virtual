@@ -1,9 +1,7 @@
-// Prova Virtual - código usado por todas as páginas
+// Prova Virtual - código usado pelas três telas
 
 const URL_API = "http://127.0.0.1:5000"
 const CHAVE_FAVORITOS = "prova_virtual_favoritos"
-// Vinho escolhido em "Procurar vinhos" para abrir já preenchido na comparação
-const CHAVE_PARA_COMPARAR = "prova_virtual_para_comparar"
 
 const NOMES_CAMPOS = {
     tipo: "Tipo", alcool: "Álcool (% vol.)", acucar_residual: "Açúcar (g/L)",
@@ -114,14 +112,11 @@ const guardarFavoritos = (favoritos) => {
     }
 }
 
-// Rodapé com o modelo em uso (aparece nas páginas que têm #info-modelo)
+// Rodapé com o modelo em uso
 const carregarInfoModelo = async () => {
     const elemento = document.getElementById("info-modelo")
     try {
         const info = await chamarApi("/modelo")
-        if (!elemento) {
-            return info
-        }
         const f1 = Math.round(info.metricas_teste.f1 * 100)
         const acuracia = Math.round(info.metricas_teste.acuracia * 100)
         elemento.textContent =

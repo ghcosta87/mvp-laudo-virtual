@@ -13,22 +13,34 @@
 </head>
 
 <body>
-    <!-- Cabeçalho -->
-    <header class="cabecalho cabecalho-inicio">
-        <div class="container text-center">
-            <h1 class="logo logo-grande"><i class="fas fa-wine-glass-alt"></i> Prova Virtual</h1>
-            <p class="subtitulo mx-auto">
-                Descubra se vale abrir a garrafa antes de abrir a garrafa.
-            </p>
+    <!-- Cabeçalho (o mesmo nas três telas; o subtítulo muda com a tela) -->
+    <header class="cabecalho" id="cabecalho">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <a href="#" class="logo-link" title="Início">
+                <h1 class="logo" id="logo"><i class="fas fa-wine-glass-alt"></i> Prova Virtual</h1>
+            </a>
+            <nav class="d-flex flex-wrap align-items-center gap-2">
+                <a href="#comparar" class="btn btn-outline-light btn-sm" data-link-tela="comparar">
+                    <i class="fas fa-scale-balanced me-1"></i> Comparar vinhos
+                </a>
+                <a href="#procurar" class="btn btn-outline-light btn-sm" data-link-tela="procurar">
+                    <i class="fas fa-magnifying-glass me-1"></i> Procurar vinhos
+                </a>
+                <button type="button" class="btn btn-outline-light btn-sm" id="btn-favoritos" data-mdb-ripple-init>
+                    <i class="fas fa-heart"></i> Favoritos <span class="badge bg-light text-dark" id="contador-favoritos">0</span>
+                </button>
+            </nav>
         </div>
+        <p class="container subtitulo" id="subtitulo"></p>
     </header>
 
-    <main class="container my-5">
+    <!-- ===================== Tela inicial ===================== -->
+    <main class="container my-5" id="tela-inicio">
         <div class="row g-4 justify-content-center">
 
             <!-- Opção 1: comparar dois vinhos -->
             <div class="col-md-6 col-lg-5">
-                <a href="comparar.html" class="card shadow-1 h-100 card-vinho card-opcao">
+                <a href="#comparar" class="card shadow-1 h-100 card-vinho card-opcao">
                     <div class="card-body text-center p-4">
                         <div class="icone-opcao"><i class="fas fa-scale-balanced"></i></div>
                         <h2 class="h4 mt-3">Comparar vinhos</h2>
@@ -43,7 +55,7 @@
 
             <!-- Opção 2: procurar vinhos -->
             <div class="col-md-6 col-lg-5">
-                <a href="procurar.html" class="card shadow-1 h-100 card-vinho card-opcao card-experimentar">
+                <a href="#procurar" class="card shadow-1 h-100 card-vinho card-opcao card-experimentar">
                     <div class="card-body text-center p-4">
                         <div class="icone-opcao"><i class="fas fa-magnifying-glass"></i></div>
                         <h2 class="h4 mt-3">Procurar vinhos</h2>
@@ -75,9 +87,236 @@
                     Os favoritos ficam só no seu navegador. O servidor não guarda nada.</p>
             </div>
         </section>
-
-        <p class="small text-muted text-center mt-5" id="info-modelo"></p>
     </main>
+
+    <!-- ===================== Tela Comparar vinhos ===================== -->
+    <main class="container my-4 d-none" id="tela-comparar">
+
+        <!-- Área da câmera, compartilhada pelos dois vinhos (aparece só quando está em uso) -->
+        <div id="area-camera" class="area-camera d-none">
+            <p class="text-white small mb-2" id="camera-destino"></p>
+            <div id="leitor-codigo"></div>
+            <video id="video-rotulo" class="d-none" autoplay playsinline muted></video>
+            <canvas id="canvas-rotulo" class="d-none"></canvas>
+            <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-vinho d-none" id="btn-capturar" data-mdb-ripple-init>
+                    <i class="fas fa-circle-dot me-1"></i> Capturar
+                </button>
+                <button type="button" class="btn btn-outline-light" id="btn-fechar-camera" data-mdb-ripple-init>
+                    Fechar câmera
+                </button>
+            </div>
+        </div>
+
+        <form id="form-comparacao" novalidate>
+            <div class="row g-4">
+
+                <!-- Vinho 1: o que o usuário já aprecia (referência) -->
+                <section class="col-lg-6">
+                    <div class="card shadow-1 h-100 card-vinho card-apreciado">
+                        <div class="card-body">
+                            <span class="etiqueta etiqueta-apreciado"><i class="fas fa-heart me-1"></i> Referência</span>
+                            <h2 class="h5 mt-2 mb-1">1. Vinho que eu aprecio</h2>
+                            <p class="small text-muted mb-3">Um vinho que você já provou e gostou.</p>
+
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <select class="form-select form-select-sm w-auto" id="select-favorito"
+                                    aria-label="Usar um favorito salvo">
+                                    <option value="">Usar um favorito salvo…</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-vinho btn-sm" id="btn-salvar-favorito"
+                                    data-mdb-ripple-init>
+                                    <i class="fas fa-heart me-1"></i> Salvar nos favoritos
+                                </button>
+                            </div>
+
+                            <div class="lado-vinho" data-lado="apreciado"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Vinho 2: o que o usuário quer experimentar -->
+                <section class="col-lg-6">
+                    <div class="card shadow-1 h-100 card-vinho card-experimentar">
+                        <div class="card-body">
+                            <span class="etiqueta etiqueta-experimentar"><i class="fas fa-question me-1"></i> Novo</span>
+                            <h2 class="h5 mt-2 mb-1">2. Vinho que quero experimentar</h2>
+                            <p class="small text-muted mb-3">O vinho que você está pensando em comprar ou abrir.</p>
+
+                            <div class="lado-vinho" data-lado="experimentar"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <button type="submit" class="btn btn-vinho btn-lg w-100 mt-4" id="btn-comparar" data-mdb-ripple-init>
+                <i class="fas fa-scale-balanced me-1"></i> Comparar vinhos
+            </button>
+        </form>
+
+        <!-- Resultado da comparação -->
+        <section class="card shadow-1 mt-4" id="card-resultado">
+            <div class="card-body">
+                <h2 class="h5 mb-3">3. Resultado</h2>
+
+                <div id="resultado-vazio" class="text-muted text-center py-4">
+                    <i class="fas fa-wine-bottle fa-3x mb-3"></i>
+                    <p class="mb-0">Preencha os dois vinhos e clique em <strong>Comparar vinhos</strong>.</p>
+                </div>
+
+                <div id="resultado" class="d-none">
+                    <div class="veredito" id="veredito-emoji"></div>
+                    <p class="fs-5 text-center mb-4" id="veredito-mensagem"></p>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between">
+                            <span>Semelhança entre os dois vinhos</span>
+                            <strong id="res-afinidade"></strong>
+                        </div>
+                        <div class="progress mt-2" style="height: 10px">
+                            <div class="progress-bar bg-vinho" id="barra-afinidade" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle tabela-comparacao">
+                            <thead>
+                                <tr>
+                                    <th scope="col"></th>
+                                    <th scope="col" class="text-center"><i class="fas fa-heart text-vinho me-1"></i> Aprecio</th>
+                                    <th scope="col" class="text-center"><i class="fas fa-question text-vinho me-1"></i> Experimentar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-comparacao"></tbody>
+                        </table>
+                    </div>
+
+                    <p class="small text-muted mb-0" id="res-estimados"></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================== Tela Procurar vinhos ===================== -->
+    <main class="container my-4 d-none" id="tela-procurar">
+
+        <!-- Busca -->
+        <form id="form-busca" class="card shadow-1 card-vinho" novalidate>
+            <div class="card-body">
+                <div class="input-group">
+                    <input type="search" id="termo" class="form-control form-control-lg" minlength="2" maxlength="80"
+                        placeholder="Ex.: malbec, vinho verde, cabernet chile, Esporão" aria-label="O que procurar"
+                        autocomplete="off">
+                    <button type="submit" class="btn btn-vinho btn-lg" id="btn-procurar" data-mdb-ripple-init>
+                        <i class="fas fa-magnifying-glass me-1"></i> Procurar
+                    </button>
+                </div>
+                <div class="mt-2 small text-muted" id="sugestoes">
+                    Sugestões:
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">malbec</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">vinho verde</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">cabernet sauvignon chile</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">douro tinto</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">sauvignon blanc</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Carregando -->
+        <div id="carregando" class="text-center text-muted py-5 d-none">
+            <p class="fs-5 mb-1 text-vinho" id="carregando-texto"></p>
+            <p class="small">A busca na internet pode levar alguns segundos.</p>
+        </div>
+
+        <!-- Avisos da busca (sem chave do Gemini, fonte fora do ar...) -->
+        <div id="avisos" class="mt-3"></div>
+
+        <!-- Filtros e ordenação -->
+        <section id="painel-filtros" class="card shadow-1 mt-3 d-none">
+            <div class="card-body py-3">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-4">
+                        <span class="rotulo-filtro">Qualidade prevista</span>
+                        <div class="d-flex flex-wrap gap-1" id="filtro-faixas"></div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <span class="rotulo-filtro">Tipo</span>
+                        <div class="btn-group w-100" role="group" aria-label="Tipo">
+                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-todos" value="" checked>
+                            <label class="btn btn-outline-vinho btn-sm" for="tipo-todos">Todos</label>
+                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-tinto" value="1">
+                            <label class="btn btn-outline-vinho btn-sm" for="tipo-tinto">Tinto</label>
+                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-branco" value="0">
+                            <label class="btn btn-outline-vinho btn-sm" for="tipo-branco">Branco</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <label class="rotulo-filtro" for="filtro-fonte">Fonte</label>
+                        <select class="form-select form-select-sm" id="filtro-fonte">
+                            <option value="">Todas</option>
+                            <option value="Internet (Gemini)">Internet</option>
+                            <option value="Open Food Facts">Open Food Facts</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-3">
+                        <label class="rotulo-filtro" for="ordenar">Ordenar por</label>
+                        <select class="form-select form-select-sm" id="ordenar">
+                            <option value="qualidade">Qualidade (melhor primeiro)</option>
+                            <option value="safra-desc">Safra (mais nova)</option>
+                            <option value="safra-asc">Safra (mais antiga)</option>
+                            <option value="nome-asc">Nome (A → Z)</option>
+                            <option value="nome-desc">Nome (Z → A)</option>
+                            <option value="alcool-desc">Álcool (maior)</option>
+                            <option value="alcool-asc">Álcool (menor)</option>
+                            <option value="dados-desc">Mais dados reais</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="filtro-laboratorio">
+                        <label class="form-check-label small" for="filtro-laboratorio">
+                            Só vinhos com dados da ficha técnica (açúcar, acidez ou pH)
+                        </label>
+                    </div>
+                    <span class="small text-muted" id="contagem"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Resultados -->
+        <section id="resultados" class="row g-3 mt-1"></section>
+
+        <div id="vazio" class="text-center text-muted py-5">
+            <i class="fas fa-wine-bottle fa-3x mb-3"></i>
+            <p class="mb-0">Digite o que procura e clique em <strong>Procurar</strong>.</p>
+        </div>
+
+        <p class="small text-muted mt-3" id="fontes"></p>
+    </main>
+
+    <!-- Rodapé com o modelo em uso (todas as telas) -->
+    <footer class="container mb-4">
+        <p class="small text-muted text-center mb-0" id="info-modelo"></p>
+    </footer>
+
+    <!-- Modal: favoritos -->
+    <div class="modal fade" id="modal-favoritos" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-heart text-vinho me-1"></i> Vinhos que aprecio</h5>
+                    <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">
+                        Seus favoritos ficam salvos só neste navegador. O servidor não guarda nada.
+                    </p>
+                    <ul class="list-group list-group-light" id="lista-favoritos"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Toast de notificação -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
@@ -87,10 +326,12 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.umd.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="js/comum.js"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", carregarInfoModelo)
-    </script>
+    <script src="js/camera.js"></script>
+    <script src="js/comparar.js"></script>
+    <script src="js/procurar.js"></script>
+    <script src="js/app.js"></script>
 </body>
 
 </html>

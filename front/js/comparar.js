@@ -1,4 +1,4 @@
-// Prova Virtual - lógica da tela de comparação (usa js/comum.js)
+// Prova Virtual - tela "Comparar vinhos" e favoritos (usa js/comum.js e js/camera.js)
 
 // Os dois lados da comparação
 const LADOS = {
@@ -213,7 +213,7 @@ const preencherComBusca = (lado, dados) => {
         texto += " Confira o tipo (tinto/branco)."
     }
     mostrarAviso(lado, texto)
-    mostrarFontes(lado, dados.fontes || [])
+    mostrarFontesFicha(lado, dados.fontes || [])
     if (dados.ficha_consultada) {
         fichaConsultada[lado] = campo(lado, "nome").value.trim()
     }
@@ -235,7 +235,7 @@ const aplicarFicha = (lado, dados) => {
         ? `Ficha técnica encontrada: ${preenchidos.join(", ")}. ${dados.aviso || ""}`
         : `${dados.aviso || "Ficha técnica não encontrada."} Os dados de laboratório serão estimados pelo modelo.`
     mostrarAviso(lado, texto.trim())
-    mostrarFontes(lado, dados.fontes || [])
+    mostrarFontesFicha(lado, dados.fontes || [])
 }
 
 // Antes de o modelo estimar: se o vinho tem nome e nenhum dado de laboratório,
@@ -262,7 +262,7 @@ const consultarFichaSeVazio = async (lado) => {
 // Lista as páginas usadas na busca da ficha técnica. Monta os links com o DOM
 // (textContent) e só aceita https, para um título ou endereço vindo de fora
 // não conseguir injetar HTML ou javascript na página.
-const mostrarFontes = (lado, fontes) => {
+const mostrarFontesFicha = (lado, fontes) => {
     const aviso = campo(lado, "aviso")
     const validas = fontes.filter(f => typeof f.url === "string" && f.url.startsWith("https://"))
     if (!validas.length) {
@@ -349,7 +349,7 @@ const compararVinhos = async (evento) => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ apreciado, experimentar }),
         })
-        mostrarResultado(resultado, apreciado, experimentar)
+        mostrarResultadoComparacao(resultado, apreciado, experimentar)
     } catch (erro) {
         mostrarToast(erro.message, "erro")
     } finally {
@@ -370,7 +370,7 @@ const formatarValor = (atributo, valor, estimados) => {
     return escaparHtml(String(valor).replace(".", ","))
 }
 
-const mostrarResultado = (resultado, apreciado, experimentar) => {
+const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
     document.getElementById("resultado-vazio").classList.add("d-none")
     document.getElementById("resultado").classList.remove("d-none")
 
@@ -505,28 +505,16 @@ const removerFavorito = (indice) => {
 
 // Vinho escolhido na tela "Procurar vinhos": entra como "Vinho que quero experimentar".
 // Os dados vieram da busca, por isso a ficha técnica dele não é pesquisada de novo.
-const receberVinhoDaBusca = () => {
-    const guardado = sessionStorage.getItem(CHAVE_PARA_COMPARAR)
-    if (!guardado) {
-        return
-    }
-    sessionStorage.removeItem(CHAVE_PARA_COMPARAR)
-    try {
-        const vinho = JSON.parse(guardado)
-        const camposDaBusca = CAMPOS_FICHA.filter(id => vinho[id] !== null && vinho[id] !== undefined)
-        preencherComBusca("experimentar", { ...vinho, campos_ficha_tecnica: camposDaBusca })
-        fichaConsultada.experimentar = campo("experimentar", "nome").value.trim()
-        mostrarToast("Vinho da busca carregado. Agora preencha o vinho que você aprecia.")
-    } catch (erro) {
-        // conteúdo inválido no sessionStorage: ignora
-    }
+const receberVinhoDaBusca = (vinho) => {
+    const camposDaBusca = CAMPOS_FICHA.filter(id => vinho[id] !== null && vinho[id] !== undefined)
+    preencherComBusca("experimentar", { ...vinho, campos_ficha_tecnica: camposDaBusca })
+    fichaConsultada.experimentar = campo("experimentar", "nome").value.trim()
+    mostrarToast("Vinho da busca carregado. Agora preencha o vinho que você aprecia.")
 }
 
 document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".lado-vinho").forEach(montarFormulario)
     salvarFavoritos(carregarFavoritos())
-    carregarInfoModelo()
-    receberVinhoDaBusca()
 
     formComparacao.addEventListener("submit", compararVinhos)
     document.getElementById("btn-salvar-favorito").addEventListener("click", salvarApreciadoNosFavoritos)
@@ -550,6 +538,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (usar) {
             usarFavorito(Number(usar.dataset.indice))
             mdb.Modal.getInstance(document.getElementById("modal-favoritos")).hide()
+            location.hash = "comparar"
             mostrarToast("Favorito carregado em \"Vinho que eu aprecio\".")
         }
     })

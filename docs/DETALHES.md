@@ -128,15 +128,14 @@ mvp2/
 │       ├── conftest.py            # tabela de métricas no fim do pytest
 │       └── test_modelo.py         # desempenho mínimo do modelo
 └── front/
-    ├── index.html                 # tela inicial: Comparar ou Procurar
-    ├── comparar.html              # comparação de dois vinhos (MDB)
-    ├── procurar.html              # busca de vinhos com filtros e ordenação
+    ├── index.html                 # página única com as 3 telas: início, comparar e procurar (MDB)
     ├── css/estilo.css
     └── js/
         ├── comum.js               # endereço da API, avisos, selos de qualidade, favoritos
+        ├── camera.js              # leitura de código/QR e foto do rótulo
         ├── comparar.js            # formulários, comparação e favoritos
         ├── procurar.js            # busca, filtros, ordenação e atalhos (comparar, favoritar, comprar)
-        └── camera.js              # leitura de código/QR e foto do rótulo
+        └── app.js                 # troca de tela (#comparar, #procurar) e inicialização
 ```
 
 ## 4. Ambiente e versões

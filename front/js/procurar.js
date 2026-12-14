@@ -1,16 +1,14 @@
-// Prova Virtual - tela "Procurar vinhos" (usa js/comum.js)
+// Prova Virtual - tela "Procurar vinhos" (usa js/comum.js e, para comparar, js/comparar.js)
 //
 // A API faz a busca uma vez (Open Food Facts + internet) e classifica cada vinho com o modelo.
 // Filtros e ordenação rodam aqui no navegador: mudar um filtro não gasta outra busca.
-
-const CHAVE_ULTIMA_BUSCA = "prova_virtual_ultima_busca"
 
 // Medidas que o modelo usa (fora o tipo). Serve para contar quantos dados são reais.
 const ATRIBUTOS_NUMERICOS = ["alcool", "acucar_residual", "acidez_fixa", "ph"]
 // As que vêm da ficha técnica (o álcool costuma estar no rótulo)
 const ATRIBUTOS_FICHA = ["acucar_residual", "acidez_fixa", "ph"]
 
-let resultado = null  // última resposta da API (/vinhos/busca)
+let resultadoBusca = null  // última resposta da API (/vinhos/busca)
 
 const temValor = (valor) => valor !== null && valor !== undefined
 
@@ -45,11 +43,8 @@ const procurar = async (termo) => {
     document.getElementById("fontes").textContent = ""
 
     try {
-        resultado = await chamarApi(`/vinhos/busca?termo=${encodeURIComponent(termo)}`)
-        sessionStorage.setItem(CHAVE_ULTIMA_BUSCA, JSON.stringify(resultado))
-        // Deixa o termo no endereço: dá para voltar, recarregar ou compartilhar a busca
-        history.replaceState(null, "", `?termo=${encodeURIComponent(termo)}`)
-        mostrarResultado()
+        resultadoBusca = await chamarApi(`/vinhos/busca?termo=${encodeURIComponent(termo)}`)
+        mostrarResultadoBusca()
     } catch (erro) {
         mostrarToast(erro.message || "Erro na busca.", "erro")
         document.getElementById("vazio").classList.remove("d-none")
@@ -111,7 +106,7 @@ const compararNumeros = (a, b, direcao) => {
 }
 
 const ordenar = (vinhos, ordem) => {
-    const posicaoFaixa = (vinho) => (vinho.faixa ? resultado.faixas.indexOf(vinho.faixa) : null)
+    const posicaoFaixa = (vinho) => (vinho.faixa ? resultadoBusca.faixas.indexOf(vinho.faixa) : null)
     const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" })
     const regras = {
         "qualidade": (a, b) => compararNumeros(posicaoFaixa(a), posicaoFaixa(b), -1)
@@ -206,7 +201,7 @@ const htmlCartao = (vinho) => {
 }
 
 // Páginas usadas pela busca na internet. Montadas com o DOM e só https (evita XSS).
-const mostrarFontes = (fontes) => {
+const mostrarFontesBusca = (fontes) => {
     const elemento = document.getElementById("fontes")
     elemento.textContent = ""
     const validas = (fontes || []).filter(f => typeof f.url === "string" && f.url.startsWith("https://"))
@@ -240,33 +235,33 @@ const mostrarAvisos = (avisos) => {
 
 // Desenha os cartões com os filtros e a ordem escolhidos
 const atualizarLista = () => {
-    if (!resultado) {
+    if (!resultadoBusca) {
         return
     }
     const filtros = lerFiltros()
-    const visiveis = ordenar(resultado.vinhos.filter(v => passaNosFiltros(v, filtros)), filtros.ordem)
+    const visiveis = ordenar(resultadoBusca.vinhos.filter(v => passaNosFiltros(v, filtros)), filtros.ordem)
 
     document.getElementById("resultados").innerHTML = visiveis.map(htmlCartao).join("")
     document.getElementById("contagem").textContent =
-        `${visiveis.length} de ${resultado.total} vinho(s) para "${resultado.termo}"`
+        `${visiveis.length} de ${resultadoBusca.total} vinho(s) para "${resultadoBusca.termo}"`
 
     const vazio = document.getElementById("vazio")
     vazio.classList.toggle("d-none", visiveis.length > 0)
     if (!visiveis.length) {
-        vazio.innerHTML = resultado.total
+        vazio.innerHTML = resultadoBusca.total
             ? '<i class="fas fa-filter fa-3x mb-3"></i><p class="mb-0">Nenhum vinho com esses filtros.</p>'
             : '<i class="fas fa-wine-bottle fa-3x mb-3"></i><p class="mb-0">Nenhum vinho encontrado. Tente outro termo.</p>'
     }
 }
 
-const mostrarResultado = () => {
+const mostrarResultadoBusca = () => {
     // Guarda a posição original: os botões dos cartões apontam para ela
-    resultado.vinhos.forEach((vinho, indice) => { vinho.indice = indice })
-    document.getElementById("termo").value = resultado.termo
-    montarFiltroFaixas(resultado.faixas)
-    mostrarAvisos(resultado.avisos || [])
-    mostrarFontes(resultado.fontes)
-    document.getElementById("painel-filtros").classList.toggle("d-none", resultado.total === 0)
+    resultadoBusca.vinhos.forEach((vinho, indice) => { vinho.indice = indice })
+    document.getElementById("termo").value = resultadoBusca.termo
+    montarFiltroFaixas(resultadoBusca.faixas)
+    mostrarAvisos(resultadoBusca.avisos || [])
+    mostrarFontesBusca(resultadoBusca.fontes)
+    document.getElementById("painel-filtros").classList.toggle("d-none", resultadoBusca.total === 0)
     atualizarLista()
 }
 
@@ -291,8 +286,8 @@ const compararComMeuVinho = (vinho) => {
         fonte: vinho.fonte === "Open Food Facts" ? "Open Food Facts" : "busca na internet",
         aviso: vinho.fonte === "Open Food Facts" ? null : "Confira as fontes na tela de busca.",
     }
-    sessionStorage.setItem(CHAVE_PARA_COMPARAR, JSON.stringify(dados))
-    window.location.href = "comparar.html"
+    receberVinhoDaBusca(dados)
+    location.hash = "comparar"
 }
 
 const favoritar = (vinho) => {
@@ -307,7 +302,7 @@ const favoritar = (vinho) => {
         return
     }
     favoritos.push(dados)
-    guardarFavoritos(favoritos)
+    salvarFavoritos(favoritos)
     mostrarToast("Salvo nos favoritos!")
 }
 
@@ -315,9 +310,6 @@ const favoritar = (vinho) => {
 // ---------- Inicialização ----------
 
 document.addEventListener("DOMContentLoaded", () => {
-    guardarFavoritos(carregarFavoritos())
-    carregarInfoModelo()
-
     document.getElementById("form-busca").addEventListener("submit", (evento) => {
         evento.preventDefault()
         procurar(document.getElementById("termo").value)
@@ -334,21 +326,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!botao) {
             return
         }
-        const vinho = resultado.vinhos[Number(botao.dataset.indice)]
+        const vinho = resultadoBusca.vinhos[Number(botao.dataset.indice)]
         if (botao.classList.contains("btn-comparar")) {
             compararComMeuVinho(vinho)
         } else if (botao.classList.contains("btn-favoritar")) {
             favoritar(vinho)
         }
     })
-
-    // Ao voltar da comparação, mostra de novo a última busca (sem gastar outra consulta)
-    const termoDaUrl = new URLSearchParams(window.location.search).get("termo")
-    const ultima = JSON.parse(sessionStorage.getItem(CHAVE_ULTIMA_BUSCA) || "null")
-    if (ultima && (!termoDaUrl || ultima.termo === termoDaUrl.trim())) {
-        resultado = ultima
-        mostrarResultado()
-    } else if (termoDaUrl) {
-        procurar(termoDaUrl)
-    }
 })
