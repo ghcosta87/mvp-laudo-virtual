@@ -118,8 +118,7 @@ mvp2/
 │   ├── .env.example               # modelo do .env (chave do Gemini)
 │   ├── pytest.ini
 │   ├── machine_learning/
-│   │   ├── data/                  # arquivos originais da UCI (o notebook lê por URL)
-│   │   └── notebooks/
+│   │   └── notebooks/             # o notebook lê o dataset por URL da UCI
 │   │       └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab)
 │   ├── ml_model/
 │   │   ├── modelo_vinho.pkl       # pipeline exportado pelo notebook

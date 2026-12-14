@@ -9,4 +9,3 @@ python-dotenv
 requests
 google-genai
 pytest
-matplotlib
