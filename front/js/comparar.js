@@ -6,19 +6,16 @@ const LADOS = {
     experimentar: "Vinho que quero experimentar",
 }
 
-// Atributos de laboratório: quase nunca estão no rótulo, por isso são opcionais
-const CAMPOS_LABORATORIO = [
-    { id: "acidez_fixa", rotulo: "Acidez fixa (g/L)", passo: 0.1 },
-    { id: "acidez_volatil", rotulo: "Acidez volátil (g/L)", passo: 0.01 },
-    { id: "acido_citrico", rotulo: "Ácido cítrico (g/L)", passo: 0.01 },
-    { id: "cloretos", rotulo: "Cloretos (g/L)", passo: 0.001 },
-    { id: "so2_livre", rotulo: "SO₂ livre (mg/L)", passo: 1 },
-    { id: "so2_total", rotulo: "SO₂ total (mg/L)", passo: 1 },
-    { id: "densidade", rotulo: "Densidade (g/cm³)", passo: 0.0001 },
+// Medidas que o modelo usa: as que as fichas técnicas costumam publicar (todas opcionais)
+const CAMPOS_MEDIDAS = [
+    { id: "alcool", rotulo: "Álcool (% vol.)", passo: 0.1 },
+    { id: "acucar_residual", rotulo: "Açúcar (g/L)", passo: 0.1 },
+    { id: "acidez_fixa", rotulo: "Acidez total (g/L)", passo: 0.1 },
     { id: "ph", rotulo: "pH", passo: 0.01 },
-    { id: "sulfatos", rotulo: "Sulfatos (g/L)", passo: 0.01 },
 ]
-const CAMPOS_NUMERICOS = ["alcool", "acucar_residual", ...CAMPOS_LABORATORIO.map(c => c.id)]
+const CAMPOS_NUMERICOS = CAMPOS_MEDIDAS.map(c => c.id)
+// O álcool está no rótulo; estas três vêm da ficha técnica do produtor
+const CAMPOS_FICHA = ["acucar_residual", "acidez_fixa", "ph"]
 
 const VEREDITOS = {
     vai_gostar: "🍷😍",
@@ -65,7 +62,7 @@ const atualizarLabels = (lado) => {
 
 // ---------- Formulário (um por lado) ----------
 
-const htmlCampoNumerico = (lado, id, rotulo, passo, colunas = "col-sm-4") => `
+const htmlCampoNumerico = (lado, id, rotulo, passo, colunas = "col-6") => `
     <div class="${colunas}">
         <div class="form-outline" data-mdb-input-init>
             <input type="number" id="${lado}-${id}" class="form-control" step="${passo}" min="0">
@@ -75,9 +72,7 @@ const htmlCampoNumerico = (lado, id, rotulo, passo, colunas = "col-sm-4") => `
 
 const montarFormulario = (container) => {
     const lado = container.dataset.lado
-    const camposLaboratorio = CAMPOS_LABORATORIO
-        .map(c => htmlCampoNumerico(lado, c.id, c.rotulo, c.passo))
-        .join("")
+    const camposMedidas = CAMPOS_MEDIDAS.map(c => htmlCampoNumerico(lado, c.id, c.rotulo, c.passo)).join("")
 
     container.innerHTML = `
         <div class="d-flex flex-wrap gap-2 mb-3">
@@ -111,7 +106,7 @@ const montarFormulario = (container) => {
                     <label class="form-label" for="${lado}-nome">Nome do vinho (opcional)</label>
                 </div>
             </div>
-            <div class="col-sm-4">
+            <div class="col-12">
                 <div class="btn-group w-100" role="group" aria-label="Tipo do vinho">
                     <input type="radio" class="btn-check" name="${lado}-tipo" id="${lado}-tipo-tinto" value="1" checked>
                     <label class="btn btn-outline-vinho btn-sm" for="${lado}-tipo-tinto">Tinto</label>
@@ -119,15 +114,8 @@ const montarFormulario = (container) => {
                     <label class="btn btn-outline-vinho btn-sm" for="${lado}-tipo-branco">Branco</label>
                 </div>
             </div>
-            ${htmlCampoNumerico(lado, "alcool", "Álcool (% vol.)", 0.1)}
-            ${htmlCampoNumerico(lado, "acucar_residual", "Açúcar (g/L)", 0.1)}
-        </div>
-
-        <!-- Dados de laboratório: opcionais, quase nunca estão no rótulo -->
-        <button type="button" class="btn btn-link px-0 mt-3" data-acao="laboratorio">
-            <i class="fas fa-flask me-1"></i> Dados de laboratório (opcional)
-        </button>
-        <div id="${lado}-laboratorio" class="row g-3 d-none">${camposLaboratorio}</div>`
+            ${camposMedidas}
+        </div>`
 
     container.querySelectorAll(".form-outline").forEach(el => new mdb.Input(el))
 
@@ -161,9 +149,6 @@ const montarFormulario = (container) => {
             buscarCodigoDigitado()
         }
     })
-    container.querySelector("[data-acao=laboratorio]").addEventListener("click", () => {
-        campo(lado, "laboratorio").classList.toggle("d-none")
-    })
 }
 
 // Lê o formulário de um lado e devolve só os campos preenchidos
@@ -191,10 +176,6 @@ const preencherComVinho = (lado, vinho) => {
     CAMPOS_NUMERICOS.forEach(id => {
         campo(lado, id).value = vinho[id] ?? ""
     })
-    // Se o favorito tem dados de laboratório, mostra a seção
-    if (CAMPOS_LABORATORIO.some(c => vinho[c.id] !== undefined)) {
-        campo(lado, "laboratorio").classList.remove("d-none")
-    }
     atualizarLabels(lado)
 }
 
@@ -208,24 +189,14 @@ const preencherComBusca = (lado, dados) => {
     if (dados.tipo === 0 || dados.tipo === 1) {
         campo(lado, dados.tipo === 1 ? "tipo-tinto" : "tipo-branco").checked = true
     }
-    if (dados.alcool !== null && dados.alcool !== undefined) {
-        campo(lado, "alcool").value = dados.alcool
-    }
-    if (dados.acucar_residual !== null && dados.acucar_residual !== undefined) {
-        campo(lado, "acucar_residual").value = dados.acucar_residual
-    }
-
-    // Dados de laboratório vindos da ficha técnica (busca na internet)
-    const daFicha = dados.campos_ficha_tecnica || []
-    CAMPOS_LABORATORIO.forEach(c => {
-        if (dados[c.id] !== null && dados[c.id] !== undefined) {
-            campo(lado, c.id).value = dados[c.id]
+    // Medidas do rótulo, da base pública ou da ficha técnica (busca na internet)
+    CAMPOS_NUMERICOS.forEach(id => {
+        if (dados[id] !== null && dados[id] !== undefined) {
+            campo(lado, id).value = dados[id]
         }
     })
-    if (daFicha.some(id => CAMPOS_LABORATORIO.some(c => c.id === id))) {
-        campo(lado, "laboratorio").classList.remove("d-none")
-    }
     atualizarLabels(lado)
+    const daFicha = dados.campos_ficha_tecnica || []
 
     let texto = `Dados encontrados via ${dados.fonte}.`
     if (dados.produtor) {
@@ -248,21 +219,17 @@ const preencherComBusca = (lado, dados) => {
     }
 }
 
-const temDadosLaboratorio = (vinho) => CAMPOS_LABORATORIO.some(c => vinho[c.id] !== undefined)
+const temDadosLaboratorio = (vinho) => CAMPOS_FICHA.some(id => vinho[id] !== undefined)
 
 // Preenche só os campos de laboratório que estão vazios com o que veio da ficha técnica
 const aplicarFicha = (lado, dados) => {
     const preenchidos = []
-    const ids = ["acucar_residual", ...CAMPOS_LABORATORIO.map(c => c.id)]
-    ids.forEach(id => {
+    CAMPOS_FICHA.forEach(id => {
         if (dados[id] !== null && dados[id] !== undefined && campo(lado, id).value === "") {
             campo(lado, id).value = dados[id]
             preenchidos.push(NOMES_CAMPOS[id] || id)
         }
     })
-    if (preenchidos.length) {
-        campo(lado, "laboratorio").classList.remove("d-none")
-    }
     atualizarLabels(lado)
     const texto = preenchidos.length
         ? `Ficha técnica encontrada: ${preenchidos.join(", ")}. ${dados.aviso || ""}`
@@ -546,7 +513,7 @@ const receberVinhoDaBusca = () => {
     sessionStorage.removeItem(CHAVE_PARA_COMPARAR)
     try {
         const vinho = JSON.parse(guardado)
-        const camposDaBusca = CAMPOS_LABORATORIO.map(c => c.id).filter(id => vinho[id] !== null && vinho[id] !== undefined)
+        const camposDaBusca = CAMPOS_FICHA.filter(id => vinho[id] !== null && vinho[id] !== undefined)
         preencherComBusca("experimentar", { ...vinho, campos_ficha_tecnica: camposDaBusca })
         fichaConsultada.experimentar = campo("experimentar", "nome").value.trim()
         mostrarToast("Vinho da busca carregado. Agora preencha o vinho que você aprecia.")

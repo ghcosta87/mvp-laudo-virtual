@@ -74,8 +74,8 @@ def test_comparacao_exige_os_dois_vinhos(cliente):
 
 
 def test_extrair_json_de_bloco_markdown():
-    texto = 'Aqui está:\n```json\n{"ph": 3.4, "so2_total": 120}\n```'
-    assert busca_vinhos.extrair_json(texto) == {"ph": 3.4, "so2_total": 120}
+    texto = 'Aqui está:\n```json\n{"ph": 3.4, "acidez_fixa": 6.1}\n```'
+    assert busca_vinhos.extrair_json(texto) == {"ph": 3.4, "acidez_fixa": 6.1}
 
 
 def test_extrair_json_sem_json_gera_erro():
@@ -84,11 +84,9 @@ def test_extrair_json_sem_json_gera_erro():
 
 
 def test_validar_laboratorio_descarta_valores_fora_da_faixa():
-    dados = {"ph": 35, "so2_total": 120, "acidez_volatil": "0,4", "acucar_residual": "2.8",
-             "cloretos": True, "densidade": 0.995, "sulfatos": "não informado"}
-    assert busca_vinhos.validar_laboratorio(dados) == {
-        "so2_total": 120.0, "acidez_volatil": 0.4, "acucar_residual": 2.8, "densidade": 0.995,
-    }
+    dados = {"ph": 35, "acidez_fixa": "6,4", "acucar_residual": "2.8", "alcool": True,
+             "so2_total": 120}  # pH fora da faixa, booleano e campo que o modelo não usa: descartados
+    assert busca_vinhos.validar_laboratorio(dados) == {"acidez_fixa": 6.4, "acucar_residual": 2.8}
 
 
 def test_rotulo_sem_chave_usa_leitura_simulada(cliente, monkeypatch):
@@ -119,15 +117,15 @@ def test_codigo_de_barras_completa_com_a_ficha_tecnica(cliente, monkeypatch):
     def ficha_falsa(_cliente, _types, contexto):
         contextos.append(contexto)
         # a ficha traz um álcool diferente: o do Open Food Facts deve ser mantido
-        return {"ph": 3.4, "so2_total": 110.0, "alcool": 14.5}, [{"titulo": "produtor", "url": "https://x"}], None
+        return {"ph": 3.4, "acidez_fixa": 6.0, "alcool": 14.5}, [{"titulo": "produtor", "url": "https://x"}], None
 
     monkeypatch.setattr(busca_vinhos, "buscar_ficha_tecnica", ficha_falsa)
     dados = cliente.get("/vinhos/codigo/5601012011500").get_json()
 
     assert dados["fonte"] == "Open Food Facts"
-    assert dados["ph"] == 3.4 and dados["so2_total"] == 110.0
+    assert dados["ph"] == 3.4 and dados["acidez_fixa"] == 6.0
     assert dados["alcool"] == 13.0
-    assert sorted(dados["campos_ficha_tecnica"]) == ["ph", "so2_total"]
+    assert sorted(dados["campos_ficha_tecnica"]) == ["acidez_fixa", "ph"]
     assert dados["fontes"][0]["url"] == "https://x"
     assert contextos[0]["codigo_barras"] == "5601012011500"
 

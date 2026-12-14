@@ -8,21 +8,14 @@ import constantes as const
 
 
 class VinhoSchema(BaseModel):
-    """Dados de um vinho. Só o tipo é obrigatório: o que faltar o modelo
-    completa com a média de vinhos parecidos do dataset (KNNImputer)."""
+    """Dados de um vinho: os que as fichas técnicas costumam publicar. Só o tipo é obrigatório:
+    o que faltar o modelo completa com a média de vinhos parecidos do dataset (KNNImputer)."""
     nome: Optional[str] = Field(None, max_length=120, examples=["Quinta do Exemplo Tinto"])
     tipo: int = Field(..., ge=0, le=1, description="1 = tinto, 0 = branco")
     alcool: Optional[float] = Field(None, ge=0, le=25, description="% vol.", examples=[13.0])
     acucar_residual: Optional[float] = Field(None, ge=0, le=100, description="g/L")
-    acidez_fixa: Optional[float] = Field(None, ge=0, le=20, description="g/L ácido tartárico")
-    acidez_volatil: Optional[float] = Field(None, ge=0, le=3, description="g/L ácido acético")
-    acido_citrico: Optional[float] = Field(None, ge=0, le=3, description="g/L")
-    cloretos: Optional[float] = Field(None, ge=0, le=1, description="g/L cloreto de sódio")
-    so2_livre: Optional[float] = Field(None, ge=0, le=300, description="mg/L")
-    so2_total: Optional[float] = Field(None, ge=0, le=500, description="mg/L")
-    densidade: Optional[float] = Field(None, ge=0.98, le=1.05, description="g/cm³")
+    acidez_fixa: Optional[float] = Field(None, ge=0, le=20, description="acidez total, g/L de ácido tartárico")
     ph: Optional[float] = Field(None, ge=2, le=5)
-    sulfatos: Optional[float] = Field(None, ge=0, le=3, description="g/L sulfato de potássio")
 
 
 class PredicaoSchema(BaseModel):
@@ -115,14 +108,7 @@ class VinhoEncontradoSchema(BaseModel):
     alcool: Optional[float] = None
     acucar_residual: Optional[float] = None
     acidez_fixa: Optional[float] = None
-    acidez_volatil: Optional[float] = None
-    acido_citrico: Optional[float] = None
-    cloretos: Optional[float] = None
-    so2_livre: Optional[float] = None
-    so2_total: Optional[float] = None
-    densidade: Optional[float] = None
     ph: Optional[float] = None
-    sulfatos: Optional[float] = None
     campos_ficha_tecnica: list[str] = Field(default_factory=list,
                                             description="campos preenchidos pela ficha técnica da internet")
     fontes: list[FonteSchema] = Field(default_factory=list, description="páginas usadas na busca")
@@ -150,14 +136,7 @@ class VinhoBuscaSchema(BaseModel):
     alcool: Optional[float] = None
     acucar_residual: Optional[float] = None
     acidez_fixa: Optional[float] = None
-    acidez_volatil: Optional[float] = None
-    acido_citrico: Optional[float] = None
-    cloretos: Optional[float] = None
-    so2_livre: Optional[float] = None
-    so2_total: Optional[float] = None
-    densidade: Optional[float] = None
     ph: Optional[float] = None
-    sulfatos: Optional[float] = None
     url_compra: Optional[str] = Field(None, description="página oficial ou loja do vinho, só de sites que a busca consultou")
     fonte: str = Field(..., description='"Open Food Facts" ou "Internet (Gemini)"')
     faixa: Optional[str] = Field(None, description="faixa prevista pelo modelo (vazio se o tipo for desconhecido)")

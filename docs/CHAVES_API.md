@@ -11,7 +11,7 @@ O Prova Virtual preenche os dados do vinho de três formas:
 | Foto do rótulo | [Google Gemini](https://ai.google.dev) | ⚠️ vinho de demonstração, com aviso na tela | ✅ leitura real + ficha técnica |
 
 O app funciona sem nenhuma chave. A chave do Gemini liga a leitura real do rótulo e a busca da ficha técnica
-(acidez, pH, SO₂...) para os vinhos encontrados pela foto **ou** pelo código de barras.
+(açúcar residual, acidez total e pH) para os vinhos encontrados pela foto **ou** pelo código de barras.
 
 ---
 
@@ -20,7 +20,7 @@ O app funciona sem nenhuma chave. A chave do Gemini liga a leitura real do rótu
 O Gemini lê o texto da foto do rótulo e devolve nome, produtor, país, safra, tipo e teor alcoólico.
 Em seguida, com a **busca do Google** (*grounding*), ele procura a **ficha técnica** daquele vinho na internet
 (site do produtor, PDFs de ficha técnica, lojas) para preencher os dados de laboratório que o rótulo não traz:
-acidez, açúcar residual, pH, SO₂ etc. A mesma chave serve para as duas etapas.
+açúcar residual, acidez total e pH. A mesma chave serve para as duas etapas.
 A chave é gratuita e não exige cartão de crédito.
 
 ### Passo a passo

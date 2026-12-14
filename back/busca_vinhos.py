@@ -123,10 +123,7 @@ def buscar_por_codigo(codigo):
 
 
 # Atributos de laboratório do dataset (Wine Quality), com as unidades que o modelo espera
-CAMPOS_LABORATORIO = [
-    "acidez_fixa", "acidez_volatil", "acido_citrico", "acucar_residual", "cloretos",
-    "so2_livre", "so2_total", "densidade", "ph", "sulfatos",
-]
+CAMPOS_LABORATORIO = ["acucar_residual", "acidez_fixa", "ph"]
 
 PROMPT_ROTULO = """
 Você recebe a foto do rótulo de uma garrafa de vinho.
@@ -146,8 +143,7 @@ Faça pelo menos duas pesquisas, por exemplo "<nome> <safra> ficha técnica" e
 Se não achar a safra informada, use a safra mais próxima do mesmo vinho e diga qual foi.
 
 Relate, para cada valor encontrado, o número, a unidade exatamente como publicada e a página de onde veio:
-teor alcoólico, acidez total ou fixa, acidez volátil, ácido cítrico, açúcar residual, cloretos,
-SO2 livre, SO2 total, densidade, pH e sulfatos. Não estime nem use valores de outros vinhos.
+teor alcoólico, açúcar residual, acidez total e pH. Não estime nem use valores de outros vinhos.
 """
 
 PROMPT_EXTRAIR_FICHA = """
@@ -157,15 +153,8 @@ e responda SOMENTE um JSON com as chaves abaixo, convertendo para estas unidades
 - alcool: % vol.
 - acidez_fixa: g/L de ácido tartárico. Se só houver "acidez total", use esse valor.
   Se a acidez estiver em g/L de ácido sulfúrico (H2SO4), multiplique por 1,53.
-- acidez_volatil: g/L de ácido acético.
-- acido_citrico: g/L.
 - acucar_residual: g/L.
-- cloretos: g/L de cloreto de sódio (se estiver em mg/L, divida por 1000).
-- so2_livre: mg/L.
-- so2_total: mg/L.
-- densidade: g/cm³.
 - ph: pH.
-- sulfatos: g/L de sulfato de potássio.
 - safra_encontrada: inteiro, a safra da ficha técnica usada (ou null).
 - observacao: frase curta dizendo de onde vieram os dados ou por que não foram encontrados.
 Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
@@ -475,8 +464,7 @@ Pesquise no Google vinhos reais, tintos ou brancos, que correspondam a esta busc
 Liste até {limite} vinhos diferentes. Para cada um, diga o nome completo, o produtor, o país, a safra,
 se é tinto ou branco, o teor alcoólico e o endereço (URL completa) da página oficial do vinho no site do
 produtor ou de uma loja onde ele é vendido. Procure também a ficha técnica do produtor e relate os valores de
-laboratório publicados (açúcar residual, acidez total, acidez volátil, ácido cítrico, cloretos, SO2 livre,
-SO2 total, densidade, pH e sulfatos), com a unidade exatamente como publicada.
+laboratório publicados (açúcar residual, acidez total e pH), com a unidade exatamente como publicada.
 Não invente vinhos nem valores: só o que as páginas encontradas trazem.
 """
 
@@ -486,9 +474,7 @@ Responda SOMENTE um JSON no formato {{"vinhos": [ ... ]}}, um objeto por vinho, 
 nome (string), produtor (string), pais (string), safra (inteiro),
 tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (% vol.),
 acucar_residual (g/L), acidez_fixa (g/L de ácido tartárico; se só houver "acidez total", use esse valor;
-se estiver em g/L de H2SO4, multiplique por 1,53), acidez_volatil (g/L), acido_citrico (g/L),
-cloretos (g/L; se estiver em mg/L, divida por 1000), so2_livre (mg/L), so2_total (mg/L),
-densidade (g/cm³), ph, sulfatos (g/L),
+se estiver em g/L de H2SO4, multiplique por 1,53), ph,
 url_compra (string: a URL completa, começando com https://, da página do vinho no produtor ou numa loja,
 exatamente como está no relatório).
 Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.

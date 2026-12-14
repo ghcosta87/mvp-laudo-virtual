@@ -5,12 +5,10 @@
 
 const CHAVE_ULTIMA_BUSCA = "prova_virtual_ultima_busca"
 
-// Atributos que o modelo usa (fora o tipo). Serve para contar quantos dados são reais.
-const ATRIBUTOS_NUMERICOS = [
-    "alcool", "acucar_residual", "acidez_fixa", "acidez_volatil", "acido_citrico", "cloretos",
-    "so2_livre", "so2_total", "densidade", "ph", "sulfatos",
-]
-const ATRIBUTOS_LABORATORIO = ATRIBUTOS_NUMERICOS.filter(a => a !== "alcool")
+// Medidas que o modelo usa (fora o tipo). Serve para contar quantos dados são reais.
+const ATRIBUTOS_NUMERICOS = ["alcool", "acucar_residual", "acidez_fixa", "ph"]
+// As que vêm da ficha técnica (o álcool costuma estar no rótulo)
+const ATRIBUTOS_FICHA = ["acucar_residual", "acidez_fixa", "ph"]
 
 let resultado = null  // última resposta da API (/vinhos/busca)
 
@@ -18,7 +16,7 @@ const temValor = (valor) => valor !== null && valor !== undefined
 
 // Quantos atributos do vinho vieram da fonte (o resto o modelo estima)
 const contarDadosReais = (vinho) => ATRIBUTOS_NUMERICOS.filter(a => temValor(vinho[a])).length
-const temLaboratorio = (vinho) => ATRIBUTOS_LABORATORIO.some(a => temValor(vinho[a]))
+const temLaboratorio = (vinho) => ATRIBUTOS_FICHA.some(a => temValor(vinho[a]))
 
 const formatarNumero = (valor) => String(valor).replace(".", ",")
 
@@ -151,6 +149,7 @@ const htmlCartao = (vinho) => {
     const dados = []
     if (temValor(vinho.alcool)) dados.push(`Álcool ${formatarNumero(vinho.alcool)}%`)
     if (temValor(vinho.acucar_residual)) dados.push(`Açúcar ${formatarNumero(vinho.acucar_residual)} g/L`)
+    if (temValor(vinho.acidez_fixa)) dados.push(`Acidez ${formatarNumero(vinho.acidez_fixa)} g/L`)
     if (temValor(vinho.ph)) dados.push(`pH ${formatarNumero(vinho.ph)}`)
 
     const compra = linkCompra(vinho)

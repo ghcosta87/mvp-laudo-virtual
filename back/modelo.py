@@ -90,7 +90,7 @@ def calcular_afinidade(vinho, favoritos):
     """Mede o quanto o vinho se parece com o favorito mais próximo (0 a 1).
 
     Compara só os atributos informados nos dois vinhos, em "desvios padrão"
-    de distância, para que álcool (~10) e cloretos (~0,05) pesem igual.
+    de distância, para que álcool (~12) e pH (~3,3) pesem igual.
     Afinidade = 1 / (1 + distância média).
     """
     if not favoritos:

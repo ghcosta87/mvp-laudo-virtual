@@ -7,9 +7,7 @@ const CHAVE_PARA_COMPARAR = "prova_virtual_para_comparar"
 
 const NOMES_CAMPOS = {
     tipo: "Tipo", alcool: "Álcool (% vol.)", acucar_residual: "Açúcar (g/L)",
-    acidez_fixa: "Acidez fixa", acidez_volatil: "Acidez volátil", acido_citrico: "Ácido cítrico",
-    cloretos: "Cloretos", so2_livre: "SO₂ livre", so2_total: "SO₂ total", densidade: "Densidade",
-    ph: "pH", sulfatos: "Sulfatos",
+    acidez_fixa: "Acidez total (g/L)", ph: "pH",
 }
 
 // Como cada faixa de qualidade aparece na tela

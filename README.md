@@ -39,6 +39,8 @@ Entrega até **20/12**. Cronograma completo e critérios de nota em [docs/PLANO.
 - [x] Melhor modelo exportado com `pickle` (`back/ml_model/`)
 - [x] Notebook alterado para **3 faixas** de qualidade (baixa, média, alta) com F1 macro
 - [x] Notebook de 3 faixas executado, modelo copiado para `back/ml_model/` e mínimos do PyTest calibrados
+- [x] Seleção de atributos: só álcool, açúcar, acidez total, pH e tipo (experimento em `experimentos/comparar_atributos.py`)
+- [ ] Rodar o notebook com os 5 atributos e copiar os 3 arquivos (`ml_model/` e `tests/`)
 - [ ] Preencher a análise dos resultados e a conclusão (seções 11 e 12 do notebook)
 - [ ] Salvar no GitHub pelo Colab e testar **Executar tudo** do zero no Colab
 - [ ] Adicionar o link do Colab neste README
