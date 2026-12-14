@@ -5,13 +5,9 @@
 
 let resultadoBusca = null  // última resposta da API (/vinhos/busca)
 
-const temValor = (valor) => valor !== null && valor !== undefined
-
 // Quantos atributos do vinho vieram da fonte (o resto o modelo estima)
 const contarDadosReais = (vinho) => CAMPOS_NUMERICOS.filter(a => temValor(vinho[a])).length
 const temLaboratorio = (vinho) => CAMPOS_FICHA.some(a => temValor(vinho[a]))
-
-const formatarNumero = (valor) => String(valor).replace(".", ",")
 
 const nomeComSafra = (vinho) => {
     const safra = vinho.safra && !vinho.nome.includes(String(vinho.safra)) ? ` ${vinho.safra}` : ""
@@ -100,6 +96,8 @@ const compararNumeros = (a, b, direcao) => {
     return (a - b) * direcao
 }
 
+const notaProporcional = (vinho) => (temValor(vinho.nota_publico) ? vinho.nota_publico / vinho.nota_publico_escala : null)
+
 const ordenar = (vinhos, ordem) => {
     const posicaoFaixa = (vinho) => (vinho.faixa ? resultadoBusca.faixas.indexOf(vinho.faixa) : null)
     const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" })
@@ -113,6 +111,8 @@ const ordenar = (vinhos, ordem) => {
         "alcool-desc": (a, b) => compararNumeros(a.alcool, b.alcool, -1) || porNome(a, b),
         "alcool-asc": (a, b) => compararNumeros(a.alcool, b.alcool, 1) || porNome(a, b),
         "dados-desc": (a, b) => contarDadosReais(b) - contarDadosReais(a) || porNome(a, b),
+        // escalas diferentes (de 5 ou de 100): compara a nota proporcional
+        "publico-desc": (a, b) => compararNumeros(notaProporcional(a), notaProporcional(b), -1) || porNome(a, b),
     }
     return [...vinhos].sort(regras[ordem] || regras.qualidade)
 }
@@ -136,16 +136,19 @@ const htmlCartao = (vinho) => {
     const tipo = vinho.tipo === 1 ? "Tinto" : vinho.tipo === 0 ? "Branco" : "Tipo desconhecido"
     const fonte = vinho.fonte === "Open Food Facts" ? "Open Food Facts" : "Internet"
 
-    const dados = []
-    if (temValor(vinho.alcool)) dados.push(`Álcool ${formatarNumero(vinho.alcool)}%`)
-    if (temValor(vinho.acucar_residual)) {
-        dados.push(`Açúcar ${formatarNumero(vinho.acucar_residual)} g/L`)
-    } else if (vinho.classificacao_acucar) {
-        // sem o número, o modelo usa o valor típico da classificação do rótulo
-        dados.push(`${escaparHtml(vinho.classificacao_acucar)} (açúcar pela classificação)`)
-    }
-    if (temValor(vinho.acidez_fixa)) dados.push(`Acidez ${formatarNumero(vinho.acidez_fixa)} g/L`)
-    if (temValor(vinho.ph)) dados.push(`pH ${formatarNumero(vinho.ph)}`)
+    // Valor publicado ou, em cinza, o valor que o modelo estimou
+    const estimados = vinho.valores_estimados || {}
+    const dados = CAMPOS_DO_CARTAO.map(({ id, texto, unidade }) => {
+        if (temValor(vinho[id])) {
+            return `${texto} ${formatarNumero(vinho[id])}${unidade}`
+        }
+        if (!temValor(estimados[id])) {
+            return null
+        }
+        const origem = id === "acucar_residual" && vinho.classificacao_acucar
+            ? `pela classificação "${escaparHtml(vinho.classificacao_acucar)}"` : "estimado"
+        return `<span class="text-muted">${texto} ~${formatarNumero(estimados[id])}${unidade} (${origem})</span>`
+    }).filter(Boolean)
 
     const compra = linkCompra(vinho)
     const tituloCompra = compra.oficial
@@ -155,7 +158,7 @@ const htmlCartao = (vinho) => {
     const reais = contarDadosReais(vinho)
     let explicacao = `${reais} de ${CAMPOS_NUMERICOS.length} dados publicados; o modelo estimou o resto.`
     if (vinho.faixa && !temValor(vinho.alcool)) {
-        explicacao = "Sem o teor alcoólico: classificado só pelo tipo, resultado pouco confiável."
+        explicacao = "Sem o teor alcoólico: resultado pouco confiável."
     }
     explicacao = vinho.faixa
         ? explicacao
@@ -167,7 +170,7 @@ const htmlCartao = (vinho) => {
                 <div class="card-body d-flex flex-column">
                     <div class="d-flex align-items-start gap-2 mb-2">
                         <div class="d-flex flex-wrap gap-1 flex-grow-1">
-                            ${htmlQualidade(vinho, false)}
+                            ${htmlQualidade(vinho, false, "Especialistas: ")}
                             <span class="badge badge-tipo">${tipo}</span>
                             <span class="badge badge-fonte">${fonte}</span>
                         </div>
@@ -178,6 +181,7 @@ const htmlCartao = (vinho) => {
                     </div>
                     <h2 class="h6 mb-1">${escaparHtml(vinho.nome)}</h2>
                     <p class="small text-muted mb-2">${detalhes || "&nbsp;"}</p>
+                    <p class="mb-2">${htmlNotaPublico(notaPublicoDe(vinho))}</p>
                     <p class="small mb-1">${dados.join(" · ") || '<span class="text-muted">Sem dados publicados</span>'}</p>
                     <p class="small text-muted mb-3">${explicacao}</p>
                     <div class="mt-auto d-flex gap-2">
@@ -278,6 +282,9 @@ const compararComMeuVinho = (vinho) => {
     const dados = {
         ...vinhoParaFormulario(vinho),
         produtor: vinho.produtor,
+        nota_publico: vinho.nota_publico,
+        nota_publico_escala: vinho.nota_publico_escala,
+        nota_publico_fonte: vinho.nota_publico_fonte,
         fonte: vinho.fonte === "Open Food Facts" ? "Open Food Facts" : "busca na internet",
         aviso: vinho.fonte === "Open Food Facts" ? null : "Confira as fontes na tela de busca.",
     }

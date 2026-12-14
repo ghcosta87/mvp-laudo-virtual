@@ -4,6 +4,9 @@
 // Evita pesquisar de novo o mesmo vinho (cada busca gasta cota da API).
 const fichaConsultada = { apreciado: null, experimentar: null }
 
+// Nota do público (ex.: Vivino) encontrada na busca de cada lado, para mostrar no resultado
+const notaPublico = { apreciado: null, experimentar: null }
+
 
 // ---------- Utilidades ----------
 
@@ -145,6 +148,7 @@ const lerFormulario = (lado) => {
 
 // Preenche um lado com um vinho completo (ex.: favorito salvo)
 const preencherComVinho = (lado, vinho) => {
+    notaPublico[lado] = null
     campo(lado, "nome").value = vinho.nome || ""
     campo(lado, vinho.tipo === 0 ? "tipo-branco" : "tipo-tinto").checked = true
     CAMPOS_NUMERICOS.forEach(id => {
@@ -170,6 +174,7 @@ const preencherComBusca = (lado, dados) => {
         }
     })
     atualizarLabels(lado)
+    notaPublico[lado] = notaPublicoDe(dados)
     const daFicha = dados.campos_ficha_tecnica || []
 
     let texto = `Dados encontrados via ${dados.fonte}.`
@@ -197,6 +202,7 @@ const temDadosLaboratorio = (vinho) => CAMPOS_FICHA.some(id => vinho[id] !== und
 
 // Preenche só os campos de laboratório que estão vazios com o que veio da ficha técnica
 const aplicarFicha = (lado, dados) => {
+    notaPublico[lado] = notaPublicoDe(dados)
     const preenchidos = []
     CAMPOS_FICHA.forEach(id => {
         if (dados[id] !== null && dados[id] !== undefined && campo(lado, id).value === "") {
@@ -332,16 +338,18 @@ const compararVinhos = async (evento) => {
     }
 }
 
-const formatarValor = (atributo, valor, estimados) => {
-    if (valor === null || valor === undefined) {
-        return estimados.includes(atributo)
-            ? '<span class="text-muted fst-italic">estimado</span>'
-            : '<span class="text-muted">-</span>'
-    }
+// Valor informado ou, em cinza, o valor que o modelo estimou para o campo vazio
+const formatarValor = (atributo, valor, avaliacao) => {
     if (atributo === "tipo") {
         return valor === 1 ? "Tinto" : "Branco"
     }
-    return escaparHtml(String(valor).replace(".", ","))
+    if (temValor(valor)) {
+        return escaparHtml(formatarNumero(valor))
+    }
+    const estimado = (avaliacao.valores_estimados || {})[atributo]
+    return temValor(estimado)
+        ? `<span class="text-muted fst-italic">~${formatarNumero(estimado)} (estimado)</span>`
+        : '<span class="text-muted">-</span>'
 }
 
 const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
@@ -355,7 +363,7 @@ const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
     resAfinidade.textContent = `${afinidade}%`
     barraAfinidade.style.width = `${afinidade}%`
 
-    // Nomes e qualidade prevista no topo da tabela
+    // Nomes, previsão dos especialistas e nota do público no topo da tabela
     let html = `
         <tr>
             <th scope="row">Nome</th>
@@ -363,18 +371,26 @@ const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
             <td class="text-center">${escaparHtml(experimentar.nome || "Sem nome")}</td>
         </tr>
         <tr class="linha-qualidade">
-            <th scope="row">Qualidade prevista</th>
+            <th scope="row">Previsão dos especialistas</th>
             <td class="text-center">${htmlQualidade(resultado.apreciado)}</td>
             <td class="text-center">${htmlQualidade(resultado.experimentar)}</td>
         </tr>`
+    if (notaPublico.apreciado || notaPublico.experimentar) {
+        html += `
+        <tr>
+            <th scope="row">Nota do público</th>
+            <td class="text-center">${htmlNotaPublico(notaPublico.apreciado)}</td>
+            <td class="text-center">${htmlNotaPublico(notaPublico.experimentar)}</td>
+        </tr>`
+    }
 
-    // Atributos informados em pelo menos um dos vinhos
+    // Atributos do modelo: informados ou estimados
     resultado.atributos.forEach(linha => {
         html += `
         <tr>
             <th scope="row">${NOMES_CAMPOS[linha.atributo] || escaparHtml(linha.atributo)}</th>
-            <td class="text-center">${formatarValor(linha.atributo, linha.apreciado, resultado.apreciado.campos_estimados)}</td>
-            <td class="text-center">${formatarValor(linha.atributo, linha.experimentar, resultado.experimentar.campos_estimados)}</td>
+            <td class="text-center">${formatarValor(linha.atributo, linha.apreciado, resultado.apreciado)}</td>
+            <td class="text-center">${formatarValor(linha.atributo, linha.experimentar, resultado.experimentar)}</td>
         </tr>`
     })
     tabelaComparacao.innerHTML = html

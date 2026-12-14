@@ -59,17 +59,33 @@ const escaparHtml = (texto) => {
     return div.innerHTML
 }
 
-// Selo da faixa de qualidade prevista pelo modelo (com a confiança, se houver)
-const htmlQualidade = (avaliacao, comDetalhe = true) => {
+const temValor = (valor) => valor !== null && valor !== undefined
+
+const formatarNumero = (valor) => String(valor).replace(".", ",")
+
+// Selo da previsão dos especialistas: a faixa que o modelo prevê para a nota que
+// especialistas dariam (dataset Wine Quality), com a confiança, se houver
+const htmlQualidade = (avaliacao, comDetalhe = true, rotulo = "") => {
     const faixa = FAIXAS[avaliacao.faixa]
     if (!faixa) {
         return '<span class="badge badge-sem-faixa">Sem classificação</span>'
     }
     const detalhe = comDetalhe ? ` (${faixa.detalhe})` : ""
-    const confianca = avaliacao.confianca !== null && avaliacao.confianca !== undefined
-        ? ` · ${Math.round(avaliacao.confianca * 100)}%` : ""
-    return `<span class="badge ${faixa.classe}">${faixa.texto}${detalhe}${confianca}</span>`
+    const confianca = temValor(avaliacao.confianca) ? ` · ${Math.round(avaliacao.confianca * 100)}%` : ""
+    return `<span class="badge ${faixa.classe}" title="Previsão dos especialistas (modelo)">` +
+        `${rotulo}${faixa.texto}${detalhe}${confianca}</span>`
 }
+
+// Nota do público (ex.: Vivino) encontrada na internet, ou null
+const notaPublicoDe = (dados) => (temValor(dados.nota_publico)
+    ? { nota: dados.nota_publico, escala: dados.nota_publico_escala, fonte: dados.nota_publico_fonte }
+    : null)
+
+// Selo da nota do público: "Público 3,9/5 · Vivino"
+const htmlNotaPublico = (nota) => (nota
+    ? `<span class="badge badge-publico" title="Nota média dada pelo público, encontrada na internet">` +
+      `Público ${formatarNumero(nota.nota)}/${nota.escala} · ${escaparHtml(nota.fonte)}</span>`
+    : '<span class="text-muted small">sem nota do público</span>')
 
 const carregarFavoritos = () => JSON.parse(localStorage.getItem(CHAVE_FAVORITOS) || "[]")
 

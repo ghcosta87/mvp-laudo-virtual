@@ -25,6 +25,14 @@ const FAIXAS = {
     baixa: { texto: "Baixa", detalhe: "nota ≤ 5", classe: "badge-baixa" },
 }
 
+// Medidas mostradas no cartão da busca
+const CAMPOS_DO_CARTAO = [
+    { id: "alcool", texto: "Álcool", unidade: "%" },
+    { id: "acucar_residual", texto: "Açúcar", unidade: " g/L" },
+    { id: "acidez_fixa", texto: "Acidez", unidade: " g/L" },
+    { id: "ph", texto: "pH", unidade: "" },
+]
+
 // Os dois lados da comparação
 const LADOS = {
     apreciado: "Vinho que eu aprecio",

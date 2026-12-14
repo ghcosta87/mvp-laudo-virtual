@@ -90,27 +90,46 @@ def prever_qualidade(entrada):
     return CLASSES[classe], confianca
 
 
+def tem_medida(vinho):
+    """O vinho tem pelo menos uma medida (álcool, açúcar, acidez ou pH) ou a classificação
+    de doçura do rótulo? Só com o tipo o modelo daria a mesma resposta para qualquer vinho."""
+    medidas = [a for a in ATRIBUTOS if a != "tipo"]
+    return (any(vinho.get(a) is not None for a in medidas)
+            or acucar_pela_classificacao(vinho.get("classificacao_acucar"), vinho.get("nome")) is not None)
+
+
 def motivo_sem_classificacao(vinho):
     """Diz por que o modelo NÃO deve classificar o vinho, ou None se ele pode classificar.
-    Usada na busca, onde chegam rosés, espumantes, vinhos sem álcool e culinários."""
+    Vale para a busca (onde chegam rosés, espumantes, vinhos sem álcool e culinários) e a comparação."""
     if vinho.get("tipo") is None:
         return "Tipo desconhecido (rosé, espumante, sem álcool ou sem informação): o dataset só tem tintos e brancos."
+    if not tem_medida(vinho):
+        return const.MSG_SEM_MEDIDAS
     alcool = vinho.get("alcool")
-    # Sem o álcool o modelo classifica só pelo tipo (a tela avisa que é pouco confiável)
     if alcool is not None and not const.ALCOOL_MINIMO <= alcool <= const.ALCOOL_MAXIMO:
         return (f"Álcool de {alcool:g}% fora da faixa do dataset ({const.ALCOOL_MINIMO:g}% a "
                 f"{const.ALCOOL_MAXIMO:g}%): vinho sem álcool, culinário ou fortificado.")
     return None
 
 
+def estimar_valores(entrada, campos_estimados):
+    """Valores que o primeiro passo do pipeline (KNNImputer) usou no lugar dos campos vazios,
+    para a tela mostrar o número estimado e não só a palavra "estimado"."""
+    if not campos_estimados:
+        return {}
+    completa = MODELO[0].transform(entrada)[0]
+    return {a: round(float(completa[ATRIBUTOS.index(a)]), 2) for a in campos_estimados}
+
+
 def avaliar_qualidade(vinho):
-    """Roda o modelo para um vinho e devolve faixa, confiança e campos estimados."""
+    """Roda o modelo para um vinho e devolve faixa, confiança e os campos estimados (com o valor usado)."""
     entrada, campos_estimados = montar_entrada(vinho)
     faixa, confianca = prever_qualidade(entrada)
     return {
         "faixa": faixa,
         "confianca": confianca,
         "campos_estimados": campos_estimados,
+        "valores_estimados": estimar_valores(entrada, campos_estimados),
     }
 
 
@@ -162,22 +181,11 @@ def montar_veredito(faixa, afinidade,
 
 
 def comparar_atributos(apreciado, experimentar):
-    """Lista lado a lado os atributos informados em pelo menos um dos vinhos.
+    """Lista lado a lado todos os atributos do modelo (vazio = o modelo estimou).
     Os dados que costumam estar no rótulo vêm primeiro."""
     do_rotulo = ["tipo", "alcool", "acucar_residual"]
     ordem = do_rotulo + [a for a in ATRIBUTOS if a not in do_rotulo]
-    linhas = []
-    for atributo in ordem:
-        valor_apreciado = apreciado.get(atributo)
-        valor_experimentar = experimentar.get(atributo)
-        if valor_apreciado is None and valor_experimentar is None:
-            continue
-        linhas.append({
-            "atributo": atributo,
-            "apreciado": valor_apreciado,
-            "experimentar": valor_experimentar,
-        })
-    return linhas
+    return [{"atributo": a, "apreciado": apreciado.get(a), "experimentar": experimentar.get(a)} for a in ordem]
 
 
 def comparar_vinhos(apreciado, experimentar):

@@ -235,6 +235,12 @@ body {
     color: var(--vinho);
 }
 
+.badge-publico {
+    background-color: #fff8e1;
+    color: #8a5a00;
+    border: 1px solid #f3d27a;
+}
+
 .badge-fonte {
     background-color: #fff;
     color: #666;

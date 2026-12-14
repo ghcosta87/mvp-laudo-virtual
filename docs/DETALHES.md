@@ -86,7 +86,8 @@ Para fechar essa lacuna de forma honesta, a resposta é dividida em duas partes:
 
 | Parte | Quem responde | Como |
 |---|---|---|
-| **Qualidade prevista** (dos dois vinhos) | modelo de ML treinado no notebook | Campos não informados chegam vazios e o primeiro passo do pipeline (`KNNImputer`) completa com a média dos 10 vinhos do treino mais parecidos (mesmo tipo, álcool próximo). Açúcar, acidez total e pH vêm da ficha técnica ou podem ser digitados. |
+| **Previsão dos especialistas** (dos dois vinhos) | modelo de ML treinado no notebook (a nota de especialistas do dataset) | Campos não informados chegam vazios e o primeiro passo do pipeline (`KNNImputer`) completa com a média dos 10 vinhos do treino mais parecidos (mesmo tipo, álcool próximo). Açúcar, acidez total e pH vêm da ficha técnica ou podem ser digitados. |
+| **Nota do público** (quando existe) | busca na internet (Gemini + Google Search) | A nota média de consumidores publicada na internet (ex.: Vivino 4,1/5), com o site. Aparece ao lado da previsão, **sem entrar no cálculo**: o veredito é só do modelo. |
 | **Semelhança entre os dois** | regra simples no back-end (não é ML treinado) | Compara os dois vinhos só nos campos informados nos dois, em desvios padrão de distância. Semelhança = 1 / (1 + distância média), de 0 a 1. |
 
 A qualidade do vinho a experimentar e a semelhança viram um veredito:
@@ -97,8 +98,13 @@ A qualidade do vinho a experimentar e a semelhança viram um veredito:
 | Média | 🍷🙂 Parecido com o que você aprecia, mas qualidade média | 🍷🙅 Provavelmente não é para você |
 | Baixa | 🍷🙅 Parecido, mas qualidade baixa: melhor evitar | 🍷🙅 Provavelmente não é para você |
 
-A tela mostra uma tabela com os dois vinhos lado a lado (tipo, álcool, açúcar, qualidade prevista e os campos de
-laboratório informados) e avisa quais campos foram estimados, para o usuário saber o quanto confiar no resultado.
+A tela mostra uma tabela com os dois vinhos lado a lado (previsão dos especialistas, nota do público, tipo, álcool,
+açúcar, acidez e pH). Os campos que o usuário não informou aparecem com o **valor estimado** pelo `KNNImputer`
+(ex.: "~5,9 (estimado)"), para o usuário saber o quanto confiar no resultado.
+
+O modelo só classifica um vinho com **pelo menos uma medida** (álcool, açúcar, acidez, pH ou a classificação
+seco/meio seco/suave do rótulo). Só com o tipo, ele daria a mesma resposta para qualquer tinto ou branco: a
+comparação responde 422 e a busca mostra o vinho como "sem classificação".
 
 ## 3. Estrutura do projeto
 

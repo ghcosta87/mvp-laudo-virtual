@@ -59,6 +59,9 @@ def predicao():
     vinho = body.vinho.model_dump()
     favoritos = [f.model_dump() for f in body.favoritos]
 
+    motivo = modelo.motivo_sem_classificacao(vinho)
+    if motivo:
+        return {"error": motivo}, HTTPStatus.UNPROCESSABLE_ENTITY
     resultado = modelo.avaliar_vinho(vinho, favoritos)
     # Loga só o resultado, nunca os dados do usuário (ver README, seção de segurança)
     logger.info("Predição: %s (afinidade=%s, %d favoritos)",
@@ -70,7 +73,13 @@ def predicao():
 def comparacao():
     """Compara o vinho que o usuário aprecia com o vinho que ele quer experimentar."""
     body = ComparacaoSchema.model_validate(request.get_json(silent=True) or {})
-    resultado = modelo.comparar_vinhos(body.apreciado.model_dump(), body.experimentar.model_dump())
+    apreciado, experimentar = body.apreciado.model_dump(), body.experimentar.model_dump()
+    # Sem nenhuma medida (ou com álcool fora do dataset) o modelo não deve opinar
+    for nome_lado, vinho in (("Vinho que eu aprecio", apreciado), ("Vinho que quero experimentar", experimentar)):
+        motivo = modelo.motivo_sem_classificacao(vinho)
+        if motivo:
+            return {"error": f"{nome_lado}: {motivo}"}, HTTPStatus.UNPROCESSABLE_ENTITY
+    resultado = modelo.comparar_vinhos(apreciado, experimentar)
     # Loga só o resultado, nunca os dados do usuário (ver docs/DETALHES.md, segurança)
     logger.info("Comparação: %s (afinidade=%s)", resultado["veredito"], resultado["afinidade"])
     return resultado, HTTPStatus.OK

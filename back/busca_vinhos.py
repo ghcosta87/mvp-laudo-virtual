@@ -146,6 +146,8 @@ Se não achar a safra informada, use a safra mais próxima do mesmo vinho e diga
 
 Relate, para cada valor encontrado, o número, a unidade exatamente como publicada e a página de onde veio:
 teor alcoólico, açúcar residual, acidez total e pH. Não estime nem use valores de outros vinhos.
+Se alguma página publicar a nota média dada pelo público (consumidores) a este vinho, como a do Vivino,
+relate a nota, a escala (ex.: de 1 a 5) e o site.
 """
 
 PROMPT_EXTRAIR_FICHA = """
@@ -158,6 +160,9 @@ e responda SOMENTE um JSON com as chaves abaixo, convertendo para estas unidades
 - acucar_residual: g/L.
 - ph: pH.
 - safra_encontrada: inteiro, a safra da ficha técnica usada (ou null).
+- nota_publico: número, a nota média dada pelo público (ex.: Vivino), ou null.
+- nota_publico_escala: 5 ou 100, a nota máxima da escala usada.
+- nota_publico_fonte: string, o nome do site da nota (ex.: "Vivino").
 - observacao: frase curta dizendo de onde vieram os dados ou por que não foram encontrados.
 Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
 
@@ -238,6 +243,19 @@ def validar_laboratorio(dados):
     return validos
 
 
+def validar_nota_publico(dados):
+    """Nota do público (ex.: Vivino 3,9 de 5) só se vier com escala conhecida, dentro dela e com o site."""
+    nota = para_numero(dados.get("nota_publico"))
+    escala = para_numero(dados.get("nota_publico_escala"))
+    fonte = dados.get("nota_publico_fonte")
+    if nota is None or escala not in const.ESCALAS_NOTA_PUBLICO or not 0 < nota <= escala:
+        return {}
+    if not isinstance(fonte, str) or not fonte.strip():
+        return {}
+    return {"nota_publico": round(nota, 1), "nota_publico_escala": int(escala),
+            "nota_publico_fonte": fonte.strip()[:40]}
+
+
 def descrever_vinho(vinho):
     """Monta a descrição usada na busca da ficha técnica."""
     partes = [
@@ -272,7 +290,7 @@ def buscar_ficha_tecnica(cliente, types, vinho):
     """Busca os dados de laboratório do vinho em duas etapas:
     1) pesquisa com Google Search (texto livre: pedir JSON aqui faz o modelo pular a busca);
     2) extração do relatório para JSON, sem internet, só com o que o relatório traz.
-    Retorna (valores validados, fontes, observação)."""
+    Retorna (valores validados, fontes, observação, nota do público)."""
     pesquisa = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
         contents=PROMPT_PESQUISA_FICHA.format(descricao=descrever_vinho(vinho)),
@@ -282,7 +300,7 @@ def buscar_ficha_tecnica(cliente, types, vinho):
     if not fontes:
         # Sem páginas de fonte, a resposta veio da "memória" do modelo: não confiamos nos números
         logger.warning("Ficha técnica sem fontes da busca: valores descartados")
-        return {}, [], None
+        return {}, [], None, {}
 
     extracao = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
@@ -290,7 +308,7 @@ def buscar_ficha_tecnica(cliente, types, vinho):
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
     dados = extrair_json(extracao.text or "")
-    return validar_laboratorio(dados), fontes, dados.get("observacao")
+    return validar_laboratorio(dados), fontes, dados.get("observacao"), validar_nota_publico(dados)
 
 
 def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
@@ -314,7 +332,7 @@ def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
     vinho["ficha_consultada"] = True
     contexto = {**vinho, **(extras or {})}
     try:
-        laboratorio, fontes, observacao = buscar_ficha_tecnica(cliente, types, contexto)
+        laboratorio, fontes, observacao, nota = buscar_ficha_tecnica(cliente, types, contexto)
     except Exception:  # a busca é um extra: se falhar, os dados já encontrados continuam valendo
         logger.exception("Erro ao buscar a ficha técnica")
         vinho["aviso"] = const.MSG_FICHA_NAO_ENCONTRADA
@@ -325,6 +343,7 @@ def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
             vinho[campo] = valor
             vinho["campos_ficha_tecnica"].append(campo)
     vinho["fontes"] = fontes
+    vinho.update(nota)  # nota do público, se alguma página publicou
     # O aviso só fala em "dados de laboratório" se algum deles veio mesmo da ficha
     if any(campo in CAMPOS_LABORATORIO for campo in vinho["campos_ficha_tecnica"]):
         vinho["aviso"] = const.MSG_FICHA_ENCONTRADA
@@ -483,7 +502,8 @@ Pesquise no Google vinhos reais, tintos ou brancos, que correspondam a esta busc
 Liste até {limite} vinhos diferentes. Para cada um, diga o nome completo, o produtor, o país, a safra,
 se é tinto ou branco, se é seco, meio seco ou suave, o teor alcoólico e o endereço (URL completa) da página oficial do vinho no site do
 produtor ou de uma loja onde ele é vendido. Procure também a ficha técnica do produtor e relate os valores de
-laboratório publicados (açúcar residual, acidez total e pH), com a unidade exatamente como publicada.
+laboratório publicados (açúcar residual, acidez total e pH), com a unidade exatamente como publicada,
+e a nota média dada pelo público (consumidores), como a do Vivino, com a escala e o site.
 Não invente vinhos nem valores: só o que as páginas encontradas trazem.
 """
 
@@ -496,7 +516,9 @@ classificacao_acucar (string: "seco", "meio seco", "suave" ou "doce", se o relat
 acucar_residual (g/L), acidez_fixa (g/L de ácido tartárico; se só houver "acidez total", use esse valor;
 se estiver em g/L de H2SO4, multiplique por 1,53), ph,
 url_compra (string: a URL completa, começando com https://, da página do vinho no produtor ou numa loja,
-exatamente como está no relatório).
+exatamente como está no relatório),
+nota_publico (número: nota média dada pelo público, ex.: Vivino), nota_publico_escala (5 ou 100),
+nota_publico_fonte (string: nome do site da nota).
 Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
 
 RELATÓRIO:
@@ -652,6 +674,7 @@ def buscar_internet(cliente, types, termo, limite):
             "url_compra": (validar_url_compra(dados.get("url_compra"), paginas)
                            or site_do_produtor(dados.get("produtor"), paginas)),
             **validar_laboratorio(dados),
+            **validar_nota_publico(dados),
         })
     return vinhos, fontes
 

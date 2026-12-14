@@ -12,6 +12,7 @@ AFINIDADE_MINIMA = 0.5        # a partir daqui o vinho é "parecido" com os favo
 # fortificado) o modelo estaria chutando. Um pouco de folga em cima para tintos encorpados.
 ALCOOL_MINIMO = 8.0
 ALCOOL_MAXIMO = 16.0
+ESCALAS_NOTA_PUBLICO = (5, 100)  # nota do público aceita: de 1 a 5 (Vivino) ou de 0 a 100
 MAX_FAVORITOS = 50            # limite de favoritos aceitos por requisição
 # Rótulo brasileiro: a classificação de doçura é obrigatória e define uma faixa de açúcar residual
 # (seco até 4 g/L, meio seco de 4 a 25 g/L, suave/doce acima de 25 g/L). Quando o açúcar não é
@@ -37,6 +38,8 @@ CACHE_BUSCA_SEGUNDOS = 3600   # repete a mesma busca sem gastar cota do Gemini p
 CACHE_BUSCA_MAXIMO = 100      # buscas guardadas em memória
 
 # Mensagens
+MSG_SEM_MEDIDAS = ("Sem nenhuma medida (álcool, açúcar, acidez ou pH): só o tipo não basta para o modelo "
+                   "classificar.")
 MSG_DADOS_INVALIDOS = "Dados inválidos. Confira os campos"
 MSG_CODIGO_INVALIDO = "Código de barras inválido. Use só números (8 a 14 dígitos)."
 MSG_VINHO_NAO_ENCONTRADO = "Vinho não encontrado na base pública. Preencha os dados manualmente."
