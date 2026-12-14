@@ -121,8 +121,8 @@ mvp2/
 │   │   └── metadados_modelo.json  # atributos, métricas e desvios padrão
 │   └── tests/
 │       ├── golden_dataset.csv     # holdout de teste (dados nunca vistos no treino)
-│       ├── test_modelo.py         # desempenho mínimo do modelo
-│       └── test_api.py            # integração modelo + API
+│       ├── conftest.py            # tabela de métricas no fim do pytest
+│       └── test_modelo.py         # desempenho mínimo do modelo
 └── front/
     ├── index.html                 # tela inicial: Comparar ou Procurar
     ├── comparar.html              # comparação de dois vinhos (MDB)
@@ -199,8 +199,7 @@ do resultado do modelo, para tolerar a variação de um novo treino:
 No fim, o `pytest` mostra uma tabela com o valor de cada métrica ao lado do mínimo (feita em `tests/conftest.py`).
 
 Também verifica se o modelo em `ml_model/` é o de 3 faixas, se supera o chute "sempre média", se aceita entrada só com dados do rótulo (campos vazios)
-e se os atributos do golden dataset batem com os do modelo. `tests/test_api.py` testa as rotas `/comparacao` e `/predicao` com o modelo embarcado e as buscas com respostas
-falsas (sem internet): código de barras, ficha técnica, busca por texto, cache e validação do link de compra.
+e se os atributos do golden dataset batem com os do modelo.
 
 **Para trocar o modelo:** gere os novos arquivos no notebook, copie para `back/ml_model/` e rode `pytest`.
 Só substitua em produção se todos os testes passarem.

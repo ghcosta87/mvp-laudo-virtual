@@ -12,7 +12,7 @@ CHAVE_METRICAS = pytest.StashKey[dict]()
 def pytest_terminal_summary(terminalreporter, config):
     resultado = config.stash.get(CHAVE_METRICAS, None)
     if not resultado:
-        return  # os testes do modelo não rodaram (ex.: pytest tests/test_api.py)
+        return  # os testes do modelo não rodaram (ex.: pytest -k outro_teste)
 
     terminalreporter.section("Desempenho do modelo no golden dataset")
     terminalreporter.write_line(f"{'métrica':<12}{'valor':>8}{'mínimo':>9}   situação")
