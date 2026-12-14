@@ -3,15 +3,8 @@
   "versao_sklearn": "1.10.0",
   "atributos": [
     "acidez_fixa",
-    "acidez_volatil",
-    "acido_citrico",
     "acucar_residual",
-    "cloretos",
-    "so2_livre",
-    "so2_total",
-    "densidade",
     "ph",
-    "sulfatos",
     "alcool",
     "tipo"
   ],
@@ -28,22 +21,15 @@
   "metrica_principal": "f1_macro",
   "nota_corte": 7,
   "metricas_teste": {
-    "acuracia": 0.5592,
-    "precisao": 0.5548,
-    "recall": 0.5394,
-    "f1": 0.5455
+    "acuracia": 0.5498,
+    "precisao": 0.5472,
+    "recall": 0.5212,
+    "f1": 0.5304
   },
   "desvios": {
     "acidez_fixa": 1.2983,
-    "acidez_volatil": 0.1683,
-    "acido_citrico": 0.1456,
     "acucar_residual": 4.547,
-    "cloretos": 0.0374,
-    "so2_livre": 17.9342,
-    "so2_total": 56.6499,
-    "densidade": 0.003,
     "ph": 0.1622,
-    "sulfatos": 0.1501,
     "alcool": 1.1862,
     "tipo": 0.4337
   }

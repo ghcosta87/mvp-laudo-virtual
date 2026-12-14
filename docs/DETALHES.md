@@ -49,8 +49,8 @@ quase nunca estão disponíveis fora do laboratório. No mesmo holdout (`experim
 Com valores completados pela média de vinhos parecidos, o modelo de 12 atributos recebe vinhos "médios demais" e erra
 mais. Treinar só com o que vai estar disponível dá um modelo melhor no uso real e uma métrica de teste honesta.
 
-**Resultado esperado do notebook** (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
-4 algoritmos × dados originais, padronizados e normalizados, como no material da aula), pelo experimento:
+**Resultado do notebook** (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
+4 algoritmos × dados originais, padronizados e normalizados, como no material da aula):
 
 | Modelo | F1 macro (validação cruzada) |
 |---|---|
@@ -60,7 +60,7 @@ mais. Treinar só com o que vai estar disponível dá um modelo melhor no uso re
 | Naive Bayes | 0,511 |
 
 KNN escolhido pela regra definida antes de olhar o teste (**maior F1 macro na validação cruzada**). No teste: acurácia
-0,550, precisão 0,547, recall 0,521 e F1 macro 0,530. Depois de rodar o notebook, confira e atualize esta tabela.
+0,550, precisão 0,547, recall 0,521 e F1 macro 0,530.
 
 O modelo exportado é um **pipeline** completo (`KNNImputer → passos do vencedor → KNN`), salvo com `pickle` em
 `back/ml_model/modelo_vinho.pkl`.
@@ -195,6 +195,8 @@ do resultado do modelo, para tolerar a variação de um novo treino:
 | Precisão | 0,52 | 0,547 |
 | Recall | 0,49 | 0,521 |
 | F1 macro | 0,50 | 0,530 (métrica principal) |
+
+No fim, o `pytest` mostra uma tabela com o valor de cada métrica ao lado do mínimo (feita em `tests/conftest.py`).
 
 Também verifica se o modelo em `ml_model/` é o de 3 faixas, se supera o chute "sempre média", se aceita entrada só com dados do rótulo (campos vazios)
 e se os atributos do golden dataset batem com os do modelo. `tests/test_api.py` testa as rotas `/comparacao` e `/predicao` com o modelo embarcado e as buscas com respostas

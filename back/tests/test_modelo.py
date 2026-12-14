@@ -15,6 +15,7 @@ from sklearn.metrics import (accuracy_score, f1_score, precision_score,
                              recall_score)
 
 import constantes as const
+from conftest import CHAVE_METRICAS
 from modelo import carregar_metadados, carregar_modelo
 
 CAMINHO_GOLDEN = Path(__file__).parent / "golden_dataset.csv"
@@ -58,15 +59,22 @@ def dados():
 
 
 @pytest.fixture(scope="module")
-def metricas(modelo, dados):
+def metricas(modelo, dados, request):
     X, y = dados
     previsoes = modelo.predict(X)
-    return {
+    valores = {
         "acuracia": accuracy_score(y, previsoes),
         "precisao": precision_score(y, previsoes, average="macro", zero_division=0),
         "recall": recall_score(y, previsoes, average="macro", zero_division=0),
         "f1": f1_score(y, previsoes, average="macro", zero_division=0),
     }
+    # Guarda os números para a tabela que o conftest.py mostra no fim do pytest
+    request.config.stash[CHAVE_METRICAS] = {
+        "metricas": valores,
+        "thresholds": THRESHOLDS,
+        "chute": y.value_counts(normalize=True).max(),
+    }
+    return valores
 
 
 def test_golden_dataset_tem_os_atributos_do_modelo(dados, metadados):
