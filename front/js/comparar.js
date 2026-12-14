@@ -40,11 +40,22 @@ const campo = (lado, id) => document.getElementById(`${lado}-${id}`)
 
 const mostrarAviso = (lado, texto) => {
     const aviso = campo(lado, "aviso")
+    pararEspera(aviso)
     aviso.textContent = texto
     aviso.classList.remove("d-none")
 }
 
-const esconderAviso = (lado) => campo(lado, "aviso").classList.add("d-none")
+const esconderAviso = (lado) => {
+    pararEspera(campo(lado, "aviso"))
+    campo(lado, "aviso").classList.add("d-none")
+}
+
+// Animação de espera no aviso de um lado (some quando chega a resposta)
+const mostrarEspera = (lado, mensagens) => {
+    const aviso = campo(lado, "aviso")
+    aviso.classList.remove("d-none")
+    iniciarEspera(aviso, mensagens)
+}
 
 const atualizarLabels = (lado) => {
     document.querySelectorAll(`[data-lado=${lado}] .form-outline`)
@@ -268,7 +279,7 @@ const consultarFichaSeVazio = async (lado) => {
         return
     }
     fichaConsultada[lado] = vinho.nome
-    mostrarAviso(lado, "Buscando a ficha técnica do vinho antes de estimar...")
+    mostrarEspera(lado, MENSAGENS_ESPERA.ficha)
     try {
         const dados = await chamarApi("/vinhos/ficha", {
             method: "POST",
@@ -323,11 +334,13 @@ const tratarCodigoLido = async (lado, texto) => {
         return
     }
 
+    mostrarEspera(lado, MENSAGENS_ESPERA.codigo)
     try {
         const dados = await chamarApi(`/vinhos/codigo/${codigo}`)
         preencherComBusca(lado, dados)
         mostrarToast("Vinho encontrado!")
     } catch (erro) {
+        mostrarAviso(lado, erro.message)
         mostrarToast(erro.message, "erro")
     }
 }
@@ -336,7 +349,7 @@ const enviarFotoRotulo = async (lado, arquivo) => {
     const formData = new FormData()
     formData.append("imagem", arquivo, arquivo.name || "rotulo.jpg")
 
-    mostrarAviso(lado, "Lendo o rótulo...")
+    mostrarEspera(lado, MENSAGENS_ESPERA.rotulo)
     try {
         const dados = await chamarApi("/vinhos/rotulo", { method: "POST", body: formData })
         preencherComBusca(lado, dados)
@@ -353,16 +366,15 @@ const enviarFotoRotulo = async (lado, arquivo) => {
 const compararVinhos = async (evento) => {
     evento.preventDefault()
     const botao = document.getElementById("btn-comparar")
-    const textoBotao = botao.innerHTML
     botao.disabled = true
 
     try {
         // 1) Gemini antes do modelo: completa os vinhos sem nenhum dado de laboratório
-        botao.innerHTML = '<i class="fas fa-magnifying-glass me-1"></i> Buscando fichas técnicas...'
+        iniciarEspera(botao, MENSAGENS_ESPERA.ficha)
         await Promise.all(Object.keys(LADOS).map(consultarFichaSeVazio))
 
         // 2) Comparação com o que foi informado + o que veio da ficha técnica
-        botao.innerHTML = '<i class="fas fa-scale-balanced me-1"></i> Comparando...'
+        iniciarEspera(botao, MENSAGENS_ESPERA.comparar)
         const apreciado = lerFormulario("apreciado")
         const experimentar = lerFormulario("experimentar")
         const resultado = await chamarApi("/comparacao", {
@@ -375,7 +387,7 @@ const compararVinhos = async (evento) => {
         mostrarToast(erro.message, "erro")
     } finally {
         botao.disabled = false
-        botao.innerHTML = textoBotao
+        pararEspera(botao)
     }
 }
 

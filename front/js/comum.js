@@ -19,6 +19,56 @@ const FAIXAS = {
     baixa: { texto: "Baixa", detalhe: "nota ≤ 5", classe: "badge-baixa" },
 }
 
+// ---------- Animação de espera ----------
+// Enquanto a API trabalha, as frases vão se trocando (com reticências animadas),
+// para o usuário ver que algo está acontecendo. Depois da última, volta para a segunda.
+const MENSAGENS_ESPERA = {
+    codigo: ["Lendo o código de barras", "Procurando no Open Food Facts", "Pesquisando o código na internet",
+        "Procurando a ficha técnica do vinho", "Conferindo os dados de laboratório", "Quase lá"],
+    rotulo: ["Enviando a foto", "Lendo o rótulo", "Identificando o vinho", "Procurando a ficha técnica",
+        "Conferindo os dados de laboratório", "Quase lá"],
+    ficha: ["Procurando a ficha técnica do vinho", "Abrindo as páginas encontradas",
+        "Conferindo os dados de laboratório", "Convertendo as unidades", "Quase lá"],
+    comparar: ["Analisando os dois vinhos", "Estimando os dados que faltam", "Calculando a semelhança",
+        "Preparando o veredito"],
+    busca: ["Procurando no Open Food Facts", "Pesquisando vinhos na internet", "Lendo as fichas técnicas",
+        "Juntando os resultados", "Classificando com o modelo", "Organizando a lista"],
+}
+const INTERVALO_ESPERA_MS = 1800
+
+// Mostra a animação dentro de `elemento` (um aviso, um botão...). Guarda o conteúdo
+// original e devolve uma função que para a animação e o restaura.
+const iniciarEspera = (elemento, mensagens) => {
+    pararEspera(elemento)
+    const original = elemento.innerHTML
+    elemento.innerHTML = '<span class="espera"><span class="spinner-border spinner-border-sm me-2" role="status"></span>' +
+        '<span class="espera-texto" aria-live="polite"></span></span>'
+    const texto = elemento.querySelector(".espera-texto")
+    let indice = 0
+    const trocar = () => {
+        texto.textContent = mensagens[indice]
+        texto.classList.remove("espera-troca")
+        void texto.offsetWidth  // reinicia a animação de entrada do texto
+        texto.classList.add("espera-troca")
+        indice = indice + 1 < mensagens.length ? indice + 1 : Math.min(1, mensagens.length - 1)
+    }
+    trocar()
+    const relogio = setInterval(trocar, INTERVALO_ESPERA_MS)
+    elemento.pararEspera = () => {
+        clearInterval(relogio)
+        elemento.pararEspera = null
+        elemento.innerHTML = original
+    }
+    return elemento.pararEspera
+}
+
+// Para a animação de um elemento, se houver uma rodando
+const pararEspera = (elemento) => {
+    if (elemento && elemento.pararEspera) {
+        elemento.pararEspera()
+    }
+}
+
 const mostrarToast = (mensagem, tipo = "sucesso") => {
     const elemento = document.getElementById("toast")
     elemento.classList.remove("sucesso", "erro")

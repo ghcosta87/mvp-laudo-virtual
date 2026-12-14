@@ -259,3 +259,43 @@ body {
     font-size: 0.75rem;
     border-width: 1px;
 }
+
+/* Animação de espera: frases que se trocam com reticências animadas */
+.espera-texto {
+    display: inline-block;
+}
+
+.espera-texto::after {
+    content: "...";
+    display: inline-block;
+    white-space: nowrap;  /* sem isso, dentro do aviso os pontos quebram linha */
+    width: 0;
+    overflow: hidden;
+    vertical-align: bottom;
+    animation: reticencias 1.2s steps(4, end) infinite;
+}
+
+.espera-troca {
+    animation: entrar-texto 0.35s ease-out;
+}
+
+@keyframes reticencias {
+    to {
+        width: 1.1em;
+    }
+}
+
+@keyframes entrar-texto {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .espera-texto::after,
+    .espera-troca {
+        animation: none;
+        width: auto;
+    }
+}

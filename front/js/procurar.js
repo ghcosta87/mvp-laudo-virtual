@@ -39,6 +39,7 @@ const procurar = async (termo) => {
     const botao = document.getElementById("btn-procurar")
     botao.disabled = true
     document.getElementById("carregando").classList.remove("d-none")
+    iniciarEspera(document.getElementById("carregando-texto"), MENSAGENS_ESPERA.busca)
     document.getElementById("vazio").classList.add("d-none")
     document.getElementById("painel-filtros").classList.add("d-none")
     document.getElementById("resultados").innerHTML = ""
@@ -57,6 +58,7 @@ const procurar = async (termo) => {
     } finally {
         botao.disabled = false
         document.getElementById("carregando").classList.add("d-none")
+        pararEspera(document.getElementById("carregando-texto"))
     }
 }
 

@@ -1,0 +1,6 @@
+modelo;dados_disponiveis;acuracia;precisao;recall;f1_macro;f1_baixa;f1_media;f1_alta
+atual (12 atributos);todos os 12 dados;0,559;0,555;0,539;0,546;0,623;0,547;0,468
+atual (12 atributos);4 dados comuns + tipo;0,501;0,494;0,484;0,487;0,548;0,502;0,412
+novo (5 atributos, KNN-orig);4 dados comuns + tipo;0,55;0,547;0,521;0,53;0,599;0,551;0,441
+atual (12 atributos);só álcool + tipo;0,494;0,484;0,464;0,471;0,521;0,518;0,374
+novo (5 atributos, KNN-orig);só álcool + tipo;0,521;0,506;0,511;0,508;0,594;0,497;0,433
