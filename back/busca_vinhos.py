@@ -32,46 +32,19 @@ class ErroBusca(Exception):
     """Erro ao consultar um serviço externo (vira 502/504 na rota)."""
 
 
-# Palavras que indicam o tipo do vinho no nome ou nas categorias (sem acentos, minúsculas).
-# Conferidas nesta ordem: "espumante rosé" é espumante e "porto tawny" é fortificado.
-PALAVRAS_TIPO = {
-    "espumante": {"espumante", "sparkling", "prosecco", "champagne", "cava", "frisante", "spumante", "cremant",
-                  "brut", "asti"},
-    "fortificado": {"porto", "port", "tawny", "madeira", "marsala", "jerez", "sherry", "xerez", "fortificado",
-                    "fortified", "licoroso"},
-    "sobremesa": {"sobremesa", "dessert", "sauternes", "tokaji", "icewine", "eiswein", "passito"},
-    "rose": {"rose", "rosado", "rosato"},
-}
-FRASES_SOBREMESA = ("colheita tardia", "late harvest", "vendange tardive")
-PALAVRAS_TINTO = {"tinto", "tinta", "red", "rouge", "rosso", "malbec", "cabernet", "merlot", "syrah", "shiraz",
-                  "tannat", "carmenere", "tempranillo", "sangiovese", "nebbiolo", "zinfandel", "primitivo",
-                  "touriga", "bonarda", "montepulciano", "grenache", "garnacha", "pinotage", "vinhao", "barbera"}
-PALAVRAS_BRANCO = {"branco", "white", "blanc", "bianco", "blanco", "chardonnay", "riesling", "alvarinho",
-                   "albarino", "loureiro", "viognier", "chenin", "moscato", "torrontes", "gewurztraminer",
-                   "grigio", "gris", "semillon", "verdejo", "arinto", "trebbiano"}
-PALAVRAS_FORA_DO_DATASET = {"dealcoholized", "dealcoholised", "desalcoolizado", "alkoholfrei", "gluhwein",
-                            "gluehwein", "culinario", "cooking"}
-FRASES_SEM_ALCOOL = ("alcohol free", "sem alcool", "sin alcohol", "non alcoholic", "zero alcool")
-
-# Categorias do Open Food Facts, na mesma ordem de conferência (ex.: "en:sparkling-wines")
-CATEGORIAS_OPEN_FOOD_FACTS = {"sparkling-wines": "espumante", "fortified-wines": "fortificado",
-                              "dessert-wines": "sobremesa", "rose-wines": "rose",
-                              "red-wines": "tinto", "white-wines": "branco"}
-
-
 def tipo_pelo_texto(*textos):
     """Deduz o tipo (tinto, branco, rose, espumante, sobremesa ou fortificado) pelo nome e pelas categorias.
     Retorna None se for vinho sem álcool ou culinário, se não houver pista ou se tinto e branco se contradisserem."""
     texto = normalizar(" ".join(str(t) for t in textos if t))
     palavras = set(texto.split())
-    if palavras & PALAVRAS_FORA_DO_DATASET or any(frase in texto for frase in FRASES_SEM_ALCOOL):
+    if palavras & const.PALAVRAS_FORA_DO_DATASET or any(frase in texto for frase in const.FRASES_SEM_ALCOOL):
         return None
-    for tipo, palavras_do_tipo in PALAVRAS_TIPO.items():
+    for tipo, palavras_do_tipo in const.PALAVRAS_TIPO.items():
         if palavras & palavras_do_tipo:
             return tipo
-    if any(frase in texto for frase in FRASES_SOBREMESA):
+    if any(frase in texto for frase in const.FRASES_SOBREMESA):
         return "sobremesa"
-    tinto, branco = bool(palavras & PALAVRAS_TINTO), bool(palavras & PALAVRAS_BRANCO)
+    tinto, branco = bool(palavras & const.PALAVRAS_TINTO), bool(palavras & const.PALAVRAS_BRANCO)
     if tinto != branco:
         return "tinto" if tinto else "branco"
     # Vinho verde sem cor no nome: a grande maioria é branco
@@ -83,7 +56,7 @@ def tipo_pelo_texto(*textos):
 def tipo_pelas_categorias(categorias, nome=None):
     """Converte as categorias do Open Food Facts no tipo do vinho.
     Muitos produtos só têm a categoria genérica "en:wines": aí o tipo vem do nome."""
-    for categoria_off, tipo in CATEGORIAS_OPEN_FOOD_FACTS.items():
+    for categoria_off, tipo in const.CATEGORIAS_OPEN_FOOD_FACTS.items():
         if any(categoria_off in c for c in categorias):
             return tipo
     # "en:rose-wines" vira "en rose wines": as palavras soltas entram na busca por pistas
@@ -130,82 +103,6 @@ def buscar_por_codigo(codigo):
     }
     # O Open Food Facts quase nunca traz uva, corpo e acidez: busca a ficha do vinho
     return completar_com_ficha_tecnica(vinho, extras={"codigo_barras": codigo})
-
-
-# Características que a ficha do vinho pode preencher (as do modelo, menos o tipo)
-CAMPOS_FICHA = ["pais", "uva", "elaboracao", "alcool", "corpo", "acidez"]
-
-# Como o Gemini deve responder cada característica (igual ao notebook, seção 4.1)
-FORMATO_CARACTERISTICAS = """
-- pais: código ISO de 2 letras do país onde o vinho foi produzido (ex.: "AR", "BR", "FR").
-- uva: nome da uva principal (ex.: "Malbec").
-- elaboracao: "varietal" se for feito de uma uva só, "blend" se for um corte de uvas.
-- alcool: teor alcoólico, % vol.
-- corpo: 1 (muito leve), 2 (leve), 3 (médio), 4 (encorpado) ou 5 (muito encorpado).
-- acidez: 1 (baixa), 2 (média) ou 3 (alta).
-"""
-
-TIPOS_GEMINI = '"tinto", "branco", "rose", "espumante", "sobremesa" ou "fortificado"'
-
-PROMPT_ROTULO = f"""
-Você recebe a foto do rótulo de uma garrafa de vinho.
-Responda SOMENTE um JSON com as chaves:
-nome (string), produtor (string), regiao (string), safra (inteiro),
-tipo ({TIPOS_GEMINI}; null se não for vinho, se for sem álcool ou desconhecido)
-e as características abaixo:
-{FORMATO_CARACTERISTICAS}
-Use null para o que não estiver visível no rótulo. Não invente valores.
-"""
-
-PROMPT_PESQUISA_FICHA = """
-Pesquise no Google este vinho e diga quais características as páginas sobre ele publicam:
-{descricao}
-
-Faça pelo menos duas pesquisas, por exemplo "<nome> <safra> ficha técnica" e "<nome> vivino".
-Priorize o site do produtor, fichas técnicas e páginas de lojas e do Vivino sobre este vinho.
-
-Relate, para cada característica encontrada, o valor exatamente como publicado e a página de onde veio:
-país de origem, uva principal, se é varietal (uma uva) ou blend (corte de uvas), teor alcoólico,
-corpo (de muito leve a muito encorpado) e acidez (baixa, média ou alta). Não estime nem use dados de outros vinhos.
-Se alguma página publicar a nota média dada pelo público (consumidores) a este vinho, como a do Vivino,
-relate a nota, a escala (ex.: de 1 a 5) e o site.
-"""
-
-PROMPT_EXTRAIR_FICHA = """
-Abaixo está um relatório de pesquisa sobre as características de um vinho.
-Extraia SOMENTE os valores que o relatório afirma terem sido publicados para este vinho
-e responda SOMENTE um JSON com as chaves abaixo:
-{formato}
-- nota_publico: número, a nota média dada pelo público (ex.: Vivino), ou null.
-- nota_publico_escala: 5 ou 100, a nota máxima da escala usada.
-- nota_publico_fonte: string, o nome do site da nota (ex.: "Vivino").
-- observacao: frase curta dizendo de onde vieram os dados ou por que não foram encontrados.
-Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
-
-RELATÓRIO:
-{relatorio}
-"""
-
-
-PROMPT_IDENTIFICAR_CODIGO = """
-Pesquise no Google o código de barras (EAN/GTIN) {codigo} e descubra a qual produto ele pertence.
-Se for um vinho, diga o nome completo, o produtor, o país de origem, a uva principal, a safra (se houver),
-se é tinto, branco, rosé, espumante, de sobremesa ou fortificado (como o vinho do Porto) e o teor alcoólico,
-citando as páginas onde encontrou. Se o código não for de um vinho ou não for encontrado, diga isso claramente.
-Não adivinhe.
-"""
-
-PROMPT_EXTRAIR_IDENTIFICACAO = f"""
-Abaixo está um relatório de pesquisa sobre um código de barras.
-Responda SOMENTE um JSON com as chaves:
-e_vinho (true/false), nome (string), produtor (string), safra (inteiro),
-tipo ({TIPOS_GEMINI}; null se desconhecido),
-pais (código ISO de 2 letras do país de origem), uva (string, a uva principal), alcool (número, % vol.).
-Use null para o que o relatório não trouxer. Não acrescente nada que não esteja no relatório.
-
-RELATÓRIO:
-{{relatorio}}
-"""
 
 
 def extrair_json(texto):
@@ -328,7 +225,7 @@ def buscar_ficha_tecnica(cliente, types, vinho):
     Retorna (valores validados, fontes, observação, nota do público)."""
     pesquisa = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
-        contents=PROMPT_PESQUISA_FICHA.format(descricao=descrever_vinho(vinho)),
+        contents=const.PROMPT_PESQUISA_FICHA.format(descricao=descrever_vinho(vinho)),
         config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]),
     )
     fontes = fontes_da_busca(pesquisa)
@@ -339,7 +236,7 @@ def buscar_ficha_tecnica(cliente, types, vinho):
 
     extracao = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
-        contents=PROMPT_EXTRAIR_FICHA.format(formato=FORMATO_CARACTERISTICAS, relatorio=pesquisa.text or ""),
+        contents=const.PROMPT_EXTRAIR_FICHA.format(formato=const.FORMATO_CARACTERISTICAS, relatorio=pesquisa.text or ""),
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
     dados = extrair_json(extracao.text or "")
@@ -408,7 +305,7 @@ def identificar_por_codigo(codigo):
     try:
         pesquisa = cliente.models.generate_content(
             model=const.MODELO_GEMINI,
-            contents=PROMPT_IDENTIFICAR_CODIGO.format(codigo=codigo),
+            contents=const.PROMPT_IDENTIFICAR_CODIGO.format(codigo=codigo),
             config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]),
         )
         fontes = fontes_da_busca(pesquisa)
@@ -417,7 +314,7 @@ def identificar_por_codigo(codigo):
             return None
         extracao = cliente.models.generate_content(
             model=const.MODELO_GEMINI,
-            contents=PROMPT_EXTRAIR_IDENTIFICACAO.format(relatorio=pesquisa.text or ""),
+            contents=const.PROMPT_EXTRAIR_IDENTIFICACAO.format(relatorio=pesquisa.text or ""),
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
         dados = extrair_json(extracao.text or "")
@@ -471,7 +368,7 @@ def ler_rotulo(imagem_bytes, mime_type):
             model=const.MODELO_GEMINI,
             contents=[
                 types.Part.from_bytes(data=imagem_bytes, mime_type=mime_type),
-                PROMPT_ROTULO,
+                const.PROMPT_ROTULO,
             ],
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
@@ -515,33 +412,6 @@ def leitura_simulada():
 # Busca por texto (tela "Procurar vinhos")
 # ---------------------------------------------------------------------------
 
-PROMPT_PESQUISA_LISTA = """
-Pesquise no Google vinhos reais que correspondam a esta busca: "{termo}".
-Liste até {limite} vinhos diferentes. Para cada um, diga o nome completo, o produtor, o país de origem, a safra,
-se é tinto, branco, rosé, espumante, de sobremesa ou fortificado, e o endereço (URL completa) da página oficial
-do vinho no site do produtor ou de uma loja onde ele é vendido. Relate também as características publicadas:
-uva principal, se é varietal (uma uva) ou blend (corte), teor alcoólico, corpo (de muito leve a muito encorpado)
-e acidez (baixa, média ou alta), e a nota média dada pelo público (consumidores), como a do Vivino,
-com a escala e o site.
-Não invente vinhos nem valores: só o que as páginas encontradas trazem.
-"""
-
-PROMPT_EXTRAIR_LISTA = f"""
-Abaixo está um relatório de pesquisa com uma lista de vinhos.
-Responda SOMENTE um JSON no formato {{{{"vinhos": [ ... ]}}}}, um objeto por vinho, com as chaves:
-nome (string), produtor (string), safra (inteiro),
-tipo ({TIPOS_GEMINI}; null se desconhecido),
-url_compra (string: a URL completa, começando com https://, da página do vinho no produtor ou numa loja,
-exatamente como está no relatório),
-nota_publico (número: nota média dada pelo público, ex.: Vivino), nota_publico_escala (5 ou 100),
-nota_publico_fonte (string: nome do site da nota)
-e as características abaixo:
-{FORMATO_CARACTERISTICAS}
-Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
-
-RELATÓRIO:
-{{relatorio}}
-"""
 
 # Cache em memória: {termo normalizado: (momento, resultado)}. Some quando o servidor reinicia.
 _CACHE_BUSCA = {}
@@ -613,15 +483,10 @@ def paginas_da_busca(resposta):
     return paginas
 
 
-# Palavras comuns em nomes de vinícolas: não servem para reconhecer o site do produtor
-PALAVRAS_GENERICAS = {"vinhos", "vinho", "wines", "wine", "winery", "bodega", "bodegas", "vina", "vinos",
-                      "quinta", "adega", "estate", "vineyard", "vineyards", "cellars", "domaine", "chateau"}
-
-
 def site_do_produtor(produtor, paginas):
     """Procura, entre as páginas consultadas, uma do site do produtor
     (ex.: produtor "Kaiken" -> kaikenwines.com). Retorna a url ou None."""
-    palavras = [p for p in normalizar(produtor).split() if len(p) >= 4 and p not in PALAVRAS_GENERICAS]
+    palavras = [p for p in normalizar(produtor).split() if len(p) >= 4 and p not in const.PALAVRAS_GENERICAS]
     if not palavras:
         return None
     juntas = "".join(normalizar(produtor).split())
@@ -649,7 +514,7 @@ def buscar_internet(cliente, types, termo, limite):
     Retorna (vinhos, fontes). Sem páginas de fonte, a lista é descartada (pode ser inventada)."""
     pesquisa = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
-        contents=PROMPT_PESQUISA_LISTA.format(termo=termo, limite=limite),
+        contents=const.PROMPT_PESQUISA_LISTA.format(termo=termo, limite=limite),
         config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]),
     )
     fontes = fontes_da_busca(pesquisa)
@@ -658,7 +523,7 @@ def buscar_internet(cliente, types, termo, limite):
 
     extracao = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
-        contents=PROMPT_EXTRAIR_LISTA.format(relatorio=pesquisa.text or ""),
+        contents=const.PROMPT_EXTRAIR_LISTA.format(relatorio=pesquisa.text or ""),
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
     lista = extrair_json(extracao.text or "").get("vinhos") or []

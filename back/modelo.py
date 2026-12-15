@@ -41,7 +41,6 @@ CATEGORIAS = METADADOS["categorias"]     # valores que o modelo conhece em cada 
 
 # Faixas de qualidade, na ordem do número que o modelo devolve: 0 = baixa, 1 = media, 2 = alta
 CLASSES = METADADOS["classes"]
-DESCRICAO_FAIXA = {"baixa": "baixa qualidade", "media": "qualidade média", "alta": "alta qualidade"}
 
 
 def normalizar(texto):
@@ -205,7 +204,7 @@ def montar_veredito(faixa, afinidade,
     já com a preposição certa ("com seus favoritos" / "diferente dos seus favoritos"
     na /predicao, "com o vinho" / "diferente do vinho que você aprecia" na /comparacao).
     """
-    descricao = DESCRICAO_FAIXA[faixa]
+    descricao = const.DESCRICAO_FAIXA[faixa]
     if afinidade is None:
         return "sem_favoritos", f"O modelo prevê {descricao}. Marque vinhos que você gostou para uma resposta personalizada."
 

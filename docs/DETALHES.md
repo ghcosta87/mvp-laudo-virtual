@@ -119,7 +119,7 @@ mvp2/
 │   ├── modelo.py                  # carga do modelo, comparação e regras da recomendação
 │   ├── busca_vinhos.py            # Open Food Facts (código e busca por texto) e Gemini (rótulo, ficha, busca)
 │   ├── schemas.py                 # validação de entrada (Pydantic)
-│   ├── constantes.py              # caminhos, tipos de vinho, limites e mensagens
+│   ├── constantes.py              # todas as constantes, em seções: modelo, regras, serviços, prompts e mensagens
 │   ├── .env.example               # modelo do .env (chave do Gemini)
 │   ├── pytest.ini
 │   ├── ml_model/
