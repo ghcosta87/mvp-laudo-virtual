@@ -24,16 +24,16 @@ ALVO = "faixa_qualidade"         # coluna com a resposta certa no golden dataset
 CLASSES = ["baixa", "media", "alta"]
 
 # Requisitos de desempenho (thresholds) definidos para o Prova Virtual.
-# 3 faixas: baixa (nota <= 5, ~37%), média (6, ~44%) e alta (>= 7, ~19%).
-# Métricas em média macro: a faixa alta (a menor) pesa o mesmo que as outras.
+# 3 faixas da nota média do público (X-Wines): baixa (< 3,7, ~37%), média (3,7 a 3,99, ~34%)
+# e alta (>= 4,0, ~30%). Métricas em média macro: as três faixas pesam igual.
 # Mínimos um pouco abaixo do resultado do modelo no teste, para tolerar variações
 # se ele for treinado de novo.
-# Modelo com 4 medidas + tipo (álcool, açúcar, acidez total, pH): valores da seção 8 do notebook.
+# Modelo base do notebook (SVM padronizado, seção 8). Ao trocar o modelo, ajuste os mínimos.
 THRESHOLDS = {
-    "acuracia": 0.52,   # modelo: 0,550 | o chute "sempre média" faz ~44%
-    "precisao": 0.52,   # modelo: 0,547
-    "recall": 0.49,     # modelo: 0,521
-    "f1": 0.50,         # modelo: 0,530 | F1 macro: métrica principal
+    "acuracia": 0.50,   # modelo: 0,526 | o chute "sempre baixa" faz ~37%
+    "precisao": 0.50,   # modelo: 0,530
+    "recall": 0.49,     # modelo: 0,522
+    "f1": 0.49,         # modelo: 0,522 | F1 macro: métrica principal
 }
 
 
@@ -51,7 +51,8 @@ def metadados():
 
 @pytest.fixture(scope="module")
 def dados():
-    golden = pd.read_csv(CAMINHO_GOLDEN)
+    # keep_default_na=False: o código de país "NA" (Namíbia) não pode virar vazio
+    golden = pd.read_csv(CAMINHO_GOLDEN, keep_default_na=False)
     X = golden.drop(columns=[ALVO])
     y = golden[ALVO]
     return X, y
@@ -83,6 +84,12 @@ def test_golden_dataset_tem_os_atributos_do_modelo(dados, metadados):
     assert len(X) > 0
 
 
+def test_categorias_do_modelo_iguais_as_da_api(metadados):
+    # A API valida o tipo e a elaboração com as listas do constantes.py: precisam ser as do notebook
+    assert set(metadados["categorias"]["tipo"]) == set(const.TIPOS)
+    assert set(metadados["categorias"]["elaboracao"]) == set(const.ELABORACOES)
+
+
 # parametrize: o mesmo teste roda uma vez para cada métrica,
 # e o relatório mostra exatamente qual delas falhou
 @pytest.mark.parametrize("nome_metrica", THRESHOLDS.keys())
@@ -96,7 +103,7 @@ def test_desempenho_minimo(metricas, nome_metrica):
 
 
 def test_modelo_supera_o_chute_da_classe_mais_comum(metricas, dados):
-    # "Chute": responder sempre a faixa que mais aparece (média)
+    # "Chute": responder sempre a faixa que mais aparece
     _, y = dados
     acuracia_chute = y.value_counts(normalize=True).max()
     assert metricas["acuracia"] > acuracia_chute
@@ -109,8 +116,17 @@ def test_predicao_retorna_classes_validas(modelo, dados):
 
 
 def test_modelo_aceita_so_dados_do_rotulo(modelo, metadados):
-    # No app, muitas vezes só temos tipo e álcool: o resto chega vazio (NaN)
-    # e o KNNImputer do pipeline completa. O modelo não pode quebrar.
-    entrada = pd.DataFrame([{"tipo": 1, "alcool": 13.5}], columns=metadados["atributos"])
-    previsao = modelo.predict(entrada.astype(float))
+    # No app, muitas vezes só temos tipo e álcool: o resto chega vazio (NaN).
+    # O pipeline completa os números (KNNImputer) e ignora as categorias vazias. O modelo não pode quebrar.
+    entrada = pd.DataFrame([{"tipo": "tinto", "alcool": 13.5}], columns=metadados["atributos"])
+    entrada[metadados["numericos"]] = entrada[metadados["numericos"]].astype(float)
+    previsao = modelo.predict(entrada)
     assert previsao[0] in range(len(CLASSES))
+
+
+def test_modelo_aceita_categoria_desconhecida(modelo, metadados):
+    # Uva e país que o modelo nunca viu (ex.: Bordô, Namíbia) viram tudo 0 no one-hot, sem erro
+    entrada = pd.DataFrame([{"tipo": "tinto", "pais": "NA", "uva": "Bordô", "alcool": 10.5}],
+                           columns=metadados["atributos"])
+    entrada[metadados["numericos"]] = entrada[metadados["numericos"]].astype(float)
+    assert modelo.predict(entrada)[0] in range(len(CLASSES))

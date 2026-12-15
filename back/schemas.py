@@ -1,20 +1,26 @@
 """Schemas (Pydantic) que validam a entrada das rotas: o que vier fora deles recebe erro 422."""
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
 import constantes as const
 
+# Valores aceitos em tipo e elaboração (os mesmos que o modelo conhece)
+Tipo = Literal[const.TIPOS]
+Elaboracao = Literal[const.ELABORACOES]
+
 
 class VinhoSchema(BaseModel):
-    """Dados de um vinho: os que as fichas técnicas costumam publicar. Só o tipo é obrigatório:
-    o que faltar o modelo completa com a média de vinhos parecidos do dataset (KNNImputer)."""
+    """Características de um vinho: as que o rótulo e as fichas de venda costumam trazer. Só o tipo é obrigatório:
+    os números que faltarem o modelo completa com a média de vinhos parecidos do dataset (KNNImputer)."""
     nome: Optional[str] = Field(None, max_length=120)
-    tipo: int = Field(..., ge=0, le=1, description="1 = tinto, 0 = branco")
+    tipo: Tipo = Field(..., description="tinto, branco, rose, espumante, sobremesa ou fortificado")
+    pais: Optional[str] = Field(None, pattern=r"^([A-Za-z]{2}|outros)$", description="código do país (ex.: BR)")
+    uva: Optional[str] = Field(None, max_length=60, description="uva principal (ex.: Malbec)")
+    elaboracao: Optional[Elaboracao] = Field(None, description="varietal (uma uva) ou blend (corte)")
     alcool: Optional[float] = Field(None, ge=0, le=25, description="% vol.")
-    acucar_residual: Optional[float] = Field(None, ge=0, le=100, description="g/L")
-    acidez_fixa: Optional[float] = Field(None, ge=0, le=20, description="acidez total, g/L de ácido tartárico")
-    ph: Optional[float] = Field(None, ge=2, le=5)
+    corpo: Optional[int] = Field(None, ge=1, le=const.CORPO_MAXIMO, description="1 = muito leve ... 5 = muito encorpado")
+    acidez: Optional[int] = Field(None, ge=1, le=const.ACIDEZ_MAXIMA, description="1 = baixa, 2 = média, 3 = alta")
 
 
 class PredicaoSchema(BaseModel):
@@ -31,11 +37,13 @@ class ComparacaoSchema(BaseModel):
 
 
 class FichaPedidoSchema(BaseModel):
-    """Vinho digitado pelo usuário cuja ficha técnica deve ser pesquisada."""
+    """Vinho digitado pelo usuário cuja ficha deve ser pesquisada na internet."""
     nome: str = Field(..., min_length=2, max_length=120)
     produtor: Optional[str] = Field(None, max_length=120)
     safra: Optional[int] = Field(None, ge=1900, le=2100)
-    tipo: Optional[int] = Field(None, ge=0, le=1, description="1 = tinto, 0 = branco")
+    tipo: Optional[Tipo] = None
+    pais: Optional[str] = Field(None, pattern=r"^([A-Za-z]{2}|outros)$")
+    uva: Optional[str] = Field(None, max_length=60)
     alcool: Optional[float] = Field(None, ge=0, le=25)
 
 

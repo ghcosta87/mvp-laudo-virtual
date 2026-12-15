@@ -16,63 +16,58 @@
 
 ## 1. O problema e o dataset
 
-**Dataset:** [Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality) (UCI Machine Learning Repository,
-Cortez et al., 2009). São 6.497 vinhos verdes portugueses (1.599 tintos e 4.898 brancos), cada um com 11 medidas
-físico-químicas (acidez, açúcar residual, cloretos, SO₂, densidade, pH, sulfatos, álcool...) e uma nota de qualidade
-de 0 a 10 dada por especialistas.
+**Dataset:** [X-Wines](https://github.com/rogerioxavier/X-Wines) (de Azambuja, Morais e Filipe, 2023), versão Full:
+**100.646 vinhos de 62 países** e **21 milhões de notas de 1 a 5** dadas por consumidores entre 2012 e 2021.
+Cada vinho tem as características do rótulo e das fichas de venda: tipo, uvas, país, região, vinícola, teor alcoólico,
+corpo, acidez e elaboração (varietal ou blend). Os arquivos são carregados pelo notebook direto da pasta pública dos
+autores no Google Drive.
 
-**Duplicatas removidas:** 1.177 linhas são cópias exatas de outras (mesmas medidas, mesmo tipo e mesma nota). Elas foram
-removidas antes do holdout, porque deixariam cerca de 27% do teste com uma cópia no treino (vazamento de dados) e
-inflariam as métricas. Sobram **5.320 vinhos** (1.359 tintos e 3.961 brancos).
+**Nota média por vinho:** as notas de cada vinho viram uma **nota média**. Só entram os vinhos com pelo menos
+30 avaliações (média confiável) e com álcool entre 5% e 23%: sobram cerca de **69.500 vinhos**. O notebook treina
+com uma **amostra de 20.000**, porque o SVM fica lento demais com todos (seção 4.5 do notebook).
 
-**Problema de classificação (3 faixas):** em que faixa de qualidade o vinho fica?
+**Problema de classificação (3 faixas):** em que faixa da nota média do público o vinho tende a ficar?
 
-| Classe | Faixa | Regra | Vinhos (sem duplicatas) |
+| Classe | Faixa | Regra | Vinhos |
 |---|---|---|---|
-| 0 | baixa | nota ≤ 5 | 37,4% |
-| 1 | média | nota = 6 | 43,7% |
-| 2 | alta | nota ≥ 7 | 19,0% |
+| 0 | baixa | média < 3,7 | 36,6% |
+| 1 | média | média de 3,7 a 3,99 | 33,8% |
+| 2 | alta | média ≥ 4,0 | 29,6% |
 
-As faixas têm tamanhos diferentes, então a métrica principal é o **F1 macro** (média simples do F1 das três faixas,
-para a faixa alta pesar o mesmo que as outras). O chute "sempre média" acerta ~44%.
+A métrica principal é o **F1 macro** (média simples do F1 das três faixas). O chute "sempre baixa" acerta ~37%
+e tem F1 macro de 0,18.
 
-**Seleção de atributos:** o modelo usa só **álcool, açúcar residual, acidez total (`acidez_fixa`), pH e tipo**, os dados
-que as fichas técnicas dos produtores costumam publicar. As outras 7 medidas (cloretos, SO₂, sulfatos, densidade...)
-quase nunca estão disponíveis fora do laboratório. Num experimento feito à parte, com o mesmo holdout e o mesmo processo do notebook:
+**Seleção de atributos:** o modelo usa só o que o app consegue obter do rótulo, do código de barras ou da busca na internet:
 
-| Modelo | Dados que chegam no app | F1 macro no teste |
+| Atributo | Valores | No pipeline |
 |---|---|---|
-| treinado com os 12 atributos | todos os 12 (só em laboratório) | 0,546 |
-| treinado com os 12 atributos | 4 medidas + tipo (7 completadas pelo `KNNImputer`) | 0,487 |
-| **treinado com 4 medidas + tipo** | **4 medidas + tipo** | **0,530** |
+| `tipo` | tinto, branco, rose, espumante, sobremesa, fortificado | categoria (one-hot) |
+| `pais` | código do país (os 20 mais comuns; o resto vira `outros`) | categoria (one-hot) |
+| `uva` | uva principal (as 30 mais comuns; o resto vira `outros`) | categoria (one-hot) |
+| `elaboracao` | varietal (uma uva) ou blend (corte) | categoria (one-hot) |
+| `alcool` | % vol. | número |
+| `corpo` | 1 = muito leve ... 5 = muito encorpado | número (tem ordem) |
+| `acidez` | 1 = baixa, 2 = média, 3 = alta | número (tem ordem) |
 
-Com valores completados pela média de vinhos parecidos, o modelo de 12 atributos recebe vinhos "médios demais" e erra
-mais. Treinar só com o que vai estar disponível dá um modelo melhor no uso real e uma métrica de teste honesta.
+Região (mais de 2 mil) e vinícola (mais de 30 mil) ficam de fora: têm valores demais para poucos exemplos de cada.
 
-**Resultado do notebook** (holdout de 20%, validação cruzada 10-fold e GridSearchCV em 12 pipelines:
+**Modelo base do notebook** (holdout de 20%, validação cruzada 5-fold e GridSearchCV em 12 pipelines:
 4 algoritmos × dados originais, padronizados e normalizados, como no material da aula):
 
 | Modelo | F1 macro (validação cruzada) |
 |---|---|
-| **KNN** (dados originais, k=21, manhattan, peso pela distância) ✅ | **0,547** |
-| SVM (padronizado) | 0,542 |
-| Árvore de Classificação (profundidade 6) | 0,519 |
-| Naive Bayes | 0,511 |
+| **SVM** (padronizado, C=10) ✅ | **0,523** |
+| KNN (dados originais, 41 vizinhos) | 0,518 |
+| Árvore de Classificação (folhas com 30 vinhos) | 0,513 |
+| Naive Bayes | 0,434 |
 
-KNN escolhido pela regra definida antes de olhar o teste (**maior F1 macro na validação cruzada**). No teste: acurácia
-0,550, precisão 0,547, recall 0,521 e F1 macro 0,530.
+SVM escolhido pela regra definida antes de olhar o teste (**maior F1 macro na validação cruzada**). No teste: acurácia
+0,526, precisão 0,530, recall 0,522 e F1 macro 0,522. O notebook traz uma lista de ideias para aprimorar o modelo
+(seção 11); ao trocar o modelo, atualize esta tabela e os mínimos do PyTest.
 
-O modelo exportado é um **pipeline** completo (`KNNImputer → passos do vencedor → KNN`), salvo com `pickle` em
-`back/ml_model/modelo_vinho.pkl`.
-
-O `KNNImputer` na frente do pipeline é o diferencial do projeto: quando a ficha técnica não traz açúcar, acidez ou pH,
-ele completa com a média de vinhos parecidos do treino (veja a seção 2).
-
-**Açúcar pela classificação do rótulo:** todo vinho brasileiro declara se é *seco* (até 4 g/L de açúcar),
-*meio seco* (4 a 25 g/L) ou *suave/doce* (acima de 25 g/L). Se o açúcar não foi publicado mas o nome, o rótulo
-ou a busca trazem essa classificação, o app usa um valor típico da faixa (2, 14 ou 45 g/L,
-`ACUCAR_POR_CLASSIFICACAO` em `constantes.py`) em vez de deixar o `KNNImputer` adivinhar. O campo continua
-marcado como estimado. "Extra seco", "brut" e "meio doce" são termos de espumante e são ignorados.
+O modelo exportado é um **pipeline** completo, salvo com `pickle` em `back/ml_model/modelo_vinho.pkl`:
+`completar` (KNNImputer nos números; categoria vazia vira "desconhecido") → `codificar` (one-hot) → escala → modelo.
+O passo `completar` é o que permite classificar um vinho com dados faltando (veja a seção 2).
 
 ## 2. Como o app responde "vou gostar?"
 
@@ -81,14 +76,14 @@ O usuário informa **dois vinhos**:
 1. **Vinho que eu aprecio**: a referência, um vinho que ele já provou e gostou (pode vir dos favoritos salvos).
 2. **Vinho que quero experimentar**: o vinho que ele está pensando em comprar ou abrir.
 
-O dataset tem medidas de **laboratório**, mas um rótulo normalmente só informa o **tipo** e o **teor alcoólico**.
-Para fechar essa lacuna de forma honesta, a resposta é dividida em duas partes:
+O rótulo costuma trazer tipo, país, uva e álcool. Corpo e acidez quase sempre vêm da ficha do vinho na internet
+(Vivino, lojas, site do produtor). A resposta tem três partes:
 
 | Parte | Quem responde | Como |
 |---|---|---|
-| **Previsão dos especialistas** (dos dois vinhos) | modelo de ML treinado no notebook (a nota de especialistas do dataset) | Campos não informados chegam vazios e o primeiro passo do pipeline (`KNNImputer`) completa com a média dos 10 vinhos do treino mais parecidos (mesmo tipo, álcool próximo). Açúcar, acidez total e pH vêm da ficha técnica ou podem ser digitados. |
-| **Nota do público** (quando existe) | busca na internet (Gemini + Google Search) | A nota média de consumidores publicada na internet (ex.: Vivino 4,1/5), com o site. Aparece ao lado da previsão, **sem entrar no cálculo**: o veredito é só do modelo. |
-| **Semelhança entre os dois** | regra simples no back-end (não é ML treinado) | Compara os dois vinhos só nos campos informados nos dois, em desvios padrão de distância. Semelhança = 1 / (1 + distância média), de 0 a 1. |
+| **Previsão do modelo** (dos dois vinhos) | modelo de ML treinado no notebook (nota média do público no X-Wines) | Números não informados (álcool, corpo, acidez) são completados pelo `KNNImputer` com a média dos 10 vinhos do treino mais parecidos. País, uva e elaboração não informados são ignorados (viram tudo 0 no one-hot). |
+| **Nota do público** (quando existe) | busca na internet (Gemini + Google Search) | A nota média publicada para aquele vinho (ex.: Vivino 4,1/5), com o site. Aparece ao lado da previsão, **sem entrar no cálculo**: serve para o usuário comparar a previsão com a nota real. |
+| **Semelhança entre os dois** | regra simples no back-end (não é ML treinado) | Compara os dois vinhos só nos campos informados nos dois. Números em desvios padrão de distância; tipo, país, uva e elaboração diferentes contam como 2 desvios (`DIFERENCA_CATEGORIA`). Semelhança = 1 / (1 + distância média), de 0 a 1. |
 
 A qualidade do vinho a experimentar e a semelhança viram um veredito:
 
@@ -98,13 +93,15 @@ A qualidade do vinho a experimentar e a semelhança viram um veredito:
 | Média | 🍷🙂 Parecido com o que você aprecia, mas qualidade média | 🍷🙅 Provavelmente não é para você |
 | Baixa | 🍷🙅 Parecido, mas qualidade baixa: melhor evitar | 🍷🙅 Provavelmente não é para você |
 
-A tela mostra uma tabela com os dois vinhos lado a lado (previsão dos especialistas, nota do público, tipo, álcool,
-açúcar, acidez e pH). Os campos que o usuário não informou aparecem com o **valor estimado** pelo `KNNImputer`
-(ex.: "~5,9 (estimado)"), para o usuário saber o quanto confiar no resultado.
+A tela mostra uma tabela com os dois vinhos lado a lado (previsão do modelo, nota do público e as 7 características).
+Os números que o usuário não informou aparecem com o **valor estimado** pelo `KNNImputer` (ex.: "~13,3% (estimado)",
+"~Encorpado (estimado)"), para o usuário saber o quanto confiar no resultado.
 
-O modelo só classifica um vinho com **pelo menos uma medida** (álcool, açúcar, acidez, pH ou a classificação
-seco/meio seco/suave do rótulo). Só com o tipo, ele daria a mesma resposta para qualquer tinto ou branco: a
-comparação responde 422 e a busca mostra o vinho como "sem classificação".
+País e uva são normalizados para os valores que o modelo conhece: "Shiraz" vira "Syrah/Shiraz", "Argentina" vira
+"AR", e uma uva ou país que o modelo não conhece vira `outros`.
+
+O modelo só classifica um vinho com **pelo menos uma característica além do tipo**. Só com o tipo, ele daria a mesma
+resposta para qualquer tinto: a comparação responde 422 e a busca mostra o vinho como "sem classificação".
 
 ## 3. Estrutura do projeto
 
@@ -113,7 +110,7 @@ mvp2/
 ├── README.md                      # visão geral, andamento e como rodar
 ├── requirements.txt               # dependências do back-end e do notebook local
 ├── notebooks/
-│   └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab; dataset por URL da UCI)
+│   └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab; X-Wines por URL)
 ├── docs/
 │   ├── DETALHES.md                # este arquivo
 │   └── CHAVES_API.md              # como conseguir a chave do Gemini
@@ -121,13 +118,13 @@ mvp2/
 │   ├── app.py                     # rotas Flask
 │   ├── modelo.py                  # carga do modelo, comparação e regras da recomendação
 │   ├── busca_vinhos.py            # Open Food Facts (código e busca por texto) e Gemini (rótulo, ficha, busca)
-│   ├── schemas.py                 # validação de entrada e saída (Pydantic)
-│   ├── constantes.py              # caminhos, limites e mensagens
+│   ├── schemas.py                 # validação de entrada (Pydantic)
+│   ├── constantes.py              # caminhos, tipos de vinho, limites e mensagens
 │   ├── .env.example               # modelo do .env (chave do Gemini)
 │   ├── pytest.ini
 │   ├── ml_model/
 │   │   ├── modelo_vinho.pkl       # pipeline exportado pelo notebook
-│   │   └── metadados_modelo.json  # atributos, métricas e desvios padrão
+│   │   └── metadados_modelo.json  # atributos, categorias conhecidas, cortes, métricas e desvios padrão
 │   └── tests/
 │       ├── golden_dataset.csv     # holdout de teste (dados nunca vistos no treino)
 │       ├── conftest.py            # tabela de métricas no fim do pytest
@@ -181,9 +178,10 @@ extensão não conversam bem com o `ipykernel` 7. Como alternativa, instale `pip
 ### Notebook no Colab
 
 Abra `notebooks/prova_virtual_mvp2.ipynb` no Google Colab e use
-**Ambiente de execução → Executar tudo**. O dataset é carregado por URL, sem configuração. No final, ele baixa
-`modelo_vinho.pkl`, `metadados_modelo.json` (copiar para `back/ml_model/`) e `golden_dataset.csv` (copiar para
-`back/tests/`).
+**Ambiente de execução → Executar tudo** (cerca de 5 minutos). A primeira célula instala o scikit-learn 1.10.0, a
+mesma versão do back-end. O dataset é carregado por URL, sem configuração (o arquivo de notas tem ~300 MB). No final,
+ele baixa `modelo_vinho.pkl`, `metadados_modelo.json` (copiar para `back/ml_model/`) e `golden_dataset.csv` (copiar
+para `back/tests/`).
 
 ## 5. Teste automatizado do modelo (PyTest)
 
@@ -196,20 +194,21 @@ pytest -v
 `tests/test_modelo.py` carrega o modelo de `ml_model/` e mede o desempenho no **golden dataset** (os 20% do holdout
 que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste falha e o modelo **não deve ser implantado**.
 
-As métricas são em média macro (a faixa alta, a menor, pesa o mesmo que as outras). Os mínimos ficam um pouco abaixo
-do resultado do modelo, para tolerar a variação de um novo treino:
+As métricas são em média macro (as três faixas pesam igual). Os mínimos ficam um pouco abaixo do resultado do
+modelo, para tolerar a variação de um novo treino:
 
-| Métrica (média macro) | Mínimo | Modelo (4 medidas + tipo) |
+| Métrica (média macro) | Mínimo | Modelo base (SVM) |
 |---|---|---|
-| Acurácia | 0,52 | 0,550 (o chute "sempre média" faz 0,437) |
-| Precisão | 0,52 | 0,547 |
-| Recall | 0,49 | 0,521 |
-| F1 macro | 0,50 | 0,530 (métrica principal) |
+| Acurácia | 0,50 | 0,526 (o chute "sempre baixa" faz 0,365) |
+| Precisão | 0,50 | 0,530 |
+| Recall | 0,49 | 0,522 |
+| F1 macro | 0,49 | 0,522 (métrica principal) |
 
 No fim, o `pytest` mostra uma tabela com o valor de cada métrica ao lado do mínimo (feita em `tests/conftest.py`).
 
-Também verifica se o modelo em `ml_model/` é o de 3 faixas, se supera o chute "sempre média", se aceita entrada só com dados do rótulo (campos vazios)
-e se os atributos do golden dataset batem com os do modelo.
+Também verifica se o modelo em `ml_model/` é o de 3 faixas, se os tipos e elaborações do modelo são os que a API
+aceita, se supera o chute da faixa mais comum, se aceita entrada só com dados do rótulo (campos vazios) e com uva ou
+país desconhecidos, e se os atributos do golden dataset batem com os do modelo.
 
 **Para trocar o modelo:** gere os novos arquivos no notebook, copie para `back/ml_model/` e rode `pytest`.
 Só substitua em produção se todos os testes passarem.
@@ -218,20 +217,20 @@ Só substitua em produção se todos os testes passarem.
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/modelo` | algoritmo, classes, atributos e métricas do modelo embarcado |
+| GET | `/modelo` | dataset, algoritmo, atributos, categorias conhecidas (países e uvas da tela), classes, cortes e métricas |
 | POST | `/comparacao` | recebe `{apreciado, experimentar}` e devolve a qualidade prevista dos dois, a semelhança, o veredito e a tabela lado a lado |
 | POST | `/predicao` | recebe `{vinho, favoritos}` e devolve qualidade prevista, confiança, afinidade e veredito |
-| GET | `/vinhos/codigo/<codigo>` | busca o vinho pelo código de barras no Open Food Facts (ou na internet, via Gemini) e a ficha técnica |
+| GET | `/vinhos/codigo/<codigo>` | busca o vinho pelo código de barras no Open Food Facts (ou na internet, via Gemini) e a ficha do vinho |
 | GET | `/vinhos/busca?termo=` | procura vinhos por texto no Open Food Facts e na internet (Gemini) e classifica cada um com o modelo (faixa e confiança) |
-| POST | `/vinhos/ficha` | pesquisa a ficha técnica (dados de laboratório) de um vinho digitado, antes de o modelo estimar |
-| POST | `/vinhos/rotulo` | lê a foto do rótulo (campo `imagem`) e devolve nome, tipo, álcool... |
+| POST | `/vinhos/ficha` | pesquisa a ficha de um vinho digitado (país, uva, elaboração, álcool, corpo, acidez), antes de o modelo estimar |
+| POST | `/vinhos/rotulo` | lê a foto do rótulo (campo `imagem`) e devolve nome, tipo, país, uva, álcool... |
 
 Exemplo de `/comparacao` (usado pela tela):
 
 ```json
 {
-  "apreciado":    { "nome": "Meu tinto preferido", "tipo": 1, "alcool": 13.5 },
-  "experimentar": { "nome": "Branco novo", "tipo": 0, "alcool": 11.0, "acucar_residual": 4.0 }
+  "apreciado":    { "nome": "Meu Malbec preferido", "tipo": "tinto", "pais": "AR", "uva": "Malbec", "alcool": 13.5, "corpo": 4 },
+  "experimentar": { "nome": "Espumante novo", "tipo": "espumante", "pais": "BR", "uva": "Chardonnay", "acidez": 3 }
 }
 ```
 
@@ -239,8 +238,8 @@ Exemplo de `/predicao` (um vinho contra uma lista de favoritos):
 
 ```json
 {
-  "vinho": { "nome": "Tinto da casa", "tipo": 1, "alcool": 13.5 },
-  "favoritos": [ { "tipo": 1, "alcool": 13.0, "acucar_residual": 2.0 } ]
+  "vinho": { "nome": "Tinto da casa", "tipo": "tinto", "alcool": 13.5 },
+  "favoritos": [ { "tipo": "tinto", "uva": "Syrah", "alcool": 14.0, "corpo": 5 } ]
 }
 ```
 
@@ -251,12 +250,13 @@ mensagem "Dados inválidos. Confira os campos (...)".
 
 | Rota | Exemplo | Resposta esperada |
 |---|---|---|
-| `GET /modelo` | nada a preencher | 200 com algoritmo e métricas do modelo |
-| `POST /comparacao` | `{"apreciado": {"tipo": 1, "alcool": 13.5, "ph": 3.5}, "experimentar": {"tipo": 0, "alcool": 11}}` | 200 com qualidade dos dois vinhos, semelhança e veredito |
-| `POST /comparacao` | trocar `"ph": 3.5` por `"ph": 35` | 422: validação de entrada barra o valor fora da faixa |
+| `GET /modelo` | nada a preencher | 200 com algoritmo, categorias e métricas do modelo |
+| `POST /comparacao` | `{"apreciado": {"tipo": "tinto", "alcool": 13.5, "corpo": 4}, "experimentar": {"tipo": "branco", "alcool": 11}}` | 200 com qualidade dos dois vinhos, semelhança e veredito |
+| `POST /comparacao` | trocar `"corpo": 4` por `"corpo": 9` | 422: validação de entrada barra o valor fora da faixa |
+| `POST /comparacao` | `{"apreciado": {"tipo": "tinto"}, ...}` | 422: só o tipo não basta para o modelo classificar |
 | `GET /vinhos/busca` | `termo` = `malbec` | 200 com a lista de vinhos, a faixa de cada um e as fontes |
 | `GET /vinhos/busca` | `termo` = `a` | 422: termo curto demais |
-| `POST /vinhos/ficha` | `{"nome": "Esporão Reserva Branco 2022"}` (precisa da chave do Gemini) | 200 com os dados de laboratório e as fontes |
+| `POST /vinhos/ficha` | `{"nome": "Esporão Reserva Branco 2022"}` (precisa da chave do Gemini) | 200 com as características encontradas e as fontes |
 | `GET /vinhos/codigo/{codigo}` | `7804320559001` | 200 com o vinho do Open Food Facts |
 | `GET /vinhos/codigo/{codigo}` | `abc` | 400: código inválido |
 | `POST /vinhos/rotulo` | enviar a foto de um rótulo | 200 com os dados lidos (simulado sem a chave) |
@@ -264,16 +264,16 @@ mensagem "Dados inválidos. Confira os campos (...)".
 ## 7. Busca de dados do vinho (API externa)
 
 Opções avaliadas: **WineAPI** (plano grátis de 100 req/dia, com reconhecimento de rótulo), **GrapeMinds**,
-**Wine-Searcher API** (comercial, cara) e **Minha Adega Online**. Nenhuma delas traz as medidas de laboratório do
-dataset, e as que leem rótulo exigem cadastro e chave.
+**Wine-Searcher API** (comercial, cara) e **Minha Adega Online**. Nenhuma delas traz as características no formato
+que o modelo usa, e as que leem rótulo exigem cadastro e chave.
 
 **Decisão para o MVP:**
 
 | Entrada | Solução | Custo | Sem chave |
 |---|---|---|---|
-| Código de barras (EAN) | [Open Food Facts](https://world.openfoodfacts.org) (base pública de produtos, inclui vinhos com álcool, açúcar e categoria tinto/branco) | grátis, sem cadastro | ✅ funciona |
+| Código de barras (EAN) | [Open Food Facts](https://world.openfoodfacts.org) (base pública de produtos, inclui vinhos com álcool e categoria: tinto, branco, rosé, espumante...) | grátis, sem cadastro | ✅ funciona |
 | QR code | lido no navegador (`html5-qrcode`). Se for um código de produto, busca no Open Food Facts; se for um link (rótulo eletrônico), só mostra o link | grátis | ✅ funciona |
-| Foto do rótulo | Google Gemini lê o texto do rótulo e, com a busca do Google, procura a ficha técnica do vinho para preencher os dados de laboratório | camada grátis do AI Studio | ⚠️ modo simulado |
+| Foto do rótulo | Google Gemini lê o rótulo e, com a busca do Google, procura a ficha do vinho para preencher país, uva, elaboração, corpo e acidez | camada grátis do AI Studio | ⚠️ modo simulado |
 
 ### Tela "Procurar vinhos"
 
@@ -281,14 +281,15 @@ A rota `GET /vinhos/busca` junta duas fontes, sem repetir vinhos (mesmo nome, pr
 maiúsculas; os campos que só uma das fontes tem são combinados):
 
 1. **Open Food Facts**, pelo serviço de busca por texto (`search.openfoodfacts.org`, sem login), filtrando a categoria
-   vinhos. Traz nome, marca, país, álcool, açúcar e tinto/branco; a safra é lida do nome quando aparece.
-2. **Internet**, com o Gemini + busca do Google: uma lista de vinhos reais com safra, álcool e os dados de laboratório
-   publicados. Se a busca não devolver páginas de fonte, a lista é descartada (pode ter sido inventada).
+   vinhos. Traz nome, marca, álcool e o tipo; a safra é lida do nome quando aparece. O país do Open Food Facts é onde
+   o vinho é **vendido**, não onde foi feito, por isso não vai para o modelo.
+2. **Internet**, com o Gemini + busca do Google: uma lista de vinhos reais com safra, país, uva, elaboração, álcool,
+   corpo, acidez e nota do público. Se a busca não devolver páginas de fonte, a lista é descartada (pode ter sido inventada).
 
-Cada vinho com tipo conhecido é classificado pelo modelo (faixa e confiança). Sem o tipo, fica "sem classificação",
-porque o dataset só tem tintos e brancos. A mesma busca fica 1 hora em cache na memória do servidor, para não gastar a
-cota do Gemini. Filtros (qualidade, tipo, fonte, só com dados de laboratório) e ordenação (qualidade, safra, nome,
-álcool, mais dados reais) rodam no navegador, sem nova busca.
+Cada vinho com tipo conhecido e pelo menos mais uma característica é classificado pelo modelo. Sem o tipo (vinho sem
+álcool, culinário ou sem pista no nome), fica "sem classificação". A mesma busca fica 1 hora em cache na memória do
+servidor, para não gastar a cota do Gemini. Filtros (qualidade, tipo, fonte, só com corpo ou acidez publicados) e
+ordenação (qualidade, nota do público, safra, nome, álcool, mais dados reais) rodam no navegador, sem nova busca.
 
 **Atalho "Comprar":** abre a página do vinho no produtor ou numa loja, quando a busca encontrou uma. O link só é aceito
 se for `https` e de um site que a busca do Google realmente consultou (ou o site do produtor entre as páginas
@@ -310,10 +311,11 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
 - **Fotos de rótulo:** a imagem é processada em memória e descartada, sem gravar em disco. Uma foto pode conter rostos,
   ambientes ou metadados EXIF com localização; numa versão de produção, o EXIF deveria ser removido antes do envio ao Gemini
   e o usuário avisado de que a foto vai para um serviço externo (LGPD: transparência e finalidade).
-- **Validação de entrada:** todos os campos passam por schemas Pydantic com limites físicos (ex.: pH entre 2 e 5, álcool
-  até 25%). Valores absurdos retornam 422 e não chegam ao modelo. Uploads só aceitam JPG/PNG/WEBP até 5 MB (413 acima disso).
-- **Dados vindos de IA e da internet:** os valores da ficha técnica só são aceitos se a busca devolver páginas de
-  fonte (senão podem ter sido inventados pelo modelo), passam pelos mesmos limites físicos do schema antes de chegar ao
+- **Validação de entrada:** todos os campos passam por schemas Pydantic com limites e listas fechadas (ex.: tipo só
+  entre os 6 conhecidos, corpo de 1 a 5, país com 2 letras, álcool até 25%). Valores absurdos retornam 422 e não
+  chegam ao modelo. Uploads só aceitam JPG/PNG/WEBP até 5 MB (413 acima disso).
+- **Dados vindos de IA e da internet:** as características da ficha do vinho só são aceitas se a busca devolver páginas
+  de fonte (senão podem ter sido inventadas pelo modelo), passam pelos mesmos limites do schema antes de chegar ao
   modelo, não sobrescrevem o que está no rótulo e aparecem marcados na tela com os links das fontes.
   Títulos e links das fontes são montados com `textContent` e só com `https://`, sem risco de XSS.
 - **Link de compra:** só é mostrado se for `https` e de um domínio que a busca do Google consultou, e a tela ainda recusa
@@ -326,18 +328,24 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
 - **Integridade do modelo:** `pickle` executa código ao carregar, então o back-end só carrega o arquivo de `ml_model/`,
   versionado no repositório, nunca um modelo enviado por usuário. O PyTest funciona como "portão" para impedir a
   implantação de um modelo pior.
-- **Dataset:** o Wine Quality é público e não tem dados pessoais (só medidas químicas), então não precisa de anonimização.
+- **Dataset:** o X-Wines é público e já vem anonimizado pelos autores: as avaliações têm só um número de usuário,
+  sem nome ou contato. O notebook nem lê essa coluna (só o vinho e a nota), e o modelo trabalha com a média de cada
+  vinho, sem nenhuma informação de quem avaliou.
 
 ## 9. Limitações e próximos passos
 
-- O dataset tem só vinhos verdes portugueses; vinhos de outras regiões podem ter outro perfil.
-- Com apenas tipo e álcool, a previsão é aproximada (o app avisa quais campos foram estimados).
-- A semelhança é uma regra de distância, não um modelo treinado com o gosto do usuário. Com mais avaliações (gostei / não gostei),
-  daria para treinar um classificador pessoal.
-- O desempenho é modesto (F1 macro ≈ 0,53): a nota de especialistas depende de fatores que 4 medidas e o tipo não capturam.
-- Na busca, vinhos sem dados de laboratório são classificados quase só pelo álcool e pelo tipo (o resto é estimado).
+- A nota é a média do **gosto do público** (consumidores), que não é igual ao gosto de cada pessoa. Por isso o app
+  combina a previsão com a semelhança ao vinho que o usuário aprecia.
+- Muitos vinhos diferentes têm as mesmas 7 características e notas diferentes: a nota depende também da vinícola, da
+  safra e do preço, que o modelo não vê. Isso limita o desempenho (F1 macro ≈ 0,52 no modelo base).
+- Países e uvas fora dos mais comuns viram `outros`; vinhos de mesa brasileiros (ex.: uva Bordô) quase não aparecem
+  no dataset.
+- Sem nenhum número informado, o `KNNImputer` completa álcool, corpo e acidez com a média geral, sem olhar o tipo
+  (um espumante pode aparecer como "~13,3%"). O notebook lista essa melhoria entre as ideias da seção 11.
+- A semelhança é uma regra de distância, não um modelo treinado com o gosto do usuário. Com mais avaliações (gostei /
+  não gostei), daria para treinar um classificador pessoal.
 
 ---
 
-Projeto acadêmico · dados: Cortez, P. et al. *Modeling wine preferences by data mining from physicochemical properties*.
-Decision Support Systems, 2009.
+Projeto acadêmico · dados: de Azambuja, R.X.; Morais, A.J.; Filipe, V. *X-Wines: A Wine Dataset for Recommender
+Systems and Machine Learning*. Big Data and Cognitive Computing, 7(1), 20, 2023. https://doi.org/10.3390/bdcc7010020

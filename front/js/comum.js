@@ -63,8 +63,36 @@ const temValor = (valor) => valor !== null && valor !== undefined
 
 const formatarNumero = (valor) => String(valor).replace(".", ",")
 
-// Selo da previsão dos especialistas: a faixa que o modelo prevê para a nota que
-// especialistas dariam (dataset Wine Quality), com a confiança, se houver
+// Nome do país em português a partir do código: "AR" -> "Argentina"
+const nomesRegioes = new Intl.DisplayNames(["pt-BR"], { type: "region" })
+const nomePais = (codigo) => {
+    if (codigo === OUTROS) {
+        return "Outro país"
+    }
+    try {
+        return nomesRegioes.of(String(codigo).toUpperCase())
+    } catch (erro) {
+        return String(codigo)  // código que o navegador não conhece
+    }
+}
+
+// Texto de uma característica para a tela: ("corpo", 4) -> "Encorpado", ("pais", "AR") -> "Argentina".
+// Corpo e acidez estimados chegam quebrados (3,6): ficam com o texto do valor mais próximo.
+const textoAtributo = (atributo, valor) => {
+    const textos = {
+        tipo: () => TIPOS_VINHO[valor] || valor,
+        pais: () => nomePais(valor),
+        uva: () => (valor === OUTROS ? "Outra uva" : valor),
+        elaboracao: () => ELABORACOES[valor] || valor,
+        alcool: () => `${formatarNumero(Math.round(valor * 10) / 10)}%`,
+        corpo: () => CORPOS[Math.round(valor)] || valor,
+        acidez: () => ACIDEZES[Math.round(valor)] || valor,
+    }
+    return String(textos[atributo] ? textos[atributo]() : valor)
+}
+
+// Selo da previsão do modelo: a faixa da nota média que o público tende a dar ao vinho
+// (dataset X-Wines), com a confiança, se o algoritmo calcular
 const htmlQualidade = (avaliacao, comDetalhe = true, rotulo = "") => {
     const faixa = FAIXAS[avaliacao.faixa]
     if (!faixa) {
@@ -72,7 +100,7 @@ const htmlQualidade = (avaliacao, comDetalhe = true, rotulo = "") => {
     }
     const detalhe = comDetalhe ? ` (${faixa.detalhe})` : ""
     const confianca = temValor(avaliacao.confianca) ? ` · ${Math.round(avaliacao.confianca * 100)}%` : ""
-    return `<span class="badge ${faixa.classe}" title="Previsão dos especialistas (modelo)">` +
+    return `<span class="badge ${faixa.classe}" title="Previsão do modelo para a nota média do público">` +
         `${rotulo}${faixa.texto}${detalhe}${confianca}</span>`
 }
 
@@ -97,15 +125,25 @@ const guardarFavoritos = (favoritos) => {
     }
 }
 
-// Rodapé com o modelo em uso
+// Detalhe de cada faixa com os cortes do modelo em uso (ex.: "média ≥ 4,0")
+const atualizarFaixas = (cortes) => {
+    const media = formatarNumero(cortes.media.toFixed(1))
+    const alta = formatarNumero(cortes.alta.toFixed(1))
+    FAIXAS.alta.detalhe = `média ≥ ${alta}`
+    FAIXAS.media.detalhe = `média de ${media} a ${formatarNumero((cortes.alta - 0.01).toFixed(2))}`
+    FAIXAS.baixa.detalhe = `média < ${media}`
+}
+
+// Rodapé com o modelo em uso. Devolve as informações (categorias que o modelo conhece, cortes...)
 const carregarInfoModelo = async () => {
     const elemento = infoModelo
     try {
         const info = await chamarApi("/modelo")
+        atualizarFaixas(info.cortes)
         const f1 = Math.round(info.metricas_teste.f1 * 100)
         const acuracia = Math.round(info.metricas_teste.acuracia * 100)
         elemento.textContent =
-            `Modelo: ${info.algoritmo} treinado com o dataset Wine Quality (UCI), ` +
+            `Modelo: ${info.algoritmo} treinado com o dataset ${info.dataset}, de notas de consumidores, ` +
             "que classifica em 3 faixas (baixa, média e alta). " +
             `No teste: acurácia ${acuracia}% e F1 macro ${f1}%.`
         return info

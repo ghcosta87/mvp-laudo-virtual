@@ -5,9 +5,9 @@
 
 let resultadoBusca = null  // última resposta da API (/vinhos/busca)
 
-// Quantos atributos do vinho vieram da fonte (o resto o modelo estima)
-const contarDadosReais = (vinho) => CAMPOS_NUMERICOS.filter(a => temValor(vinho[a])).length
-const temLaboratorio = (vinho) => CAMPOS_FICHA.some(a => temValor(vinho[a]))
+// Quantas características do vinho vieram da fonte (o resto o modelo estima ou ignora)
+const contarDadosReais = (vinho) => CAMPOS_VINHO.filter(a => temValor(vinho[a])).length
+const publicouCorpoOuAcidez = (vinho) => CAMPOS_SO_DA_FICHA.some(a => temValor(vinho[a]))
 
 const nomeComSafra = (vinho) => {
     const safra = vinho.safra && !vinho.nome.includes(String(vinho.safra)) ? ` ${vinho.safra}` : ""
@@ -69,9 +69,9 @@ const montarFiltroFaixas = (faixas) => {
 
 const lerFiltros = () => ({
     faixas: [...document.querySelectorAll(".filtro-faixa:checked")].map(el => el.value),
-    tipo: document.querySelector("input[name=filtro-tipo]:checked").value,
+    tipo: filtroTipo.value,
     fonte: filtroFonte.value,
-    soLaboratorio: filtroLaboratorio.checked,
+    soFicha: filtroFicha.checked,
     ordem: selectOrdenar.value,
 })
 
@@ -79,13 +79,13 @@ const passaNosFiltros = (vinho, filtros) => {
     if (!filtros.faixas.includes(vinho.faixa || "sem")) {
         return false
     }
-    if (filtros.tipo !== "" && vinho.tipo !== Number(filtros.tipo)) {
+    if (filtros.tipo !== "" && vinho.tipo !== filtros.tipo) {
         return false
     }
     if (filtros.fonte && vinho.fonte !== filtros.fonte) {
         return false
     }
-    return !filtros.soLaboratorio || temLaboratorio(vinho)
+    return !filtros.soFicha || publicouCorpoOuAcidez(vinho)
 }
 
 // Compara números deixando os vazios sempre no fim, em qualquer direção
@@ -132,22 +132,22 @@ const linkCompra = (vinho) => {
 }
 
 const htmlCartao = (vinho) => {
-    const detalhes = [vinho.produtor, vinho.pais, vinho.safra].filter(temValor).map(escaparHtml).join(" · ")
-    const tipo = vinho.tipo === 1 ? "Tinto" : vinho.tipo === 0 ? "Branco" : "Tipo desconhecido"
+    const pais = temValor(vinho.pais) ? nomePais(vinho.pais) : null
+    const detalhes = [vinho.produtor, pais, vinho.safra].filter(temValor).map(escaparHtml).join(" · ")
+    const tipo = TIPOS_VINHO[vinho.tipo] || "Tipo desconhecido"
     const fonte = vinho.fonte === "Open Food Facts" ? "Open Food Facts" : "Internet"
 
     // Valor publicado ou, em cinza, o valor que o modelo estimou
     const estimados = vinho.valores_estimados || {}
-    const dados = CAMPOS_DO_CARTAO.map(({ id, texto, unidade }) => {
+    const dados = CAMPOS_DO_CARTAO.map(id => {
+        const rotulo = NOMES_CAMPOS[id].replace(" (% vol.)", "")
         if (temValor(vinho[id])) {
-            return `${texto} ${formatarNumero(vinho[id])}${unidade}`
+            return `${rotulo} ${escaparHtml(textoAtributo(id, vinho[id]))}`
         }
         if (!temValor(estimados[id])) {
             return null
         }
-        const origem = id === "acucar_residual" && vinho.classificacao_acucar
-            ? `pela classificação "${escaparHtml(vinho.classificacao_acucar)}"` : "estimado"
-        return `<span class="text-muted">${texto} ~${formatarNumero(estimados[id])}${unidade} (${origem})</span>`
+        return `<span class="text-muted">${rotulo} ~${escaparHtml(textoAtributo(id, estimados[id]))} (estimado)</span>`
     }).filter(Boolean)
 
     const compra = linkCompra(vinho)
@@ -156,7 +156,7 @@ const htmlCartao = (vinho) => {
         : "Pesquisar onde comprar no Google"
 
     const reais = contarDadosReais(vinho)
-    let explicacao = `${reais} de ${CAMPOS_NUMERICOS.length} dados publicados; o modelo estimou o resto.`
+    let explicacao = `${reais} de ${CAMPOS_VINHO.length} características publicadas; o modelo estimou o resto.`
     if (vinho.faixa && !temValor(vinho.alcool)) {
         explicacao = "Sem o teor alcoólico: resultado pouco confiável."
     }
@@ -170,7 +170,7 @@ const htmlCartao = (vinho) => {
                 <div class="card-body d-flex flex-column">
                     <div class="d-flex align-items-start gap-2 mb-2">
                         <div class="d-flex flex-wrap gap-1 flex-grow-1">
-                            ${htmlQualidade(vinho, false, "Especialistas: ")}
+                            ${htmlQualidade(vinho, false, "Modelo: ")}
                             <span class="badge badge-tipo">${tipo}</span>
                             <span class="badge badge-fonte">${fonte}</span>
                         </div>
@@ -270,7 +270,7 @@ const mostrarResultadoBusca = () => {
 // Só os campos que a comparação e os favoritos usam
 const vinhoParaFormulario = (vinho) => {
     const dados = { nome: nomeComSafra(vinho), tipo: vinho.tipo }
-    CAMPOS_NUMERICOS.forEach(a => {
+    CAMPOS_VINHO.forEach(a => {
         if (temValor(vinho[a])) {
             dados[a] = vinho[a]
         }
@@ -294,7 +294,7 @@ const compararComMeuVinho = (vinho) => {
 
 const favoritar = (vinho) => {
     if (!temValor(vinho.tipo)) {
-        mostrarToast("Tipo desconhecido: abra em \"Comparar\", escolha tinto ou branco e salve de lá.", "erro")
+        mostrarToast("Tipo desconhecido: abra em \"Comparar\", escolha o tipo e salve de lá.", "erro")
         return
     }
     const favoritos = carregarFavoritos()
@@ -312,6 +312,9 @@ const favoritar = (vinho) => {
 // ---------- Inicialização ----------
 
 document.addEventListener("DOMContentLoaded", () => {
+    filtroTipo.add(new Option("Todos", ""))
+    Object.entries(TIPOS_VINHO).forEach(([valor, texto]) => filtroTipo.add(new Option(texto, valor)))
+
     formBusca.addEventListener("submit", (evento) => {
         evento.preventDefault()
         procurar(inputTermo.value)

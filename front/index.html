@@ -74,12 +74,12 @@
             <div class="col-md-4">
                 <i class="fas fa-barcode text-vinho fa-2x mb-2"></i>
                 <p class="small mb-0"><strong>Código, rótulo ou nome.</strong><br>
-                    Os dados vêm do Open Food Facts e da ficha técnica publicada na internet.</p>
+                    Os dados vêm do Open Food Facts e das páginas do vinho na internet.</p>
             </div>
             <div class="col-md-4">
                 <i class="fas fa-brain text-vinho fa-2x mb-2"></i>
                 <p class="small mb-0"><strong>Modelo treinado.</strong><br>
-                    Aprendeu com a nota de especialistas para 6.497 vinhos (dataset Wine Quality).</p>
+                    Aprendeu com as notas de consumidores para vinhos de 62 países (dataset X-Wines).</p>
             </div>
             <div class="col-md-4">
                 <i class="fas fa-lock text-vinho fa-2x mb-2"></i>
@@ -109,6 +109,8 @@
         </div>
 
         <form id="form-comparacao" novalidate>
+            <!-- Uvas que o modelo conhece (sugestões do campo "Uva" dos dois vinhos), vindas da API -->
+            <datalist id="lista-uvas"></datalist>
             <div class="row g-4">
 
                 <!-- Vinho 1: o que o usuário já aprecia (referência) -->
@@ -216,7 +218,7 @@
                     <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">malbec</button>·
                     <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">vinho verde</button>·
                     <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">cabernet sauvignon chile</button>·
-                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">douro tinto</button>·
+                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">espumante brasileiro</button>·
                     <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">sauvignon blanc</button>
                 </div>
             </div>
@@ -236,19 +238,13 @@
             <div class="card-body py-3">
                 <div class="row g-3 align-items-end">
                     <div class="col-lg-4">
-                        <span class="rotulo-filtro">Previsão dos especialistas</span>
+                        <span class="rotulo-filtro">Previsão do modelo</span>
                         <div class="d-flex flex-wrap gap-1" id="filtro-faixas"></div>
                     </div>
                     <div class="col-sm-6 col-lg-3">
-                        <span class="rotulo-filtro">Tipo</span>
-                        <div class="btn-group w-100" role="group" aria-label="Tipo">
-                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-todos" value="" checked>
-                            <label class="btn btn-outline-vinho btn-sm" for="tipo-todos">Todos</label>
-                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-tinto" value="1">
-                            <label class="btn btn-outline-vinho btn-sm" for="tipo-tinto">Tinto</label>
-                            <input type="radio" class="btn-check" name="filtro-tipo" id="tipo-branco" value="0">
-                            <label class="btn btn-outline-vinho btn-sm" for="tipo-branco">Branco</label>
-                        </div>
+                        <label class="rotulo-filtro" for="filtro-tipo">Tipo</label>
+                        <!-- opções montadas pelo procurar.js com os tipos do constantes.js -->
+                        <select class="form-select form-select-sm" id="filtro-tipo"></select>
                     </div>
                     <div class="col-sm-6 col-lg-2">
                         <label class="rotulo-filtro" for="filtro-fonte">Fonte</label>
@@ -261,7 +257,7 @@
                     <div class="col-lg-3">
                         <label class="rotulo-filtro" for="ordenar">Ordenar por</label>
                         <select class="form-select form-select-sm" id="ordenar">
-                            <option value="qualidade">Especialistas (melhor primeiro)</option>
+                            <option value="qualidade">Modelo (melhor primeiro)</option>
                             <option value="publico-desc">Nota do público (maior)</option>
                             <option value="safra-desc">Safra (mais nova)</option>
                             <option value="safra-asc">Safra (mais antiga)</option>
@@ -275,9 +271,9 @@
                 </div>
                 <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
                     <div class="form-check form-switch mb-0">
-                        <input class="form-check-input" type="checkbox" id="filtro-laboratorio">
-                        <label class="form-check-label small" for="filtro-laboratorio">
-                            Só vinhos com dados da ficha técnica (açúcar, acidez ou pH)
+                        <input class="form-check-input" type="checkbox" id="filtro-ficha">
+                        <label class="form-check-label small" for="filtro-ficha">
+                            Só vinhos com corpo ou acidez publicados
                         </label>
                     </div>
                     <span class="small text-muted" id="contagem"></span>

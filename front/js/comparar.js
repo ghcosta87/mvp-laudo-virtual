@@ -1,6 +1,6 @@
 // Prova Virtual - tela "Comparar vinhos" e favoritos (usa js/comum.js e js/camera.js)
 
-// Nome do vinho cuja ficha técnica já foi consultada no Gemini, por lado.
+// Nome do vinho cuja ficha já foi consultada no Gemini, por lado.
 // Evita pesquisar de novo o mesmo vinho (cada busca gasta cota da API).
 const fichaConsultada = { apreciado: null, experimentar: null }
 
@@ -39,17 +39,35 @@ const atualizarLabels = (lado) => {
 
 // ---------- Formulário (um por lado) ----------
 
-const htmlCampoNumerico = (lado, id, rotulo, passo, colunas = "col-6") => `
-    <div class="${colunas}">
-        <div class="form-outline" data-mdb-input-init>
-            <input type="number" id="${lado}-${id}" class="form-control" step="${passo}" min="0">
-            <label class="form-label" for="${lado}-${id}">${rotulo}</label>
-        </div>
+// Um campo do formulário: <select> (país e as listas fixas) ou <input> (álcool e uva).
+// As opções de país chegam da API depois (preencherListasDoModelo).
+const htmlCampo = (lado, { id, rotulo, passo, lista }) => {
+    const idCampo = `${lado}-${id}`
+    let controle
+    if (id === "pais" || lista) {
+        const opcoes = Object.entries(lista || {})
+            .map(([valor, texto]) => `<option value="${valor}">${texto}</option>`).join("")
+        controle = `<select id="${idCampo}" class="form-select form-select-sm">
+                <option value="">Não sei</option>${opcoes}
+            </select>`
+    } else if (passo) {
+        controle = `<input type="number" id="${idCampo}" class="form-control form-control-sm" step="${passo}" min="0">`
+    } else {
+        controle = `<input type="text" id="${idCampo}" class="form-control form-control-sm" maxlength="60"
+                list="lista-uvas" autocomplete="off" placeholder="Ex.: Malbec">`
+    }
+    return `
+    <div class="col-6">
+        <label class="form-label small text-muted mb-1" for="${idCampo}">${rotulo}</label>
+        ${controle}
     </div>`
+}
 
 const montarFormulario = (container) => {
     const lado = container.dataset.lado
-    const camposMedidas = CAMPOS_MEDIDAS.map(c => htmlCampoNumerico(lado, c.id, c.rotulo, c.passo)).join("")
+    const campos = CAMPOS_FORMULARIO.map(c => htmlCampo(lado, c)).join("")
+    const tipos = Object.entries(TIPOS_VINHO)
+        .map(([valor, texto]) => `<option value="${valor}">${texto}</option>`).join("")
 
     container.innerHTML = `
         <div class="d-flex flex-wrap gap-2 mb-3">
@@ -84,14 +102,10 @@ const montarFormulario = (container) => {
                 </div>
             </div>
             <div class="col-12">
-                <div class="btn-group w-100" role="group" aria-label="Tipo do vinho">
-                    <input type="radio" class="btn-check" name="${lado}-tipo" id="${lado}-tipo-tinto" value="1" checked>
-                    <label class="btn btn-outline-vinho btn-sm" for="${lado}-tipo-tinto">Tinto</label>
-                    <input type="radio" class="btn-check" name="${lado}-tipo" id="${lado}-tipo-branco" value="0">
-                    <label class="btn btn-outline-vinho btn-sm" for="${lado}-tipo-branco">Branco</label>
-                </div>
+                <label class="form-label small text-muted mb-1" for="${lado}-tipo">Tipo</label>
+                <select id="${lado}-tipo" class="form-select form-select-sm">${tipos}</select>
             </div>
-            ${camposMedidas}
+            ${campos}
         </div>`
 
     container.querySelectorAll(".form-outline").forEach(el => new mdb.Input(el))
@@ -128,32 +142,61 @@ const montarFormulario = (container) => {
     })
 }
 
+// Opções que dependem do modelo em uso: países (select) e uvas (sugestões do campo de texto)
+const preencherListasDoModelo = (categorias) => {
+    const paises = categorias.pais.filter(c => c !== OUTROS)
+        .map(codigo => ({ valor: codigo, texto: nomePais(codigo) }))
+        .sort((a, b) => a.texto.localeCompare(b.texto, "pt-BR"))
+    paises.push({ valor: OUTROS, texto: "Outro país" })
+    Object.keys(LADOS).forEach(lado => {
+        const select = campo(lado, "pais")
+        const atual = select.value
+        select.innerHTML = '<option value="">Não sei</option>'
+        paises.forEach(({ valor, texto }) => select.add(new Option(texto, valor)))
+        select.value = atual
+    })
+    listaUvas.innerHTML = ""
+    categorias.uva.filter(u => u !== OUTROS).forEach(uva => listaUvas.append(new Option(uva)))
+}
+
 // Lê o formulário de um lado e devolve só os campos preenchidos
 const lerFormulario = (lado) => {
-    const vinho = {
-        tipo: Number(document.querySelector(`input[name=${lado}-tipo]:checked`).value),
-    }
+    const vinho = { tipo: campo(lado, "tipo").value }
     const nome = campo(lado, "nome").value.trim()
     if (nome) {
         vinho.nome = nome
     }
-    CAMPOS_NUMERICOS.forEach(id => {
-        const valor = campo(lado, id).value
+    CAMPOS_VINHO.forEach(id => {
+        const valor = campo(lado, id).value.trim()
         if (valor !== "") {
-            vinho[id] = Number(valor)
+            vinho[id] = CAMPOS_NUMERICOS.includes(id) ? Number(valor) : valor
         }
     })
     return vinho
+}
+
+// Coloca um valor num campo. Num <select>, um país que não está na lista vira "Outro país"
+// (o modelo também o trata como "outros"); outro valor desconhecido deixa o campo em "Não sei".
+const definirCampo = (lado, id, valor) => {
+    const elemento = campo(lado, id)
+    if (!temValor(valor)) {
+        elemento.value = ""
+        return
+    }
+    if (elemento.tagName !== "SELECT") {
+        elemento.value = valor
+        return
+    }
+    const existe = [...elemento.options].some(opcao => opcao.value === String(valor))
+    elemento.value = existe ? String(valor) : (id === "pais" ? OUTROS : "")
 }
 
 // Preenche um lado com um vinho completo (ex.: favorito salvo)
 const preencherComVinho = (lado, vinho) => {
     notaPublico[lado] = null
     campo(lado, "nome").value = vinho.nome || ""
-    campo(lado, vinho.tipo === 0 ? "tipo-branco" : "tipo-tinto").checked = true
-    CAMPOS_NUMERICOS.forEach(id => {
-        campo(lado, id).value = vinho[id] ?? ""
-    })
+    campo(lado, "tipo").value = TIPOS_VINHO[vinho.tipo] ? vinho.tipo : "tinto"
+    CAMPOS_VINHO.forEach(id => definirCampo(lado, id, vinho[id]))
     atualizarLabels(lado)
 }
 
@@ -164,13 +207,13 @@ const preencherComBusca = (lado, dados) => {
         const safra = dados.safra && !String(dados.nome).includes(String(dados.safra)) ? dados.safra : null
         campo(lado, "nome").value = [dados.nome, safra].filter(Boolean).join(" ")
     }
-    if (dados.tipo === 0 || dados.tipo === 1) {
-        campo(lado, dados.tipo === 1 ? "tipo-tinto" : "tipo-branco").checked = true
+    if (TIPOS_VINHO[dados.tipo]) {
+        campo(lado, "tipo").value = dados.tipo
     }
-    // Medidas do rótulo, da base pública ou da ficha técnica (busca na internet)
-    CAMPOS_NUMERICOS.forEach(id => {
-        if (dados[id] !== null && dados[id] !== undefined) {
-            campo(lado, id).value = dados[id]
+    // Características do rótulo, da base pública ou da ficha do vinho (busca na internet)
+    CAMPOS_VINHO.forEach(id => {
+        if (temValor(dados[id])) {
+            definirCampo(lado, id, dados[id])
         }
     })
     atualizarLabels(lado)
@@ -183,13 +226,13 @@ const preencherComBusca = (lado, dados) => {
     }
     if (daFicha.length) {
         const nomes = daFicha.map(id => NOMES_CAMPOS[id] || id).join(", ")
-        texto += ` Da ficha técnica: ${nomes}.`
+        texto += ` Da ficha do vinho: ${nomes}.`
     }
     if (dados.aviso) {
         texto += ` ${dados.aviso}`
     }
-    if (dados.tipo === null || dados.tipo === undefined) {
-        texto += " Confira o tipo (tinto/branco)."
+    if (!TIPOS_VINHO[dados.tipo]) {
+        texto += " Confira o tipo do vinho."
     }
     mostrarAviso(lado, texto)
     mostrarFontesFicha(lado, dados.fontes || [])
@@ -198,31 +241,32 @@ const preencherComBusca = (lado, dados) => {
     }
 }
 
-const temDadosLaboratorio = (vinho) => CAMPOS_FICHA.some(id => vinho[id] !== undefined)
+// Corpo e acidez quase nunca estão no rótulo: sem eles, vale procurar a ficha do vinho
+const temDadosDaFicha = (vinho) => CAMPOS_SO_DA_FICHA.some(id => vinho[id] !== undefined)
 
-// Preenche só os campos de laboratório que estão vazios com o que veio da ficha técnica
+// Preenche só os campos vazios com o que veio da ficha do vinho
 const aplicarFicha = (lado, dados) => {
     notaPublico[lado] = notaPublicoDe(dados)
     const preenchidos = []
-    CAMPOS_FICHA.forEach(id => {
-        if (dados[id] !== null && dados[id] !== undefined && campo(lado, id).value === "") {
-            campo(lado, id).value = dados[id]
+    CAMPOS_VINHO.forEach(id => {
+        if (temValor(dados[id]) && campo(lado, id).value === "") {
+            definirCampo(lado, id, dados[id])
             preenchidos.push(NOMES_CAMPOS[id] || id)
         }
     })
     atualizarLabels(lado)
     const texto = preenchidos.length
-        ? `Ficha técnica encontrada: ${preenchidos.join(", ")}. ${dados.aviso || ""}`
-        : `${dados.aviso || "Ficha técnica não encontrada."} Os dados de laboratório serão estimados pelo modelo.`
+        ? `Ficha do vinho encontrada: ${preenchidos.join(", ")}. ${dados.aviso || ""}`
+        : `${dados.aviso || "Ficha do vinho não encontrada."} O que faltar será estimado pelo modelo.`
     mostrarAviso(lado, texto.trim())
     mostrarFontesFicha(lado, dados.fontes || [])
 }
 
-// Antes de o modelo estimar: se o vinho tem nome e nenhum dado de laboratório,
-// pesquisa a ficha técnica no Gemini (uma vez por nome)
+// Antes de o modelo estimar: se o vinho tem nome e não tem corpo nem acidez,
+// pesquisa a ficha do vinho no Gemini (uma vez por nome)
 const consultarFichaSeVazio = async (lado) => {
     const vinho = lerFormulario(lado)
-    if (!vinho.nome || temDadosLaboratorio(vinho) || fichaConsultada[lado] === vinho.nome) {
+    if (!vinho.nome || temDadosDaFicha(vinho) || fichaConsultada[lado] === vinho.nome) {
         return
     }
     fichaConsultada[lado] = vinho.nome
@@ -231,15 +275,17 @@ const consultarFichaSeVazio = async (lado) => {
         const dados = await chamarApi("/vinhos/ficha", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ nome: vinho.nome, tipo: vinho.tipo, alcool: vinho.alcool }),
+            body: JSON.stringify({
+                nome: vinho.nome, tipo: vinho.tipo, pais: vinho.pais, uva: vinho.uva, alcool: vinho.alcool,
+            }),
         })
         aplicarFicha(lado, dados)
     } catch (erro) {
-        mostrarAviso(lado, `Não foi possível buscar a ficha técnica (${erro.message}). Os dados serão estimados.`)
+        mostrarAviso(lado, `Não foi possível buscar a ficha do vinho (${erro.message}). O que faltar será estimado.`)
     }
 }
 
-// Lista as páginas usadas na busca da ficha técnica. Monta os links com o DOM
+// Lista as páginas usadas na busca da ficha do vinho. Monta os links com o DOM
 // (textContent) e só aceita https, para um título ou endereço vindo de fora
 // não conseguir injetar HTML ou javascript na página.
 const mostrarFontesFicha = (lado, fontes) => {
@@ -316,11 +362,11 @@ const compararVinhos = async (evento) => {
     botao.disabled = true
 
     try {
-        // 1) Gemini antes do modelo: completa os vinhos sem nenhum dado de laboratório
+        // 1) Gemini antes do modelo: completa os vinhos sem corpo nem acidez
         iniciarEspera(botao, MENSAGENS_ESPERA.ficha)
         await Promise.all(Object.keys(LADOS).map(consultarFichaSeVazio))
 
-        // 2) Comparação com o que foi informado + o que veio da ficha técnica
+        // 2) Comparação com o que foi informado + o que veio da ficha do vinho
         iniciarEspera(botao, MENSAGENS_ESPERA.comparar)
         const apreciado = lerFormulario("apreciado")
         const experimentar = lerFormulario("experimentar")
@@ -338,18 +384,16 @@ const compararVinhos = async (evento) => {
     }
 }
 
-// Valor informado ou, em cinza, o valor que o modelo estimou para o campo vazio
+// Valor informado ou, em cinza, o valor que o modelo estimou para o número vazio
+// (país, uva e elaboração vazios o modelo não estima: decide sem eles)
 const formatarValor = (atributo, valor, avaliacao) => {
-    if (atributo === "tipo") {
-        return valor === 1 ? "Tinto" : "Branco"
-    }
     if (temValor(valor)) {
-        return escaparHtml(formatarNumero(valor))
+        return escaparHtml(textoAtributo(atributo, valor))
     }
     const estimado = (avaliacao.valores_estimados || {})[atributo]
     return temValor(estimado)
-        ? `<span class="text-muted fst-italic">~${formatarNumero(estimado)} (estimado)</span>`
-        : '<span class="text-muted">-</span>'
+        ? `<span class="text-muted fst-italic">~${escaparHtml(textoAtributo(atributo, estimado))} (estimado)</span>`
+        : '<span class="text-muted">não informado</span>'
 }
 
 const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
@@ -363,7 +407,7 @@ const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
     resAfinidade.textContent = `${afinidade}%`
     barraAfinidade.style.width = `${afinidade}%`
 
-    // Nomes, previsão dos especialistas e nota do público no topo da tabela
+    // Nomes, previsão do modelo e nota do público no topo da tabela
     let html = `
         <tr>
             <th scope="row">Nome</th>
@@ -371,7 +415,7 @@ const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
             <td class="text-center">${escaparHtml(experimentar.nome || "Sem nome")}</td>
         </tr>
         <tr class="linha-qualidade">
-            <th scope="row">Previsão dos especialistas</th>
+            <th scope="row">Previsão do modelo</th>
             <td class="text-center">${htmlQualidade(resultado.apreciado)}</td>
             <td class="text-center">${htmlQualidade(resultado.experimentar)}</td>
         </tr>`
@@ -400,9 +444,9 @@ const mostrarResultadoComparacao = (resultado, apreciado, experimentar) => {
         ...resultado.experimentar.campos_estimados,
     ])
     resEstimados.textContent = estimados.size
-        ? `${estimados.size} atributo(s) foram estimados a partir de vinhos parecidos do dataset. ` +
+        ? `${estimados.size} característica(s) foram estimadas a partir de vinhos parecidos do dataset. ` +
           "Quanto mais dados reais, mais confiável o resultado."
-        : "Todos os dados foram informados por você."
+        : "Álcool, corpo e acidez foram informados nos dois vinhos."
 
     cardResultado.scrollIntoView({ behavior: "smooth" })
 }
@@ -416,7 +460,7 @@ const salvarFavoritos = (favoritos) => {
 }
 
 const descreverVinho = (vinho) => {
-    const tipo = vinho.tipo === 1 ? "Tinto" : "Branco"
+    const tipo = textoAtributo("tipo", vinho.tipo)
     const alcool = vinho.alcool !== undefined ? ` · ${vinho.alcool}%` : ""
     return `${vinho.nome || "Sem nome"} (${tipo}${alcool})`
 }
@@ -463,7 +507,7 @@ const renderizarFavoritos = () => {
     }
     let html = ""
     favoritos.forEach((vinho, indice) => {
-        const tipo = vinho.tipo === 1 ? "Tinto" : "Branco"
+        const tipo = escaparHtml(textoAtributo("tipo", vinho.tipo))
         const alcool = vinho.alcool !== undefined ? ` · ${vinho.alcool}%` : ""
         html += `
             <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -494,9 +538,9 @@ const removerFavorito = (indice) => {
 // ---------- Inicialização ----------
 
 // Vinho escolhido na tela "Procurar vinhos": entra como "Vinho que quero experimentar".
-// Os dados vieram da busca, por isso a ficha técnica dele não é pesquisada de novo.
+// Os dados vieram da busca, por isso a ficha dele não é pesquisada de novo.
 const receberVinhoDaBusca = (vinho) => {
-    const camposDaBusca = CAMPOS_FICHA.filter(id => vinho[id] !== null && vinho[id] !== undefined)
+    const camposDaBusca = CAMPOS_VINHO.filter(id => temValor(vinho[id]))
     preencherComBusca("experimentar", { ...vinho, campos_ficha_tecnica: camposDaBusca })
     fichaConsultada.experimentar = campo("experimentar", "nome").value.trim()
     mostrarToast("Vinho da busca carregado. Agora preencha o vinho que você aprecia.")

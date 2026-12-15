@@ -7,7 +7,8 @@
 - Texto (rota /vinhos/busca, tela "Procurar vinhos") -> Open Food Facts + Gemini com Google Search,
   sem repetidos; a rota classifica cada vinho com o modelo.
 - Foto do rótulo -> Google Gemini (lê o texto do rótulo e devolve JSON) e, em seguida,
-  Gemini + Google Search procuram a ficha técnica do vinho para preencher os dados de laboratório.
+  Gemini + Google Search procuram a ficha do vinho para preencher as características que faltam
+  (país, uva, elaboração, álcool, corpo e acidez).
   Sem GEMINI_API_KEY no .env, devolve uma leitura simulada para o MVP
   continuar funcionando (o front mostra o aviso).
 """
@@ -16,13 +17,13 @@ import logging
 import os
 import re
 import time
-import unicodedata
 from urllib.parse import urlparse
 
 import requests
 
 import constantes as const
 import modelo
+from modelo import normalizar
 
 logger = logging.getLogger(__name__)
 
@@ -31,43 +32,60 @@ class ErroBusca(Exception):
     """Erro ao consultar um serviço externo (vira 502/504 na rota)."""
 
 
-# Palavras que indicam a cor do vinho no nome ou nas categorias (sem acentos, minúsculas).
-# Rosé e espumante ficam sem tipo de propósito: o dataset só tem tintos e brancos.
+# Palavras que indicam o tipo do vinho no nome ou nas categorias (sem acentos, minúsculas).
+# Conferidas nesta ordem: "espumante rosé" é espumante e "porto tawny" é fortificado.
+PALAVRAS_TIPO = {
+    "espumante": {"espumante", "sparkling", "prosecco", "champagne", "cava", "frisante", "spumante", "cremant",
+                  "brut", "asti"},
+    "fortificado": {"porto", "port", "tawny", "madeira", "marsala", "jerez", "sherry", "xerez", "fortificado",
+                    "fortified", "licoroso"},
+    "sobremesa": {"sobremesa", "dessert", "sauternes", "tokaji", "icewine", "eiswein", "passito"},
+    "rose": {"rose", "rosado", "rosato"},
+}
+FRASES_SOBREMESA = ("colheita tardia", "late harvest", "vendange tardive")
 PALAVRAS_TINTO = {"tinto", "tinta", "red", "rouge", "rosso", "malbec", "cabernet", "merlot", "syrah", "shiraz",
                   "tannat", "carmenere", "tempranillo", "sangiovese", "nebbiolo", "zinfandel", "primitivo",
                   "touriga", "bonarda", "montepulciano", "grenache", "garnacha", "pinotage", "vinhao", "barbera"}
 PALAVRAS_BRANCO = {"branco", "white", "blanc", "bianco", "blanco", "chardonnay", "riesling", "alvarinho",
                    "albarino", "loureiro", "viognier", "chenin", "moscato", "torrontes", "gewurztraminer",
                    "grigio", "gris", "semillon", "verdejo", "arinto", "trebbiano"}
-PALAVRAS_FORA_DO_DATASET = {"rose", "rosado", "rosato", "espumante", "sparkling", "prosecco", "champagne",
-                            "cava", "frisante", "spumante", "cremant", "dealcoholized", "dealcoholised",
-                            "desalcoolizado", "alkoholfrei", "gluhwein", "gluehwein", "culinario", "cooking"}
+PALAVRAS_FORA_DO_DATASET = {"dealcoholized", "dealcoholised", "desalcoolizado", "alkoholfrei", "gluhwein",
+                            "gluehwein", "culinario", "cooking"}
 FRASES_SEM_ALCOOL = ("alcohol free", "sem alcool", "sin alcohol", "non alcoholic", "zero alcool")
+
+# Categorias do Open Food Facts, na mesma ordem de conferência (ex.: "en:sparkling-wines")
+CATEGORIAS_OPEN_FOOD_FACTS = {"sparkling-wines": "espumante", "fortified-wines": "fortificado",
+                              "dessert-wines": "sobremesa", "rose-wines": "rose",
+                              "red-wines": "tinto", "white-wines": "branco"}
 
 
 def tipo_pelo_texto(*textos):
-    """Deduz 1 (tinto) / 0 (branco) pelo nome e pelas categorias do vinho.
-    Retorna None se for rosé/espumante, se não houver pista ou se as pistas se contradisserem."""
+    """Deduz o tipo (tinto, branco, rose, espumante, sobremesa ou fortificado) pelo nome e pelas categorias.
+    Retorna None se for vinho sem álcool ou culinário, se não houver pista ou se tinto e branco se contradisserem."""
     texto = normalizar(" ".join(str(t) for t in textos if t))
     palavras = set(texto.split())
     if palavras & PALAVRAS_FORA_DO_DATASET or any(frase in texto for frase in FRASES_SEM_ALCOOL):
         return None
+    for tipo, palavras_do_tipo in PALAVRAS_TIPO.items():
+        if palavras & palavras_do_tipo:
+            return tipo
+    if any(frase in texto for frase in FRASES_SOBREMESA):
+        return "sobremesa"
     tinto, branco = bool(palavras & PALAVRAS_TINTO), bool(palavras & PALAVRAS_BRANCO)
     if tinto != branco:
-        return 1 if tinto else 0
-    # Vinho verde sem cor no nome: a grande maioria é branco (é também a região do dataset)
+        return "tinto" if tinto else "branco"
+    # Vinho verde sem cor no nome: a grande maioria é branco
     if not tinto and "vinho verde" in texto:
-        return 0
+        return "branco"
     return None
 
 
 def tipo_pelas_categorias(categorias, nome=None):
-    """Converte as categorias do Open Food Facts em 1 (tinto) / 0 (branco).
-    Muitos produtos só têm a categoria genérica "en:wines": aí a cor vem do nome."""
-    if any("red-wine" in c for c in categorias):
-        return 1
-    if any("white-wine" in c for c in categorias):
-        return 0
+    """Converte as categorias do Open Food Facts no tipo do vinho.
+    Muitos produtos só têm a categoria genérica "en:wines": aí o tipo vem do nome."""
+    for categoria_off, tipo in CATEGORIAS_OPEN_FOOD_FACTS.items():
+        if any(categoria_off in c for c in categorias):
+            return tipo
     # "en:rose-wines" vira "en rose wines": as palavras soltas entram na busca por pistas
     return tipo_pelo_texto(nome, *[c.replace("-", " ") for c in categorias])
 
@@ -75,15 +93,14 @@ def tipo_pelas_categorias(categorias, nome=None):
 def buscar_por_codigo(codigo):
     """Consulta o Open Food Facts pelo código de barras.
 
-    Retorna um dicionário no formato do VinhoEncontradoSchema ou None
-    se o produto não existir na base.
+    Retorna um dicionário com os dados do vinho ou None se o produto não existir na base.
     """
     url = const.URL_OPEN_FOOD_FACTS.format(codigo=codigo)
     try:
         resposta = requests.get(
             url,
             headers={"User-Agent": const.USER_AGENT},
-            params={"fields": "product_name,brands,countries,categories_tags,nutriments"},
+            params={"fields": "product_name,brands,categories_tags,nutriments"},
             timeout=const.TIMEOUT_API_SEGUNDOS,
         )
     except requests.Timeout as erro:
@@ -103,63 +120,62 @@ def buscar_por_codigo(codigo):
     produto = dados.get("product", {})
     nutrientes = produto.get("nutriments", {})
 
-    # Açúcar vem em g/100 mL; o dataset usa g/L (multiplica por 10)
-    acucar = nutrientes.get("sugars_100g")
-    acucar = round(float(acucar) * 10, 2) if acucar is not None else None
-
-    alcool = nutrientes.get("alcohol_100g", nutrientes.get("alcohol"))
-    alcool = float(alcool) if alcool not in (None, "") else None
-
+    # O país do Open Food Facts é onde o vinho é vendido, não onde foi feito: a origem vem da ficha
     vinho = {
         "nome": produto.get("product_name") or None,
         "produtor": produto.get("brands") or None,
-        "pais": produto.get("countries") or None,
         "tipo": tipo_pelas_categorias(produto.get("categories_tags", []), produto.get("product_name")),
-        "alcool": alcool,
-        "acucar_residual": acucar,
         "fonte": "Open Food Facts",
+        **validar_caracteristicas({"alcool": nutrientes.get("alcohol_100g", nutrientes.get("alcohol"))}),
     }
-    # O Open Food Facts quase nunca traz análise laboratorial: busca a ficha técnica do vinho
-    return estimar_acucar(completar_com_ficha_tecnica(vinho, extras={"codigo_barras": codigo}))
+    # O Open Food Facts quase nunca traz uva, corpo e acidez: busca a ficha do vinho
+    return completar_com_ficha_tecnica(vinho, extras={"codigo_barras": codigo})
 
 
-# Atributos de laboratório do dataset (Wine Quality), com as unidades que o modelo espera
-CAMPOS_LABORATORIO = ["acucar_residual", "acidez_fixa", "ph"]
+# Características que a ficha do vinho pode preencher (as do modelo, menos o tipo)
+CAMPOS_FICHA = ["pais", "uva", "elaboracao", "alcool", "corpo", "acidez"]
 
-PROMPT_ROTULO = """
+# Como o Gemini deve responder cada característica (igual ao notebook, seção 4.1)
+FORMATO_CARACTERISTICAS = """
+- pais: código ISO de 2 letras do país onde o vinho foi produzido (ex.: "AR", "BR", "FR").
+- uva: nome da uva principal (ex.: "Malbec").
+- elaboracao: "varietal" se for feito de uma uva só, "blend" se for um corte de uvas.
+- alcool: teor alcoólico, % vol.
+- corpo: 1 (muito leve), 2 (leve), 3 (médio), 4 (encorpado) ou 5 (muito encorpado).
+- acidez: 1 (baixa), 2 (média) ou 3 (alta).
+"""
+
+TIPOS_GEMINI = '"tinto", "branco", "rose", "espumante", "sobremesa" ou "fortificado"'
+
+PROMPT_ROTULO = f"""
 Você recebe a foto do rótulo de uma garrafa de vinho.
 Responda SOMENTE um JSON com as chaves:
-nome (string), produtor (string), pais (string), regiao (string), uva (string), safra (inteiro),
-tipo (1 para tinto, 0 para branco, null se rosé/espumante/desconhecido),
-alcool (número, % vol.), acucar_residual (número em g/L, só se estiver escrito),
-classificacao_acucar (string: "seco", "meio seco", "suave" ou "doce", exatamente como escrito no rótulo).
+nome (string), produtor (string), regiao (string), safra (inteiro),
+tipo ({TIPOS_GEMINI}; null se não for vinho, se for sem álcool ou desconhecido)
+e as características abaixo:
+{FORMATO_CARACTERISTICAS}
 Use null para o que não estiver visível no rótulo. Não invente valores.
 """
 
 PROMPT_PESQUISA_FICHA = """
-Pesquise no Google a ficha técnica (análise laboratorial) deste vinho e diga quais valores ela publica:
+Pesquise no Google este vinho e diga quais características as páginas sobre ele publicam:
 {descricao}
 
-Faça pelo menos duas pesquisas, por exemplo "<nome> <safra> ficha técnica" e
-"<nome> <safra> technical sheet pH residual sugar". Priorize o site do produtor e PDFs de ficha técnica.
-Se não achar a safra informada, use a safra mais próxima do mesmo vinho e diga qual foi.
+Faça pelo menos duas pesquisas, por exemplo "<nome> <safra> ficha técnica" e "<nome> vivino".
+Priorize o site do produtor, fichas técnicas e páginas de lojas e do Vivino sobre este vinho.
 
-Relate, para cada valor encontrado, o número, a unidade exatamente como publicada e a página de onde veio:
-teor alcoólico, açúcar residual, acidez total e pH. Não estime nem use valores de outros vinhos.
+Relate, para cada característica encontrada, o valor exatamente como publicado e a página de onde veio:
+país de origem, uva principal, se é varietal (uma uva) ou blend (corte de uvas), teor alcoólico,
+corpo (de muito leve a muito encorpado) e acidez (baixa, média ou alta). Não estime nem use dados de outros vinhos.
 Se alguma página publicar a nota média dada pelo público (consumidores) a este vinho, como a do Vivino,
 relate a nota, a escala (ex.: de 1 a 5) e o site.
 """
 
 PROMPT_EXTRAIR_FICHA = """
-Abaixo está um relatório de pesquisa sobre a ficha técnica de um vinho.
+Abaixo está um relatório de pesquisa sobre as características de um vinho.
 Extraia SOMENTE os valores que o relatório afirma terem sido publicados para este vinho
-e responda SOMENTE um JSON com as chaves abaixo, convertendo para estas unidades:
-- alcool: % vol.
-- acidez_fixa: g/L de ácido tartárico. Se só houver "acidez total", use esse valor.
-  Se a acidez estiver em g/L de ácido sulfúrico (H2SO4), multiplique por 1,53.
-- acucar_residual: g/L.
-- ph: pH.
-- safra_encontrada: inteiro, a safra da ficha técnica usada (ou null).
+e responda SOMENTE um JSON com as chaves abaixo:
+{formato}
 - nota_publico: número, a nota média dada pelo público (ex.: Vivino), ou null.
 - nota_publico_escala: 5 ou 100, a nota máxima da escala usada.
 - nota_publico_fonte: string, o nome do site da nota (ex.: "Vivino").
@@ -173,21 +189,22 @@ RELATÓRIO:
 
 PROMPT_IDENTIFICAR_CODIGO = """
 Pesquise no Google o código de barras (EAN/GTIN) {codigo} e descubra a qual produto ele pertence.
-Se for um vinho, diga o nome completo, o produtor, o país, a safra (se houver), se é tinto, branco,
-rosé ou espumante, se é seco, meio seco ou suave, e o teor alcoólico, citando as páginas onde encontrou. Se o código não for de um vinho
-ou não for encontrado, diga isso claramente. Não adivinhe.
+Se for um vinho, diga o nome completo, o produtor, o país de origem, a uva principal, a safra (se houver),
+se é tinto, branco, rosé, espumante, de sobremesa ou fortificado (como o vinho do Porto) e o teor alcoólico,
+citando as páginas onde encontrou. Se o código não for de um vinho ou não for encontrado, diga isso claramente.
+Não adivinhe.
 """
 
-PROMPT_EXTRAIR_IDENTIFICACAO = """
+PROMPT_EXTRAIR_IDENTIFICACAO = f"""
 Abaixo está um relatório de pesquisa sobre um código de barras.
 Responda SOMENTE um JSON com as chaves:
-e_vinho (true/false), nome (string), produtor (string), pais (string), safra (inteiro),
-tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (número, % vol.),
-classificacao_acucar (string: "seco", "meio seco", "suave" ou "doce", se o relatório disser).
+e_vinho (true/false), nome (string), produtor (string), safra (inteiro),
+tipo ({TIPOS_GEMINI}; null se desconhecido),
+pais (código ISO de 2 letras do país de origem), uva (string, a uva principal), alcool (número, % vol.).
 Use null para o que o relatório não trouxer. Não acrescente nada que não esteja no relatório.
 
 RELATÓRIO:
-{relatorio}
+{{relatorio}}
 """
 
 
@@ -227,11 +244,11 @@ def para_numero(valor):
     return None
 
 
-def validar_laboratorio(dados):
-    """Mantém só os valores numéricos dentro dos limites aceitos pelo modelo.
-    Um número fora da faixa (ex.: pH 35) é descartado em vez de ir para a predição."""
+def validar_caracteristicas(dados):
+    """Mantém só as características com valor aceito pelo VinhoSchema.
+    Um valor fora da faixa (ex.: corpo 7 ou álcool 95%) é descartado em vez de ir para a predição."""
     validos = {}
-    for campo in CAMPOS_LABORATORIO + ["alcool"]:
+    for campo in ("alcool", "corpo", "acidez"):
         valor = para_numero(dados.get(campo))
         if valor is None:
             continue
@@ -239,8 +256,26 @@ def validar_laboratorio(dados):
         if (minimo is not None and valor < minimo) or (maximo is not None and valor > maximo):
             logger.warning("Valor fora da faixa descartado: %s=%s", campo, valor)
             continue
-        validos[campo] = round(float(valor), 4)
+        validos[campo] = round(valor, 1) if campo == "alcool" else int(round(valor))
+
+    # País: código de 2 letras (ou nome em inglês de um país que o modelo conhece)
+    pais = str(dados.get("pais") or "").strip()
+    if re.fullmatch(r"[A-Za-z]{2}", pais):
+        validos["pais"] = pais.upper()
+    elif pais:
+        validos["pais"] = modelo.normalizar_pais(pais)
+
+    uva = dados.get("uva")
+    if isinstance(uva, str) and uva.strip():
+        validos["uva"] = uva.strip()[:60]
+    if dados.get("elaboracao") in const.ELABORACOES:
+        validos["elaboracao"] = dados["elaboracao"]
     return validos
+
+
+def validar_tipo(tipo, *textos):
+    """Tipo informado pelo Gemini, se for um dos aceitos; senão, deduzido pelo nome."""
+    return tipo if tipo in const.TIPOS else tipo_pelo_texto(*textos)
 
 
 def validar_nota_publico(dados):
@@ -265,7 +300,7 @@ def descrever_vinho(vinho):
         f"Região: {vinho.get('regiao') or 'desconhecida'}",
         f"Uva: {vinho.get('uva') or 'desconhecida'}",
         f"Safra: {vinho.get('safra') or 'desconhecida'}",
-        f"Tipo: {dict([(1, 'tinto'), (0, 'branco')]).get(vinho.get('tipo'), 'desconhecido')}",
+        f"Tipo: {vinho.get('tipo') or 'desconhecido'}",
     ]
     if vinho.get("codigo_barras"):
         partes.append(f"Código de barras (EAN): {vinho['codigo_barras']}")
@@ -287,7 +322,7 @@ def fontes_da_busca(resposta):
 
 
 def buscar_ficha_tecnica(cliente, types, vinho):
-    """Busca os dados de laboratório do vinho em duas etapas:
+    """Busca as características do vinho em duas etapas:
     1) pesquisa com Google Search (texto livre: pedir JSON aqui faz o modelo pular a busca);
     2) extração do relatório para JSON, sem internet, só com o que o relatório traz.
     Retorna (valores validados, fontes, observação, nota do público)."""
@@ -304,16 +339,16 @@ def buscar_ficha_tecnica(cliente, types, vinho):
 
     extracao = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
-        contents=PROMPT_EXTRAIR_FICHA.format(relatorio=pesquisa.text or ""),
+        contents=PROMPT_EXTRAIR_FICHA.format(formato=FORMATO_CARACTERISTICAS, relatorio=pesquisa.text or ""),
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
     dados = extrair_json(extracao.text or "")
-    return validar_laboratorio(dados), fontes, dados.get("observacao"), validar_nota_publico(dados)
+    return validar_caracteristicas(dados), fontes, dados.get("observacao"), validar_nota_publico(dados)
 
 
 def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
-    """Preenche os dados de laboratório de um vinho já identificado (pelo rótulo ou pelo
-    código de barras) com a ficha técnica encontrada na internet.
+    """Preenche as características de um vinho já identificado (pelo rótulo ou pelo
+    código de barras) com a ficha do vinho encontrada na internet.
 
     O que já está no vinho tem prioridade: a ficha só preenche campos vazios.
     Sem chave do Gemini, sem nome do vinho ou com a busca desligada, devolve o vinho como veio.
@@ -332,42 +367,24 @@ def completar_com_ficha_tecnica(vinho, cliente=None, types=None, extras=None):
     vinho["ficha_consultada"] = True
     contexto = {**vinho, **(extras or {})}
     try:
-        laboratorio, fontes, observacao, nota = buscar_ficha_tecnica(cliente, types, contexto)
+        caracteristicas, fontes, observacao, nota = buscar_ficha_tecnica(cliente, types, contexto)
     except Exception:  # a busca é um extra: se falhar, os dados já encontrados continuam valendo
         logger.exception("Erro ao buscar a ficha técnica")
         vinho["aviso"] = const.MSG_FICHA_NAO_ENCONTRADA
         return vinho
 
-    for campo, valor in laboratorio.items():
+    for campo, valor in caracteristicas.items():
         if vinho.get(campo) is None:
             vinho[campo] = valor
             vinho["campos_ficha_tecnica"].append(campo)
     vinho["fontes"] = fontes
     vinho.update(nota)  # nota do público, se alguma página publicou
-    # O aviso só fala em "dados de laboratório" se algum deles veio mesmo da ficha
-    if any(campo in CAMPOS_LABORATORIO for campo in vinho["campos_ficha_tecnica"]):
+    if vinho["campos_ficha_tecnica"]:
         vinho["aviso"] = const.MSG_FICHA_ENCONTRADA
-    elif vinho["campos_ficha_tecnica"]:
-        vinho["aviso"] = const.MSG_FICHA_SO_ALCOOL
     else:
         vinho["aviso"] = observacao or const.MSG_FICHA_NAO_ENCONTRADA
     logger.info("Ficha técnica: %d campos preenchidos, %d fontes",
                 len(vinho["campos_ficha_tecnica"]), len(fontes))
-    return vinho
-
-
-def estimar_acucar(vinho, classificacao=None):
-    """Depois da ficha técnica: se o açúcar continua vazio e o rótulo (ou o nome) traz a
-    classificação de doçura, preenche o valor típico dela e avisa que é uma estimativa."""
-    if vinho.get("acucar_residual") is not None:
-        return vinho
-    encontrada = modelo.classificacao_acucar(classificacao, vinho.get("nome"))
-    if encontrada is None:
-        return vinho
-    valor = const.ACUCAR_POR_CLASSIFICACAO[encontrada]
-    vinho["acucar_residual"] = valor
-    aviso = const.MSG_ACUCAR_PELA_CLASSIFICACAO.format(valor=valor, classificacao=encontrada)
-    vinho["aviso"] = f"{vinho['aviso']} {aviso}" if vinho.get("aviso") else aviso
     return vinho
 
 
@@ -410,27 +427,24 @@ def identificar_por_codigo(codigo):
 
     if not dados.get("e_vinho") or not dados.get("nome"):
         return None
-    tipo = dados.get("tipo") if dados.get("tipo") in (0, 1) else None
     vinho = {
         "nome": dados.get("nome"),
         "produtor": dados.get("produtor"),
-        "pais": dados.get("pais"),
         "safra": dados.get("safra") if isinstance(dados.get("safra"), int) else None,
-        "tipo": tipo,
-        "alcool": validar_laboratorio({"alcool": dados.get("alcool")}).get("alcool"),
+        "tipo": validar_tipo(dados.get("tipo"), dados.get("nome")),
         "fonte": "Busca do código de barras na internet (Gemini)",
+        **validar_caracteristicas({c: dados.get(c) for c in ("pais", "uva", "alcool")}),
     }
     vinho = completar_com_ficha_tecnica(vinho, cliente, types, extras={"codigo_barras": codigo})
-    vinho = estimar_acucar(vinho, dados.get("classificacao_acucar"))
     # As páginas que identificaram o vinho também são fontes
     vinho["fontes"] = (fontes + vinho["fontes"])[:const.MAX_FONTES_FICHA]
     return vinho
 
 
 def buscar_ficha(vinho):
-    """Busca só a ficha técnica de um vinho digitado pelo usuário (rota /vinhos/ficha).
-    É chamada antes de comparar, quando o vinho não tem nenhum dado de laboratório."""
-    resultado = {chave: vinho.get(chave) for chave in ("nome", "produtor", "safra", "tipo", "alcool")}
+    """Busca só a ficha de um vinho digitado pelo usuário (rota /vinhos/ficha).
+    É chamada antes de comparar, quando faltam características ao vinho."""
+    resultado = {chave: vinho.get(chave) for chave in ("nome", "produtor", "safra", "tipo", "pais", "uva", "alcool")}
     resultado["fonte"] = "Ficha técnica (Gemini)"
     resultado = completar_com_ficha_tecnica(resultado)
     if not resultado["ficha_consultada"]:
@@ -439,8 +453,8 @@ def buscar_ficha(vinho):
 
 
 def ler_rotulo(imagem_bytes, mime_type):
-    """Lê o rótulo com o Gemini e, se achar o nome do vinho, busca a ficha técnica
-    (dados de laboratório) na internet. Sem chave configurada, devolve dados simulados."""
+    """Lê o rótulo com o Gemini e, se achar o nome do vinho, busca a ficha do vinho na internet
+    para completar as características. Sem chave configurada, devolve dados simulados."""
     chave = os.getenv("GEMINI_API_KEY")
     if not chave:
         logger.warning("GEMINI_API_KEY ausente: usando leitura simulada")
@@ -468,14 +482,18 @@ def ler_rotulo(imagem_bytes, mime_type):
         logger.exception("Erro ao chamar o Gemini")
         raise ErroBusca(str(erro)) from erro
 
-    chaves = ["nome", "produtor", "pais", "safra", "tipo", "alcool", "acucar_residual"]
-    vinho = {chave: dados.get(chave) for chave in chaves}
-    vinho["fonte"] = "Leitura do rótulo (Gemini)"
+    safra = para_numero(dados.get("safra"))
+    vinho = {
+        "nome": dados.get("nome"),
+        "produtor": dados.get("produtor"),
+        "safra": int(safra) if safra and 1900 <= safra <= 2100 else None,
+        "tipo": validar_tipo(dados.get("tipo"), dados.get("nome")),
+        "fonte": "Leitura do rótulo (Gemini)",
+        **validar_caracteristicas(dados),
+    }
 
-    # 2) Ficha técnica: completa os dados de laboratório que o rótulo não traz
-    extras = {"regiao": dados.get("regiao"), "uva": dados.get("uva")}
-    vinho = completar_com_ficha_tecnica(vinho, cliente, types, extras)
-    return estimar_acucar(vinho, dados.get("classificacao_acucar"))
+    # 2) Ficha do vinho: completa as características que o rótulo não traz
+    return completar_com_ficha_tecnica(vinho, cliente, types, extras={"regiao": dados.get("regiao")})
 
 
 def leitura_simulada():
@@ -483,11 +501,11 @@ def leitura_simulada():
     return {
         "nome": "Vinho de demonstração",
         "produtor": "Prova Virtual",
-        "pais": "Portugal",
+        "pais": "PT",
+        "uva": "Touriga Nacional",
         "safra": 2022,
-        "tipo": 1,
+        "tipo": "tinto",
         "alcool": 13.5,
-        "acucar_residual": None,
         "fonte": "Simulação",
         "aviso": const.MSG_DADOS_SIMULADOS,
     }
@@ -498,41 +516,35 @@ def leitura_simulada():
 # ---------------------------------------------------------------------------
 
 PROMPT_PESQUISA_LISTA = """
-Pesquise no Google vinhos reais, tintos ou brancos, que correspondam a esta busca: "{termo}".
-Liste até {limite} vinhos diferentes. Para cada um, diga o nome completo, o produtor, o país, a safra,
-se é tinto ou branco, se é seco, meio seco ou suave, o teor alcoólico e o endereço (URL completa) da página oficial do vinho no site do
-produtor ou de uma loja onde ele é vendido. Procure também a ficha técnica do produtor e relate os valores de
-laboratório publicados (açúcar residual, acidez total e pH), com a unidade exatamente como publicada,
-e a nota média dada pelo público (consumidores), como a do Vivino, com a escala e o site.
+Pesquise no Google vinhos reais que correspondam a esta busca: "{termo}".
+Liste até {limite} vinhos diferentes. Para cada um, diga o nome completo, o produtor, o país de origem, a safra,
+se é tinto, branco, rosé, espumante, de sobremesa ou fortificado, e o endereço (URL completa) da página oficial
+do vinho no site do produtor ou de uma loja onde ele é vendido. Relate também as características publicadas:
+uva principal, se é varietal (uma uva) ou blend (corte), teor alcoólico, corpo (de muito leve a muito encorpado)
+e acidez (baixa, média ou alta), e a nota média dada pelo público (consumidores), como a do Vivino,
+com a escala e o site.
 Não invente vinhos nem valores: só o que as páginas encontradas trazem.
 """
 
-PROMPT_EXTRAIR_LISTA = """
+PROMPT_EXTRAIR_LISTA = f"""
 Abaixo está um relatório de pesquisa com uma lista de vinhos.
-Responda SOMENTE um JSON no formato {{"vinhos": [ ... ]}}, um objeto por vinho, com as chaves:
-nome (string), produtor (string), pais (string), safra (inteiro),
-tipo (1 para tinto, 0 para branco, null para rosé/espumante/desconhecido), alcool (% vol.),
-classificacao_acucar (string: "seco", "meio seco", "suave" ou "doce", se o relatório disser),
-acucar_residual (g/L), acidez_fixa (g/L de ácido tartárico; se só houver "acidez total", use esse valor;
-se estiver em g/L de H2SO4, multiplique por 1,53), ph,
+Responda SOMENTE um JSON no formato {{{{"vinhos": [ ... ]}}}}, um objeto por vinho, com as chaves:
+nome (string), produtor (string), safra (inteiro),
+tipo ({TIPOS_GEMINI}; null se desconhecido),
 url_compra (string: a URL completa, começando com https://, da página do vinho no produtor ou numa loja,
 exatamente como está no relatório),
 nota_publico (número: nota média dada pelo público, ex.: Vivino), nota_publico_escala (5 ou 100),
-nota_publico_fonte (string: nome do site da nota).
+nota_publico_fonte (string: nome do site da nota)
+e as características abaixo:
+{FORMATO_CARACTERISTICAS}
 Use null para todo valor que o relatório não traga. Não acrescente nada que não esteja no relatório.
 
 RELATÓRIO:
-{relatorio}
+{{relatorio}}
 """
 
 # Cache em memória: {termo normalizado: (momento, resultado)}. Some quando o servidor reinicia.
 _CACHE_BUSCA = {}
-
-
-def normalizar(texto):
-    """Minúsculas, sem acentos e sem pontuação: "Château Margaux!" -> "chateau margaux"."""
-    texto = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", " ", texto.lower()).strip()
 
 
 def sem_prefixo(valor):
@@ -555,7 +567,7 @@ def buscar_open_food_facts(termo, limite):
             params={
                 "q": f'{termo} categories:"en:wines"',  # só produtos da categoria vinhos
                 "page_size": limite,
-                "fields": "product_name,brands,categories,nutriments,countries",
+                "fields": "product_name,brands,categories,nutriments",
             },
             timeout=const.TIMEOUT_API_SEGUNDOS,
         )
@@ -570,17 +582,13 @@ def buscar_open_food_facts(termo, limite):
         if not nome:
             continue
         nutrientes = produto.get("nutriments") or {}
-        acucar = para_numero(nutrientes.get("sugars_100g"))
         vinho = {
             "nome": nome,
             "produtor": ", ".join(sem_prefixo(m) for m in produto.get("brands") or []) or None,
-            "pais": ", ".join(sem_prefixo(p).title() for p in produto.get("countries") or []) or None,
             "safra": safra_no_nome(nome),
             "tipo": tipo_pelas_categorias(produto.get("categories") or [], nome),
             "fonte": "Open Food Facts",
-            # açúcar vem em g/100 mL; o dataset usa g/L
-            **validar_laboratorio({"alcool": nutrientes.get("alcohol_100g"),
-                                   "acucar_residual": acucar * 10 if acucar is not None else None}),
+            **validar_caracteristicas({"alcool": nutrientes.get("alcohol_100g")}),
         }
         vinhos.append(vinho)
     return vinhos
@@ -637,7 +645,7 @@ def validar_url_compra(url, dominios):
 
 
 def buscar_internet(cliente, types, termo, limite):
-    """Pede ao Gemini, com Google Search, uma lista de vinhos reais com a ficha técnica.
+    """Pede ao Gemini, com Google Search, uma lista de vinhos reais com as características.
     Retorna (vinhos, fontes). Sem páginas de fonte, a lista é descartada (pode ser inventada)."""
     pesquisa = cliente.models.generate_content(
         model=const.MODELO_GEMINI,
@@ -664,16 +672,13 @@ def buscar_internet(cliente, types, termo, limite):
         vinhos.append({
             "nome": str(dados["nome"])[:120],
             "produtor": dados.get("produtor") or None,
-            "pais": dados.get("pais") or None,
             "safra": int(safra) if safra and 1900 <= safra <= 2100 else None,
-            "tipo": dados.get("tipo") if dados.get("tipo") in (0, 1) else tipo_pelo_texto(dados["nome"]),
+            "tipo": validar_tipo(dados.get("tipo"), dados["nome"]),
             "fonte": "Internet (Gemini)",
-            # o modelo usa para estimar o açúcar quando ele não vem na ficha
-            "classificacao_acucar": modelo.classificacao_acucar(dados.get("classificacao_acucar")),
             # 1º o link citado no relatório (se for de um site consultado); 2º o site do produtor
             "url_compra": (validar_url_compra(dados.get("url_compra"), paginas)
                            or site_do_produtor(dados.get("produtor"), paginas)),
-            **validar_laboratorio(dados),
+            **validar_caracteristicas(dados),
             **validar_nota_publico(dados),
         })
     return vinhos, fontes
@@ -686,7 +691,7 @@ def chave_vinho(vinho):
 
 def juntar_sem_repetidos(*listas):
     """Junta as listas das fontes. Se o mesmo vinho aparecer duas vezes, fica o primeiro
-    e ele ganha os campos que só o segundo tinha (ex.: código de barras + dados de laboratório)."""
+    e ele ganha os campos que só o segundo tinha (ex.: álcool do Open Food Facts + uva da internet)."""
     unicos = {}
     for lista in listas:
         for vinho in lista:
@@ -734,7 +739,7 @@ def procurar_vinhos(termo, limite=const.LIMITE_BUSCA_PADRAO):
             logger.exception("Busca na internet falhou")
             avisos.append(const.MSG_BUSCA_INTERNET_FALHOU)
 
-    # A internet vem primeiro: costuma ter mais dados de laboratório
+    # A internet vem primeiro: costuma ter mais características
     resultado = {"vinhos": juntar_sem_repetidos(da_internet, do_off), "fontes": fontes, "avisos": avisos}
     logger.info("Busca: %d do Open Food Facts, %d da internet, %d sem repetidos",
                 len(do_off), len(da_internet), len(resultado["vinhos"]))

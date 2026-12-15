@@ -42,12 +42,16 @@ def dados_invalidos(erro):
 
 @app.get("/modelo")
 def info_modelo():
-    """Informações do modelo embarcado (algoritmo, atributos e métricas do teste)."""
+    """Informações do modelo embarcado: algoritmo, atributos, valores conhecidos de cada categoria
+    (a tela monta as listas de país e uva com eles), cortes das faixas e métricas do teste."""
     meta = modelo.METADADOS
     return {
+        "dataset": meta["dataset"],
         "algoritmo": meta["algoritmo"],
         "atributos": meta["atributos"],
+        "categorias": meta["categorias"],
         "classes": modelo.CLASSES,
+        "cortes": meta["cortes"],
         "metricas_teste": meta["metricas_teste"],
     }, HTTPStatus.OK
 
@@ -74,7 +78,7 @@ def comparacao():
     """Compara o vinho que o usuário aprecia com o vinho que ele quer experimentar."""
     body = ComparacaoSchema.model_validate(request.get_json(silent=True) or {})
     apreciado, experimentar = body.apreciado.model_dump(), body.experimentar.model_dump()
-    # Sem nenhuma medida (ou com álcool fora do dataset) o modelo não deve opinar
+    # Só com o tipo (ou com álcool fora do dataset) o modelo não deve opinar
     for nome_lado, vinho in (("Vinho que eu aprecio", apreciado), ("Vinho que quero experimentar", experimentar)):
         motivo = modelo.motivo_sem_classificacao(vinho)
         if motivo:
@@ -97,10 +101,7 @@ def procurar_vinhos():
     for vinho in encontrados["vinhos"]:
         # cópia: o resultado da busca fica no cache sem alteração
         motivo = modelo.motivo_sem_classificacao(vinho)
-        classificado = {**vinho, "faixa": None, "confianca": None, "campos_estimados": [], "motivo": motivo,
-                        # "seco", "meio seco" ou "suave", da ficha ou do nome (dá o açúcar quando ele falta)
-                        "classificacao_acucar": modelo.classificacao_acucar(vinho.get("classificacao_acucar"),
-                                                                            vinho.get("nome"))}
+        classificado = {**vinho, "faixa": None, "confianca": None, "campos_estimados": [], "motivo": motivo}
         if motivo is None:
             classificado.update(modelo.avaliar_qualidade(vinho))
         vinhos.append(classificado)
@@ -138,14 +139,14 @@ def buscar_por_codigo(codigo):
 
 @app.post("/vinhos/ficha")
 def buscar_ficha():
-    """Pesquisa a ficha técnica (dados de laboratório) de um vinho digitado, antes de o modelo estimar."""
+    """Pesquisa a ficha de um vinho digitado (país, uva, corpo, acidez...), antes de o modelo estimar."""
     body = FichaPedidoSchema.model_validate(request.get_json(silent=True) or {})
     return busca_vinhos.buscar_ficha(body.model_dump()), HTTPStatus.OK
 
 
 @app.post("/vinhos/rotulo")
 def ler_rotulo():
-    """Lê a foto do rótulo e devolve os dados encontrados (nome, tipo, álcool...)."""
+    """Lê a foto do rótulo e devolve os dados encontrados (nome, tipo, país, uva, álcool...)."""
     imagem = request.files.get("imagem")
     if imagem is None or imagem.mimetype not in const.TIPOS_IMAGEM_PERMITIDOS:
         return {"error": const.MSG_IMAGEM_INVALIDA}, HTTPStatus.BAD_REQUEST

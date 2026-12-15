@@ -6,21 +6,21 @@ O Prova Virtual preenche os dados do vinho de três formas:
 
 | Forma de preencher | Serviço | Sem chave | Com a chave do Gemini |
 |---|---|---|---|
-| Código de barras (câmera ou digitado) | [Open Food Facts](https://world.openfoodfacts.org) | ✅ nome, produtor, tipo, álcool, açúcar | ✅ + ficha técnica (dados de laboratório) |
+| Código de barras (câmera ou digitado) | [Open Food Facts](https://world.openfoodfacts.org) | ✅ nome, produtor, tipo, álcool | ✅ + ficha do vinho (país, uva, corpo, acidez...) |
 | QR code | lido no próprio navegador | ✅ funciona | ✅ igual |
-| Foto do rótulo | [Google Gemini](https://ai.google.dev) | ⚠️ vinho de demonstração, com aviso na tela | ✅ leitura real + ficha técnica |
+| Foto do rótulo | [Google Gemini](https://ai.google.dev) | ⚠️ vinho de demonstração, com aviso na tela | ✅ leitura real + ficha do vinho |
 
-O app funciona sem nenhuma chave. A chave do Gemini liga a leitura real do rótulo e a busca da ficha técnica
-(açúcar residual, acidez total e pH) para os vinhos encontrados pela foto **ou** pelo código de barras.
+O app funciona sem nenhuma chave. A chave do Gemini liga a leitura real do rótulo e a busca da ficha do vinho
+(país, uva, elaboração, álcool, corpo e acidez) para os vinhos encontrados pela foto **ou** pelo código de barras.
 
 ---
 
 ## 1. Chave do Google Gemini (foto do rótulo)
 
-O Gemini lê o texto da foto do rótulo e devolve nome, produtor, país, safra, tipo e teor alcoólico.
-Em seguida, com a **busca do Google** (*grounding*), ele procura a **ficha técnica** daquele vinho na internet
-(site do produtor, PDFs de ficha técnica, lojas) para preencher os dados de laboratório que o rótulo não traz:
-açúcar residual, acidez total e pH. A mesma chave serve para as duas etapas.
+O Gemini lê o texto da foto do rótulo e devolve nome, produtor, país, uva, safra, tipo e teor alcoólico.
+Em seguida, com a **busca do Google** (*grounding*), ele procura a **ficha** daquele vinho na internet
+(site do produtor, fichas técnicas, lojas, Vivino) para preencher o que o rótulo não traz, principalmente
+corpo e acidez. A mesma chave serve para as duas etapas.
 A chave é gratuita e não exige cartão de crédito.
 
 ### Passo a passo
@@ -45,29 +45,30 @@ A chave é gratuita e não exige cartão de crédito.
 
 7. Reinicie o back-end (`Ctrl+C` e `python app.py` de novo). O `.env` só é lido quando o servidor sobe.
 
-### Como funciona a busca da ficha técnica
+### Como funciona a busca da ficha do vinho
 
-1. **Pesquisa** (com Google Search): o Gemini pesquisa o vinho e relata os valores publicados e as páginas de onde vieram.
-2. **Extração** (sem internet): o relatório é convertido para as unidades do dataset (ex.: acidez em H₂SO₄ × 1,53).
-3. **Validação** (no back-end): só entram números dentro das faixas aceitas pelo modelo (ex.: pH entre 2 e 5).
+1. **Pesquisa** (com Google Search): o Gemini pesquisa o vinho e relata as características publicadas e as páginas de onde vieram.
+2. **Extração** (sem internet): o relatório é convertido para o formato do dataset (ex.: país em código de 2 letras,
+   corpo de 1 a 5, acidez de 1 a 3).
+3. **Validação** (no back-end): só entram valores aceitos pelo modelo (ex.: corpo de 1 a 5, um dos 6 tipos de vinho).
 
 Travas contra números inventados:
 - **Sem fontes, sem dados:** se a busca não devolver nenhuma página, os valores são descartados.
 - **O rótulo tem prioridade:** o que está escrito na garrafa nunca é sobrescrito pelo que veio da internet.
-- **Transparência:** a tela lista quais campos vieram da ficha técnica e mostra os links das fontes.
+- **Transparência:** a tela lista quais campos vieram da ficha do vinho e mostra os links das fontes.
 
-Muitos produtores não publicam a análise completa (é comum aparecer só álcool, acidez total, pH e açúcar). O que
-não for encontrado continua vazio e é estimado pelo `KNNImputer` do modelo. A busca pode variar de uma chamada para
+Nem toda página descreve corpo e acidez. O que não for encontrado continua vazio: os números são estimados pelo
+`KNNImputer` do modelo, e país, uva ou elaboração vazios são ignorados. A busca pode variar de uma chamada para
 outra. Para desligar a busca e ler só o rótulo, mude `BUSCAR_FICHA_TECNICA = False` em `back/constantes.py`.
 
 ### Antes de estimar, o Gemini é consultado
 
-Ao clicar em **Comparar vinhos**, se um dos vinhos tem nome mas **nenhum** dado de laboratório (por exemplo, foi
-digitado à mão), o app pesquisa a ficha técnica dele (rota `POST /vinhos/ficha`) antes de o modelo estimar.
+Ao clicar em **Comparar vinhos**, se um dos vinhos tem nome mas não tem corpo nem acidez (por exemplo, foi
+digitado à mão), o app pesquisa a ficha dele (rota `POST /vinhos/ficha`) antes de o modelo estimar.
 Cada nome é pesquisado uma vez só. O que a ficha não trouxer continua sendo estimado pelo `KNNImputer`.
 
 Se o código de barras não estiver no Open Food Facts, o Gemini pesquisa o próprio código na internet para
-identificar o vinho e buscar a ficha técnica. Sem a chave, o app avisa que vai estimar e segue normalmente.
+identificar o vinho e buscar a ficha dele. Sem a chave, o app avisa que vai estimar e segue normalmente.
 
 ### Como conferir se funcionou
 
@@ -112,8 +113,8 @@ chamadas do Gemini (pesquisa e extração); a mesma busca repetida em até 1 hor
 
 ## 2. Open Food Facts (código de barras): sem chave
 
-> Com a chave do Gemini configurada, depois de achar o vinho no Open Food Facts o app também busca a ficha técnica
-> dele (seção 1), porque o Open Food Facts quase nunca traz dados de laboratório. A busca usa o nome, o produtor e o
+> Com a chave do Gemini configurada, depois de achar o vinho no Open Food Facts o app também busca a ficha
+> dele (seção 1), porque o Open Food Facts quase nunca traz uva, corpo e acidez. A busca usa o nome, o produtor e o
 > próprio código de barras do vinho. Sem a chave, o código de barras traz só o que está no Open Food Facts.
 
 

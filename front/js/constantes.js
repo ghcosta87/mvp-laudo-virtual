@@ -13,25 +13,29 @@ const TELAS = {
 }
 
 // ---------- Vinho e modelo ----------
+// Os valores (tinto, AR, 4...) são os que o modelo usa; os textos são os que aparecem na tela
 const NOMES_CAMPOS = {
-    tipo: "Tipo", alcool: "Álcool (% vol.)", acucar_residual: "Açúcar (g/L)",
-    acidez_fixa: "Acidez total (g/L)", ph: "pH",
+    tipo: "Tipo", pais: "País", uva: "Uva", elaboracao: "Elaboração",
+    alcool: "Álcool (% vol.)", corpo: "Corpo", acidez: "Acidez",
 }
+const TIPOS_VINHO = {
+    tinto: "Tinto", branco: "Branco", rose: "Rosé", espumante: "Espumante",
+    sobremesa: "Sobremesa", fortificado: "Fortificado (ex.: Porto)",
+}
+const CORPOS = { 1: "Muito leve", 2: "Leve", 3: "Médio", 4: "Encorpado", 5: "Muito encorpado" }
+const ACIDEZES = { 1: "Baixa", 2: "Média", 3: "Alta" }
+const ELABORACOES = { varietal: "Varietal (uma uva)", blend: "Blend (corte de uvas)" }
+const OUTROS = "outros"  // país ou uva que o modelo não conhece
 
-// Como cada faixa de qualidade aparece na tela
+// Como cada faixa de qualidade aparece na tela (o detalhe usa os cortes que vêm da API, em /modelo)
 const FAIXAS = {
-    alta: { texto: "Alta", detalhe: "nota ≥ 7", classe: "badge-alta" },
-    media: { texto: "Média", detalhe: "nota 6", classe: "badge-media" },
-    baixa: { texto: "Baixa", detalhe: "nota ≤ 5", classe: "badge-baixa" },
+    alta: { texto: "Alta", detalhe: "média ≥ 4,0", classe: "badge-alta" },
+    media: { texto: "Média", detalhe: "média de 3,7 a 3,99", classe: "badge-media" },
+    baixa: { texto: "Baixa", detalhe: "média < 3,7", classe: "badge-baixa" },
 }
 
-// Medidas mostradas no cartão da busca
-const CAMPOS_DO_CARTAO = [
-    { id: "alcool", texto: "Álcool", unidade: "%" },
-    { id: "acucar_residual", texto: "Açúcar", unidade: " g/L" },
-    { id: "acidez_fixa", texto: "Acidez", unidade: " g/L" },
-    { id: "ph", texto: "pH", unidade: "" },
-]
+// Características mostradas no cartão da busca (o país aparece junto do produtor)
+const CAMPOS_DO_CARTAO = ["uva", "alcool", "corpo", "acidez"]
 
 // Os dois lados da comparação
 const LADOS = {
@@ -39,16 +43,21 @@ const LADOS = {
     experimentar: "Vinho que quero experimentar",
 }
 
-// Medidas que o modelo usa: as que as fichas técnicas costumam publicar (todas opcionais)
-const CAMPOS_MEDIDAS = [
+// Campos do formulário de cada vinho, além do nome e do tipo (todos opcionais).
+// "lista": as opções de um <select>; país e uva vêm da API (valores que o modelo conhece).
+const CAMPOS_FORMULARIO = [
+    { id: "pais", rotulo: "País" },
+    { id: "uva", rotulo: "Uva principal" },
+    { id: "elaboracao", rotulo: "Elaboração", lista: ELABORACOES },
     { id: "alcool", rotulo: "Álcool (% vol.)", passo: 0.1 },
-    { id: "acucar_residual", rotulo: "Açúcar (g/L)", passo: 0.1 },
-    { id: "acidez_fixa", rotulo: "Acidez total (g/L)", passo: 0.1 },
-    { id: "ph", rotulo: "pH", passo: 0.01 },
+    { id: "corpo", rotulo: "Corpo", lista: CORPOS },
+    { id: "acidez", rotulo: "Acidez", lista: ACIDEZES },
 ]
-const CAMPOS_NUMERICOS = CAMPOS_MEDIDAS.map(c => c.id)
-// O álcool está no rótulo; estas três vêm da ficha técnica do produtor
-const CAMPOS_FICHA = ["acucar_residual", "acidez_fixa", "ph"]
+const CAMPOS_VINHO = CAMPOS_FORMULARIO.map(c => c.id)
+// Números (o modelo estima quando faltam); os outros são categorias
+const CAMPOS_NUMERICOS = ["alcool", "corpo", "acidez"]
+// Só a ficha do vinho na internet costuma trazer corpo e acidez
+const CAMPOS_SO_DA_FICHA = ["corpo", "acidez"]
 
 const VEREDITOS = {
     vai_gostar: "🍷😍",
@@ -62,14 +71,14 @@ const VEREDITOS = {
 // para o usuário ver que algo está acontecendo. Depois da última, volta para a segunda.
 const MENSAGENS_ESPERA = {
     codigo: ["Lendo o código de barras", "Procurando no Open Food Facts", "Pesquisando o código na internet",
-        "Procurando a ficha técnica do vinho", "Conferindo os dados de laboratório", "Quase lá"],
-    rotulo: ["Enviando a foto", "Lendo o rótulo", "Identificando o vinho", "Procurando a ficha técnica",
-        "Conferindo os dados de laboratório", "Quase lá"],
-    ficha: ["Procurando a ficha técnica do vinho", "Abrindo as páginas encontradas",
-        "Conferindo os dados de laboratório", "Convertendo as unidades", "Quase lá"],
+        "Procurando a ficha do vinho", "Conferindo as características", "Quase lá"],
+    rotulo: ["Enviando a foto", "Lendo o rótulo", "Identificando o vinho", "Procurando a ficha do vinho",
+        "Conferindo as características", "Quase lá"],
+    ficha: ["Procurando a ficha do vinho", "Abrindo as páginas encontradas",
+        "Conferindo as características", "Quase lá"],
     comparar: ["Analisando os dois vinhos", "Estimando os dados que faltam", "Calculando a semelhança",
         "Preparando o veredito"],
-    busca: ["Procurando no Open Food Facts", "Pesquisando vinhos na internet", "Lendo as fichas técnicas",
+    busca: ["Procurando no Open Food Facts", "Pesquisando vinhos na internet", "Lendo as fichas dos vinhos",
         "Juntando os resultados", "Classificando com o modelo", "Organizando a lista"],
 }
 const INTERVALO_ESPERA_MS = 1800

@@ -7,18 +7,20 @@ CAMINHO_MODELO = PASTA_BASE / "ml_model" / "modelo_vinho.pkl"
 CAMINHO_METADADOS = PASTA_BASE / "ml_model" / "metadados_modelo.json"
 
 # Regras da recomendação
-AFINIDADE_MINIMA = 0.5        # a partir daqui o vinho é "parecido" com os favoritos
-# O dataset só tem vinhos de 8% a 14,9% de álcool: fora disso (sem álcool, culinário,
-# fortificado) o modelo estaria chutando. Um pouco de folga em cima para tintos encorpados.
-ALCOOL_MINIMO = 8.0
-ALCOOL_MAXIMO = 16.0
+AFINIDADE_MINIMA = 0.5        # a partir daqui o vinho é "parecido" com o que o usuário aprecia
+# Na semelhança, um tipo, país, uva ou elaboração diferente pesa como 2 desvios padrão de um número
+# (ex.: 2,6 pontos de álcool): senão um tinto e um espumante de uvas e países diferentes ficariam "parecidos"
+DIFERENCA_CATEGORIA = 2.0
 ESCALAS_NOTA_PUBLICO = (5, 100)  # nota do público aceita: de 1 a 5 (Vivino) ou de 0 a 100
 MAX_FAVORITOS = 50            # limite de favoritos aceitos por requisição
-# Rótulo brasileiro: a classificação de doçura é obrigatória e define uma faixa de açúcar residual
-# (seco até 4 g/L, meio seco de 4 a 25 g/L, suave/doce acima de 25 g/L). Quando o açúcar não é
-# informado, usamos um valor típico de cada faixa em vez de deixar o modelo adivinhar
-# (suave: fichas reais de tintos suaves brasileiros trazem de 33 a 55 g/L).
-ACUCAR_POR_CLASSIFICACAO = {"seco": 2.0, "meio seco": 14.0, "suave": 45.0}
+
+# Valores que o modelo conhece (os mesmos do notebook, seção 4.1).
+# Tipos: o X-Wines tem tintos, brancos, rosés, espumantes, de sobremesa e fortificados (Porto).
+TIPOS = ("tinto", "branco", "rose", "espumante", "sobremesa", "fortificado")
+ELABORACOES = ("varietal", "blend")  # uma uva só ou corte de várias uvas
+CORPO_MAXIMO = 5                     # 1 = muito leve ... 5 = muito encorpado
+ACIDEZ_MAXIMA = 3                    # 1 = baixa, 2 = média, 3 = alta
+OUTROS = "outros"                    # país ou uva que o modelo não conhece (agrupados no treino)
 
 # Upload de foto do rótulo
 TAMANHO_MAXIMO_IMAGEM = 5 * 1024 * 1024  # 5 MB
@@ -38,22 +40,19 @@ CACHE_BUSCA_SEGUNDOS = 3600   # repete a mesma busca sem gastar cota do Gemini p
 CACHE_BUSCA_MAXIMO = 100      # buscas guardadas em memória
 
 # Mensagens
-MSG_SEM_MEDIDAS = ("Sem nenhuma medida (álcool, açúcar, acidez ou pH): só o tipo não basta para o modelo "
-                   "classificar.")
+MSG_SEM_MEDIDAS = ("Só o tipo não basta para o modelo classificar: informe pelo menos mais uma característica "
+                   "(álcool, corpo, acidez, uva, país ou elaboração).")
 MSG_DADOS_INVALIDOS = "Dados inválidos. Confira os campos"
 MSG_CODIGO_INVALIDO = "Código de barras inválido. Use só números (8 a 14 dígitos)."
 MSG_VINHO_NAO_ENCONTRADO = "Vinho não encontrado na base pública. Preencha os dados manualmente."
 MSG_API_INDISPONIVEL = "Serviço de busca de vinhos indisponível no momento."
 MSG_IMAGEM_INVALIDA = "Envie uma imagem JPG, PNG ou WEBP de até 5 MB."
-MSG_ACUCAR_PELA_CLASSIFICACAO = "Açúcar estimado em {valor:g} g/L pela classificação \"{classificacao}\" do rótulo."
 MSG_ROTULO_NAO_LIDO = "Não foi possível ler o rótulo. Tente outra foto ou digite os dados."
-MSG_FICHA_ENCONTRADA = ("Dados de laboratório preenchidos a partir da ficha técnica encontrada na internet. "
-                        "Confira as fontes: podem ser de outra safra.")
-MSG_FICHA_SO_ALCOOL = ("A ficha técnica encontrada traz só o teor alcoólico: "
-                       "os dados de laboratório serão estimados pelo modelo.")
-MSG_SEM_CHAVE_FICHA = ("Sem GEMINI_API_KEY no .env: a ficha técnica não foi consultada e "
-                       "os dados de laboratório serão estimados pelo modelo.")
-MSG_FICHA_NAO_ENCONTRADA = "Ficha técnica não encontrada: os dados de laboratório serão estimados pelo modelo."
+MSG_FICHA_ENCONTRADA = ("Características preenchidas a partir da ficha do vinho encontrada na internet. "
+                        "Confira as fontes.")
+MSG_SEM_CHAVE_FICHA = ("Sem GEMINI_API_KEY no .env: a ficha do vinho não foi consultada e "
+                       "o que faltar será estimado pelo modelo.")
+MSG_FICHA_NAO_ENCONTRADA = "Ficha do vinho não encontrada: o que faltar será estimado pelo modelo."
 MSG_BUSCA_SEM_CHAVE = ("Sem GEMINI_API_KEY no .env: a busca na internet foi pulada e "
                        "só aparecem vinhos do Open Food Facts.")
 MSG_BUSCA_OFF_FALHOU = "O Open Food Facts não respondeu: só aparecem vinhos da internet."

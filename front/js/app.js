@@ -23,8 +23,12 @@ const mostrarTela = () => {
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    carregarInfoModelo()
+document.addEventListener("DOMContentLoaded", async () => {
     mostrarTela()
     window.addEventListener("hashchange", mostrarTela)
+    // As listas de país e uva dos formulários vêm do modelo em uso
+    const info = await carregarInfoModelo()
+    if (info) {
+        preencherListasDoModelo(info.categorias)
+    }
 })
