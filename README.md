@@ -22,7 +22,7 @@ uva, elaboração, álcool, corpo e acidez. O app também mede o quanto os dois 
 | **Qualidade média** | 🍷🙂 Parecido, mas qualidade média | 🍷🙅 Provavelmente não é para você |
 | **Qualidade baixa** | 🍷🙅 Parecido, mas melhor evitar | 🍷🙅 Provavelmente não é para você |
 
-- 📓 Notebook: [notebooks/prova_virtual_mvp2.ipynb](notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
+- 📓 Notebook: [machine_leaning/notebooks/prova_virtual_mvp2.ipynb](machine_leaning/notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
 
 ---

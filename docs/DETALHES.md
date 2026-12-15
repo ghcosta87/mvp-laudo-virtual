@@ -109,8 +109,10 @@ resposta para qualquer tinto: a comparação responde 422 e a busca mostra o vin
 mvp2/
 ├── README.md                      # visão geral, andamento e como rodar
 ├── requirements.txt               # dependências do back-end e do notebook local
-├── notebooks/
-│   └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab; X-Wines por URL)
+├── machine_leaning/
+│   ├── notebooks/
+│   │   └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab; X-Wines por URL)
+│   └── data/                      # dataset baixado para uso local (fora do git)
 ├── docs/
 │   ├── DETALHES.md                # este arquivo
 │   └── CHAVES_API.md              # como conseguir a chave do Gemini
@@ -177,7 +179,7 @@ extensão não conversam bem com o `ipykernel` 7. Como alternativa, instale `pip
 
 ### Notebook no Colab
 
-Abra `notebooks/prova_virtual_mvp2.ipynb` no Google Colab e use
+Abra `machine_leaning/notebooks/prova_virtual_mvp2.ipynb` no Google Colab e use
 **Ambiente de execução → Executar tudo** (cerca de 5 minutos). A primeira célula instala o scikit-learn 1.10.0, a
 mesma versão do back-end. O dataset é carregado por URL, sem configuração (o arquivo de notas tem ~300 MB). No final,
 ele baixa `modelo_vinho.pkl`, `metadados_modelo.json` (copiar para `back/ml_model/`) e `golden_dataset.csv` (copiar
