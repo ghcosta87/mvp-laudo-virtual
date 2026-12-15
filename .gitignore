@@ -13,9 +13,9 @@ __pycache__/
 logs/
 
 # Arquivos que o notebook gera ao rodar: os usados pelo app ficam em back/ml_model/ e back/tests/
-back/machine_learning/notebooks/*.pkl
-back/machine_learning/notebooks/*.json
-back/machine_learning/notebooks/*.csv
+notebooks/*.pkl
+notebooks/*.json
+notebooks/*.csv
 
 # Imagem com códigos de barras para testar a busca por código (uso local)
 docs/test-image.png

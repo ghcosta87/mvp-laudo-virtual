@@ -112,6 +112,8 @@ comparação responde 422 e a busca mostra o vinho como "sem classificação".
 mvp2/
 ├── README.md                      # visão geral, andamento e como rodar
 ├── requirements.txt               # dependências do back-end e do notebook local
+├── notebooks/
+│   └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab; dataset por URL da UCI)
 ├── docs/
 │   ├── DETALHES.md                # este arquivo
 │   └── CHAVES_API.md              # como conseguir a chave do Gemini
@@ -123,9 +125,6 @@ mvp2/
 │   ├── constantes.py              # caminhos, limites e mensagens
 │   ├── .env.example               # modelo do .env (chave do Gemini)
 │   ├── pytest.ini
-│   ├── machine_learning/
-│   │   └── notebooks/             # o notebook lê o dataset por URL da UCI
-│   │       └── prova_virtual_mvp2.ipynb   # notebook do modelo (roda sozinho no Colab)
 │   ├── ml_model/
 │   │   ├── modelo_vinho.pkl       # pipeline exportado pelo notebook
 │   │   └── metadados_modelo.json  # atributos, métricas e desvios padrão
@@ -181,7 +180,7 @@ extensão não conversam bem com o `ipykernel` 7. Como alternativa, instale `pip
 
 ### Notebook no Colab
 
-Abra `back/machine_learning/notebooks/prova_virtual_mvp2.ipynb` no Google Colab e use
+Abra `notebooks/prova_virtual_mvp2.ipynb` no Google Colab e use
 **Ambiente de execução → Executar tudo**. O dataset é carregado por URL, sem configuração. No final, ele baixa
 `modelo_vinho.pkl`, `metadados_modelo.json` (copiar para `back/ml_model/`) e `golden_dataset.csv` (copiar para
 `back/tests/`).

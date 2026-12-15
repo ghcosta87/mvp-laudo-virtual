@@ -20,7 +20,7 @@ prevê a **faixa de qualidade** de cada vinho (baixa ≤ 5, média = 6, alta ≥
 | **Qualidade média** | 🍷🙂 Parecido, mas qualidade média | 🍷🙅 Provavelmente não é para você |
 | **Qualidade baixa** | 🍷🙅 Parecido, mas melhor evitar | 🍷🙅 Provavelmente não é para você |
 
-- 📓 Notebook: [back/machine_learning/notebooks/prova_virtual_mvp2.ipynb](back/machine_learning/notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
+- 📓 Notebook: [notebooks/prova_virtual_mvp2.ipynb](notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
 
 ---
