@@ -35,9 +35,8 @@ dos vinhos (o corte é a média das notas médias, **3,82**)?
 | 1 | acima | nota média ≥ 3,82 | 48,9% |
 
 A primeira versão usava 3 faixas (baixa, média e alta): a faixa do meio era estreita e o F1 macro ficava perto
-de 0,51. Com 2 classes, chega a 0,71. A média bayesiana (que puxa vinhos com poucas notas para a média geral)
-também foi testada e ficou abaixo (0,67 na validação cruzada), por isso a nota é a média simples dos vinhos com
-pelo menos 30 avaliações.
+de 0,51. Com 2 classes, chega a 0,71. Só entram vinhos com pelo menos 30 avaliações: um vinho com 2 notas 4 não é melhor
+que um com 1.000 avaliações de média 4.
 
 A métrica principal é o **F1 macro** (média simples do F1 das duas classes). O chute "sempre abaixo" acerta ~51%
 e tem F1 macro de 0,34.
@@ -73,8 +72,11 @@ SVM escolhido pela regra definida antes de olhar o teste (**maior F1 macro na va
 (seção 11); ao trocar o modelo, atualize esta tabela e os mínimos do PyTest.
 
 O modelo exportado é um **pipeline** completo, salvo com `pickle` em `back/ml_model/modelo_vinho.pkl`:
-`completar` (KNNImputer nos números; categoria vazia vira "desconhecido") → `codificar` (one-hot) → escala → modelo.
-O passo `completar` é o que permite classificar um vinho com dados faltando (veja a seção 2).
+`completar` (KNNImputer em álcool e corpo; categoria vazia vira "desconhecido") → `codificar` (one-hot) → escala → modelo.
+O passo `completar` é o que permite classificar um vinho com dados faltando (veja a seção 2). A acidez vazia é
+completada antes, no back-end, com a **média de acidez da uva** no treino (ou do tipo de vinho, sem uva conhecida):
+cada uva tem uma tendência (Riesling quase sempre alta, Merlot mais média). As tabelas ficam nos metadados
+(`acidez_por_uva` e `acidez_por_tipo`).
 
 ## 2. Como o app responde "vou gostar?"
 
@@ -88,7 +90,7 @@ O rótulo costuma trazer tipo, país, uva e álcool. Corpo e acidez quase sempre
 
 | Parte | Quem responde | Como |
 |---|---|---|
-| **Previsão do modelo** (dos dois vinhos) | modelo de ML treinado no notebook (nota média do público no X-Wines) | Números não informados (álcool, corpo, acidez) são completados pelo `KNNImputer` com a média dos 10 vinhos do treino mais parecidos. País, uva e elaboração não informados são ignorados (viram tudo 0 no one-hot). |
+| **Previsão do modelo** (dos dois vinhos) | modelo de ML treinado no notebook (nota média do público no X-Wines) | A acidez não informada recebe a média da uva (ou do tipo). Álcool e corpo não informados são completados pelo `KNNImputer` com a média dos 10 vinhos do treino mais parecidos. País, uva e elaboração não informados são ignorados (viram tudo 0 no one-hot). |
 | **Nota do público** (quando existe) | busca na internet (Gemini + Google Search) | A nota média publicada para aquele vinho (ex.: Vivino 4,1/5), com o site. Aparece ao lado da previsão, **sem entrar no cálculo**: serve para o usuário comparar a previsão com a nota real. |
 | **Semelhança entre os dois** | regra simples no back-end (não é ML treinado) | Compara os dois vinhos só nos campos informados nos dois. Números em desvios padrão de distância; tipo, país, uva e elaboração diferentes contam como 2 desvios (`DIFERENCA_CATEGORIA`). Semelhança = 1 / (1 + distância média), de 0 a 1. |
 
@@ -100,7 +102,7 @@ A previsão do modelo para o vinho a experimentar e a semelhança viram um vered
 | Abaixo da média | 🍷🙂 Parecido com o que você aprecia, mas abaixo da média | 🍷🙅 Provavelmente não é para você |
 
 A tela mostra uma tabela com os dois vinhos lado a lado (previsão do modelo, nota do público e as características).
-Os números que o usuário não informou aparecem com o **valor estimado** pelo `KNNImputer` (ex.: "~13,3% (estimado)",
+Os números que o usuário não informou aparecem com o **valor estimado** (ex.: "~13,3% (estimado)",
 "~Encorpado (estimado)"), para o usuário saber o quanto confiar no resultado.
 
 País e uva são normalizados para os valores que o modelo conhece: "Shiraz" vira "Syrah/Shiraz", "Argentina" vira
@@ -349,7 +351,7 @@ Como as boas práticas da disciplina se aplicam ao Prova Virtual:
   safra e do preço, que o modelo não vê. Isso limita o desempenho (F1 macro ≈ 0,71).
 - Países e uvas fora dos mais comuns viram `outros`; vinhos de mesa brasileiros (ex.: uva Bordô) quase não aparecem
   no dataset.
-- Sem nenhum número informado, o `KNNImputer` completa álcool, corpo e acidez com a média geral, sem olhar o tipo
+- Sem nenhum número informado, o `KNNImputer` completa álcool e corpo com a média geral, sem olhar o tipo
   (um espumante pode aparecer como "~13,3%"). O notebook lista essa melhoria entre as ideias da seção 11.
 - A semelhança é uma regra de distância, não um modelo treinado com o gosto do usuário. Com mais avaliações (gostei /
   não gostei), daria para treinar um classificador pessoal.

@@ -92,10 +92,20 @@ def normalizar_categoria(atributo, valor):
     return valor if valor in CATEGORIAS[atributo] else None
 
 
+def estimar_acidez(uva, tipo):
+    """Acidez média da uva no treino (cada uva tem uma tendência: Riesling quase sempre alta,
+    Merlot mais média). Sem a uva, ou com uva que o modelo não conhece, usa a média do tipo de vinho."""
+    por_uva = METADADOS["acidez_por_uva"]
+    if uva in por_uva and uva != "outros":
+        return por_uva[uva]
+    return METADADOS["acidez_por_tipo"].get(tipo)
+
+
 def montar_entrada(vinho):
-    """Monta a linha de entrada do modelo. Campos não informados viram NaN:
-    o primeiro passo do pipeline completa os números com a média de vinhos parecidos
-    (KNNImputer) e marca as categorias como "desconhecido" (o modelo decide só com o resto).
+    """Monta a linha de entrada do modelo. Campos não informados viram NaN, com uma exceção:
+    a acidez vazia recebe a média da uva (ou do tipo). Depois, o primeiro passo do pipeline completa
+    álcool e corpo com a média de vinhos parecidos (KNNImputer) e marca as categorias vazias
+    como "desconhecido" (o modelo decide só com o resto).
 
     Retorna o DataFrame e a lista dos números que serão estimados.
     """
@@ -105,6 +115,9 @@ def montar_entrada(vinho):
         if atributo in CATEGORICOS:
             valor = normalizar_categoria(atributo, valor)
         linha[atributo] = np.nan if valor is None else valor
+    if vinho.get("acidez") is None:
+        acidez = estimar_acidez(linha["uva"], linha["tipo"])
+        linha["acidez"] = np.nan if acidez is None else acidez
     campos_estimados = [a for a in NUMERICOS if vinho.get(a) is None]
     entrada = pd.DataFrame([linha], columns=ATRIBUTOS)
     entrada[NUMERICOS] = entrada[NUMERICOS].astype(float)
@@ -145,8 +158,8 @@ def motivo_sem_classificacao(vinho):
 
 
 def estimar_valores(entrada, campos_estimados):
-    """Valores que o primeiro passo do pipeline (KNNImputer) usou no lugar dos números vazios,
-    para a tela mostrar o número estimado e não só a palavra "estimado"."""
+    """Valores usados no lugar dos números vazios (acidez pela uva; álcool e corpo pelo KNNImputer,
+    primeiro passo do pipeline), para a tela mostrar o número estimado e não só a palavra "estimado"."""
     if not campos_estimados:
         return {}
     completa = MODELO[0].transform(entrada)

@@ -16,7 +16,7 @@ from sklearn.metrics import (accuracy_score, f1_score, precision_score,
 
 import constantes as const
 from conftest import CHAVE_METRICAS
-from modelo import carregar_metadados, carregar_modelo
+from modelo import carregar_metadados, carregar_modelo, montar_entrada
 
 CAMINHO_GOLDEN = Path(__file__).parent / "golden_dataset.csv"
 
@@ -130,3 +130,18 @@ def test_modelo_aceita_categoria_desconhecida(modelo, metadados):
                            columns=metadados["atributos"])
     entrada[metadados["numericos"]] = entrada[metadados["numericos"]].astype(float)
     assert modelo.predict(entrada)[0] in range(len(CLASSES))
+
+
+def test_acidez_vazia_usa_a_media_da_uva_ou_do_tipo(metadados):
+    # Sem acidez, o back-end usa a média da uva no treino; sem uva conhecida, a média do tipo de vinho
+    entrada, estimados = montar_entrada({"tipo": "branco", "uva": "Riesling", "alcool": 11.5})
+    assert entrada["acidez"].iloc[0] == metadados["acidez_por_uva"]["Riesling"]
+    assert "acidez" in estimados
+
+    entrada, _ = montar_entrada({"tipo": "tinto", "uva": "Bordô", "alcool": 10.5})
+    assert entrada["acidez"].iloc[0] == metadados["acidez_por_tipo"]["tinto"]
+
+    # Acidez informada não muda
+    entrada, estimados = montar_entrada({"tipo": "tinto", "uva": "Merlot", "acidez": 1})
+    assert entrada["acidez"].iloc[0] == 1
+    assert "acidez" not in estimados
