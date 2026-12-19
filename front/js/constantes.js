@@ -10,7 +10,7 @@ const TELAS = {
     inicio: "Descubra se vale abrir a garrafa antes de abrir a garrafa.",
     avaliar: "Informe um vinho e o modelo de machine learning prevê a nota que o público tende a dar a ele.",
     comparar: "Compare um vinho que você já aprecia com outro que quer experimentar e descubra se vale abrir a garrafa.",
-    procurar: "Procure vinhos por tipo, nome, uva ou região. O modelo classifica cada um em qualidade baixa, média ou alta.",
+    procurar: "Procure vinhos por tipo, nome, uva ou região. O modelo diz se cada um tende a ficar acima ou abaixo da média.",
 }
 
 // ---------- Vinho e modelo ----------
@@ -28,11 +28,10 @@ const ACIDEZES = { 1: "Baixa", 2: "Média", 3: "Alta" }
 const ELABORACOES = { varietal: "Varietal (uma uva)", blend: "Blend (corte de uvas)" }
 const OUTROS = "outros"  // país ou uva que o modelo não conhece
 
-// Como cada faixa de qualidade aparece na tela (o detalhe usa os cortes que vêm da API, em /modelo)
+// Como cada classe do modelo aparece na tela (o detalhe usa o corte que vem da API, em /modelo)
 const FAIXAS = {
-    alta: { texto: "Alta", detalhe: "média ≥ 4,0", classe: "badge-alta" },
-    media: { texto: "Média", detalhe: "média de 3,7 a 3,99", classe: "badge-media" },
-    baixa: { texto: "Baixa", detalhe: "média < 3,7", classe: "badge-baixa" },
+    acima: { texto: "Acima da média", detalhe: "nota ≥ 3,82", classe: "badge-acima" },
+    abaixo: { texto: "Abaixo da média", detalhe: "nota < 3,82", classe: "badge-abaixo" },
 }
 
 // Busca sem texto digitado: o que procurar para cada tipo escolhido ("" = Todos)
@@ -66,11 +65,10 @@ const FORMULARIOS = {
 }
 const FORMULARIO_AVALIAR = "avaliar"
 
-// Resposta da tela "Esse vinho é bom?" para cada faixa prevista pelo modelo
+// Resposta da tela "Esse vinho é bom?" para cada classe prevista pelo modelo
 const RESPOSTAS_FAIXA = {
-    alta: { emoji: "🍷😍", titulo: "Sim! O público tende a dar nota alta para esse vinho." },
-    media: { emoji: "🍷🙂", titulo: "É um vinho razoável: o público tende a dar nota média." },
-    baixa: { emoji: "🍷😕", titulo: "Provavelmente não: o público tende a dar nota baixa para esse vinho." },
+    acima: { emoji: "🍷😍", titulo: "Sim! O público tende a avaliar esse vinho acima da média." },
+    abaixo: { emoji: "🍷😕", titulo: "Provavelmente não: o público tende a avaliar esse vinho abaixo da média." },
 }
 
 // Campos do formulário de cada vinho, além do nome e do tipo (todos opcionais).

@@ -43,7 +43,7 @@ def dados_invalidos(erro):
 @app.get("/modelo")
 def info_modelo():
     """Informações do modelo embarcado: algoritmo, atributos, valores conhecidos de cada categoria
-    (a tela monta as listas de país e uva com eles), cortes das faixas e métricas do teste."""
+    (a tela monta as listas de país e uva com eles), corte da média e métricas do teste."""
     meta = modelo.METADADOS
     return {
         "dataset": meta["dataset"],
@@ -51,14 +51,14 @@ def info_modelo():
         "atributos": meta["atributos"],
         "categorias": meta["categorias"],
         "classes": modelo.CLASSES,
-        "cortes": meta["cortes"],
+        "corte": meta["corte"],
         "metricas_teste": meta["metricas_teste"],
     }, HTTPStatus.OK
 
 
 @app.post("/predicao")
 def predicao():
-    """Prevê a faixa de qualidade do vinho e compara com os favoritos do usuário."""
+    """Prevê se o vinho fica acima ou abaixo da média e compara com os favoritos do usuário."""
     body = PredicaoSchema.model_validate(request.get_json(silent=True) or {})
     vinho = body.vinho.model_dump()
     favoritos = [f.model_dump() for f in body.favoritos]

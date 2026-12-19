@@ -21,4 +21,4 @@ def pytest_terminal_summary(terminalreporter, config):
         situacao = "ok" if valor >= minimo else "ABAIXO DO MÍNIMO"
         terminalreporter.write_line(f"{nome:<12}{valor:>8.3f}{minimo:>9.2f}   {situacao}")
     terminalreporter.write_line(f"{'chute':<12}{resultado['chute']:>8.3f}{'':>9}   "
-                                "(acurácia de responder sempre a faixa mais comum)")
+                                "(acurácia de responder sempre a classe mais comum)")

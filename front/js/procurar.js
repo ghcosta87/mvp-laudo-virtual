@@ -71,7 +71,7 @@ const criarBotaoFiltro = (container, { tipo, classe, nome, valor, texto, marcado
     container.append(input, label)
 }
 
-// Botões de qualidade: Alta, Média, Baixa e "Sem classificação" (todos marcados no início)
+// Botões de classe: Acima da média, Abaixo da média e "Sem classificação" (todos marcados no início)
 const montarFiltroFaixas = () => {
     const opcoes = Object.entries(FAIXAS).map(([valor, faixa]) => ({ valor, texto: faixa.texto }))
     opcoes.push({ valor: "sem", texto: "Sem classificação" })

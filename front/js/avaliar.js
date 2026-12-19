@@ -1,7 +1,7 @@
-// Prova Virtual - tela "Esse vinho é bom?": o modelo de machine learning prevê a faixa da nota
-// que o público tende a dar ao vinho. Usa o formulário do comparar.js e a rota /predicao, sem favoritos.
+// Prova Virtual - tela "Esse vinho é bom?": o modelo de machine learning prevê se a nota
+// que o público tende a dar ao vinho fica acima ou abaixo da média. Usa o formulário do comparar.js e a rota /predicao, sem favoritos.
 //
-// A resposta mostra só a faixa (baixa, média ou alta), separa o que o modelo recebeu da avaliação
+// A resposta mostra só a classe (acima ou abaixo da média), separa o que o modelo recebeu da avaliação
 // real do público (encontrada na internet, só para conferir) e diz se o modelo acertou.
 
 const avaliarVinho = async (evento) => {
@@ -31,7 +31,7 @@ const avaliarVinho = async (evento) => {
     }
 }
 
-// Selo só com o nome da faixa: "Alta", "Média" ou "Baixa" (sem a nota)
+// Selo só com o nome da classe: "Acima da média" ou "Abaixo da média" (sem a nota)
 const htmlFaixa = (faixa) => {
     const dados = FAIXAS[faixa]
     return dados ? `<span class="badge ${dados.classe}">${dados.texto}</span>` : ""
@@ -51,7 +51,7 @@ const mostrarInfoDoVinho = (nome) => {
     }
 }
 
-// Compara a previsão com a avaliação real do público, convertida para a mesma faixa
+// Compara a previsão com a avaliação real do público, convertida para a mesma classe
 const mostrarConferencia = (faixaPrevista) => {
     const nota = notaPublico[FORMULARIO_AVALIAR]
     const faixaPublico = faixaDaNota(nota)
@@ -63,7 +63,7 @@ const mostrarConferencia = (faixaPrevista) => {
     const acertou = faixaPublico === faixaPrevista
     avaliacaoAcerto.className = `mb-0 fw-semibold ${acertou ? "acerto-sim" : "acerto-nao"}`
     avaliacaoAcerto.textContent = acertou
-        ? "✔ O modelo acertou a faixa."
+        ? "✔ O modelo acertou."
         : `✘ O modelo errou: previu ${FAIXAS[faixaPrevista].texto.toLowerCase()}.`
 }
 

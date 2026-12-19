@@ -6,21 +6,20 @@ Descubra se vale abrir a garrafa antes de abrir a garrafa. A tela inicial leva a
 
 - **Comparar vinhos:** um vinho que você **já aprecia** × outro que você **quer experimentar**.
 - **Procurar vinhos:** busca por nome, uva ou região no Open Food Facts e na internet. Cada vinho encontrado é
-  classificado pelo modelo e pode ser filtrado por qualidade (baixa, média, alta), tipo e fonte, e ordenado por
-  qualidade, nota do público, safra, nome ou álcool. Cada cartão tem atalhos para **comparar** com o seu vinho, **favoritar** e **comprar**
+  classificado pelo modelo e pode ser filtrado pela previsão (acima ou abaixo da média), tipo e fonte, e ordenado pela
+  previsão, nota do público, safra, nome ou álcool. Cada cartão tem atalhos para **comparar** com o seu vinho, **favoritar** e **comprar**
   (abre a página oficial, se a busca encontrou uma, ou uma pesquisa do Google com os dados do vinho).
 
 Na comparação, você preenche os dois vinhos digitando, fotografando o rótulo ou lendo o código de barras / QR code. Um modelo de
 *machine learning* (SVM treinado com o dataset [X-Wines](https://github.com/rogerioxavier/X-Wines): 100 mil vinhos de
-62 países e 21 milhões de notas de consumidores) prevê a **faixa de qualidade** de cada vinho pela nota média que o
-público tende a dar (baixa < 3,7, média de 3,7 a 3,99, alta ≥ 4,0, numa escala de 1 a 5), a partir do tipo, país,
+62 países e 21 milhões de notas de consumidores) prevê se a nota média que o público tende a dar a cada vinho fica
+**acima ou abaixo da média** dos vinhos (3,82, numa escala de 1 a 5), a partir do tipo, país, região,
 uva, elaboração, álcool, corpo e acidez. O app também mede o quanto os dois se parecem e responde com um veredito:
 
 | | Parecido com o que você aprecia | Diferente do que você aprecia |
 |---|---|---|
-| **Alta qualidade prevista** | 🍷😍 Você provavelmente vai gostar | 🍷🤔 Bem avaliado: vale arriscar |
-| **Qualidade média** | 🍷🙂 Parecido, mas qualidade média | 🍷🙅 Provavelmente não é para você |
-| **Qualidade baixa** | 🍷🙅 Parecido, mas melhor evitar | 🍷🙅 Provavelmente não é para você |
+| **Acima da média** | 🍷😍 Você provavelmente vai gostar | 🍷🤔 Acima da média: vale arriscar |
+| **Abaixo da média** | 🍷🙂 Parecido, mas abaixo da média | 🍷🙅 Provavelmente não é para você |
 
 - 📓 Notebook: [machine_leaning/notebooks/prova_virtual_mvp2.ipynb](machine_leaning/notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
@@ -36,7 +35,7 @@ Entrega até **20/12**.
 - [x] Sem dados sensíveis (avaliações já anonimizadas pelos autores; o notebook usa só a nota média de cada vinho)
 
 **Etapa 2 — Notebook (4,0 pts)**
-- [x] Notebook base com o X-Wines: nota média por vinho, 3 faixas, 7 atributos do rótulo e da ficha do vinho
+- [x] Notebook base com o X-Wines: nota média por vinho, classes acima/abaixo da média, 8 atributos do rótulo e da ficha do vinho
 - [x] Holdout + validação cruzada + pipelines com codificação one-hot, `StandardScaler` e `MinMaxScaler`
 - [x] KNN, Árvore, Naive Bayes e SVM comparados com `GridSearchCV` (F1 macro como métrica principal)
 - [ ] Aprimorar o modelo (ideias na seção 11 do notebook), exportar e copiar para `back/ml_model/` e `back/tests/`
@@ -48,7 +47,7 @@ Entrega até **20/12**.
 **Etapa 3 — Full stack + PyTest (4,0 pts)**
 - [x] Back-end Flask carregando o modelo na inicialização (`/comparacao`, `/predicao`, `/modelo`)
 - [x] Front-end de comparação: vinho que aprecio × vinho que quero experimentar
-- [x] Tela inicial e tela **Procurar vinhos** (filtros por qualidade, ordenação e atalho de compra)
+- [x] Tela inicial e tela **Procurar vinhos** (filtros pela previsão, ordenação e atalho de compra)
 - [x] Busca de dados por código de barras (Open Food Facts) e foto do rótulo (Gemini)
 - [x] PyTest com thresholds mínimos de desempenho (acurácia, precisão, recall e F1)
 

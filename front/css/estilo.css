@@ -177,17 +177,12 @@ body {
     background-color: var(--vinho-claro);
 }
 
-.badge-alta {
+.badge-acima {
     background-color: var(--vinho);
     color: #fff;
 }
 
-.badge-media {
-    background-color: #e0e0e0;
-    color: #333;
-}
-
-.badge-baixa {
+.badge-abaixo {
     background-color: #fff;
     color: #8a6d3b;
     border: 1px solid #d9c7a3;
@@ -239,15 +234,11 @@ body {
     border-left: 4px solid #e0e0e0;
 }
 
-.card-resultado.faixa-alta {
+.card-resultado.faixa-acima {
     border-left-color: var(--vinho);
 }
 
-.card-resultado.faixa-media {
-    border-left-color: #c48a9b;
-}
-
-.card-resultado.faixa-baixa {
+.card-resultado.faixa-abaixo {
     border-left-color: #d9c7a3;
 }
 

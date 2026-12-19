@@ -39,7 +39,7 @@ CATEGORICOS = METADADOS["categoricos"]   # tipo, pais, uva, elaboracao: viram co
 NUMERICOS = METADADOS["numericos"]       # alcool, corpo, acidez
 CATEGORIAS = METADADOS["categorias"]     # valores que o modelo conhece em cada atributo categórico
 
-# Faixas de qualidade, na ordem do número que o modelo devolve: 0 = baixa, 1 = media, 2 = alta
+# Classes, na ordem do número que o modelo devolve: 0 = abaixo da média, 1 = acima da média
 CLASSES = METADADOS["classes"]
 
 
@@ -113,7 +113,7 @@ def montar_entrada(vinho):
 
 def prever_qualidade(entrada):
     """Retorna (faixa, confianca) para a linha de entrada.
-    faixa é o nome da classe prevista: "baixa", "media" ou "alta"."""
+    faixa é o nome da classe prevista: "abaixo" ou "acima" (da média das notas)."""
     classe = int(MODELO.predict(entrada)[0])
 
     confianca = None
@@ -209,14 +209,12 @@ def montar_veredito(faixa, afinidade,
         return "sem_favoritos", f"O modelo prevê {descricao}. Marque vinhos que você gostou para uma resposta personalizada."
 
     parecido = afinidade >= const.AFINIDADE_MINIMA
-    if faixa == "alta" and parecido:
-        return "vai_gostar", f"Você provavelmente vai gostar: é bem avaliado e parecido com {com_referencia}."
-    if faixa == "alta":
-        return "vale_arriscar", f"É bem avaliado, mas diferente {de_referencia}. Vale arriscar!"
-    if parecido and faixa != "baixa":
-        return "talvez", f"Parecido com {com_referencia}, mas o modelo prevê {descricao}."
+    if faixa == "acima" and parecido:
+        return "vai_gostar", f"Você provavelmente vai gostar: tende a ficar acima da média e é parecido com {com_referencia}."
+    if faixa == "acima":
+        return "vale_arriscar", f"Tende a ficar acima da média, mas é diferente {de_referencia}. Vale arriscar!"
     if parecido:
-        return "nao_e_pra_voce", f"Parecido com {com_referencia}, mas o modelo prevê {descricao}: melhor evitar."
+        return "talvez", f"Parecido com {com_referencia}, mas o modelo prevê {descricao}."
     return "nao_e_pra_voce", f"Provavelmente não é para você: {descricao} e diferente {de_referencia}."
 
 

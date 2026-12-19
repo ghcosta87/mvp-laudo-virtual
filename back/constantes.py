@@ -18,8 +18,8 @@ CORPO_MAXIMO = 5                     # 1 = muito leve ... 5 = muito encorpado
 ACIDEZ_MAXIMA = 3                    # 1 = baixa, 2 = média, 3 = alta
 OUTROS = "outros"                    # país ou uva que o modelo não conhece (agrupados no treino)
 
-# Como o veredito descreve cada faixa de qualidade
-DESCRICAO_FAIXA = {"baixa": "baixa qualidade", "media": "qualidade média", "alta": "alta qualidade"}
+# Como o veredito descreve cada classe do modelo (nota do público acima ou abaixo da média)
+DESCRICAO_FAIXA = {"abaixo": "nota abaixo da média", "acima": "nota acima da média"}
 
 
 # ==========================================

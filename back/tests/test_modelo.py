@@ -20,20 +20,20 @@ from modelo import carregar_metadados, carregar_modelo
 
 CAMINHO_GOLDEN = Path(__file__).parent / "golden_dataset.csv"
 
-ALVO = "faixa_qualidade"         # coluna com a resposta certa no golden dataset
-CLASSES = ["baixa", "media", "alta"]
+ALVO = "acima_da_media"          # coluna com a resposta certa no golden dataset (0 = abaixo, 1 = acima)
+CLASSES = ["abaixo", "acima"]
 
 # Requisitos de desempenho (thresholds) definidos para o Prova Virtual.
-# 3 faixas da nota média do público (X-Wines): baixa (< 3,7, ~37%), média (3,7 a 3,99, ~34%)
-# e alta (>= 4,0, ~30%). Métricas em média macro: as três faixas pesam igual.
+# 2 classes: a nota média do público (X-Wines) fica abaixo (~51%) ou acima (~49%) da média geral (3,82).
+# Métricas em média macro: as duas classes pesam igual.
 # Mínimos um pouco abaixo do resultado do modelo no teste, para tolerar variações
 # se ele for treinado de novo.
-# Modelo base do notebook (SVM padronizado, seção 8). Ao trocar o modelo, ajuste os mínimos.
+# Modelo do notebook (SVM padronizado, C = 10, seção 8). Ao trocar o modelo, ajuste os mínimos.
 THRESHOLDS = {
-    "acuracia": 0.50,   # modelo: 0,526 | o chute "sempre baixa" faz ~37%
-    "precisao": 0.50,   # modelo: 0,530
-    "recall": 0.49,     # modelo: 0,522
-    "f1": 0.49,         # modelo: 0,522 | F1 macro: métrica principal
+    "acuracia": 0.69,   # modelo: 0,715 | o chute "sempre abaixo" faz ~51%
+    "precisao": 0.69,   # modelo: 0,715
+    "recall": 0.69,     # modelo: 0,713
+    "f1": 0.69,         # modelo: 0,714 | F1 macro: métrica principal
 }
 
 
@@ -80,7 +80,7 @@ def metricas(modelo, dados, request):
 def test_golden_dataset_tem_os_atributos_do_modelo(dados, metadados):
     X, _ = dados
     assert list(X.columns) == metadados["atributos"]
-    assert metadados["classes"] == CLASSES  # o modelo em ml_model/ é o de 3 faixas
+    assert metadados["classes"] == CLASSES  # o modelo em ml_model/ é o de acima/abaixo da média
     assert len(X) > 0
 
 
@@ -103,7 +103,7 @@ def test_desempenho_minimo(metricas, nome_metrica):
 
 
 def test_modelo_supera_o_chute_da_classe_mais_comum(metricas, dados):
-    # "Chute": responder sempre a faixa que mais aparece
+    # "Chute": responder sempre a classe que mais aparece
     _, y = dados
     acuracia_chute = y.value_counts(normalize=True).max()
     assert metricas["acuracia"] > acuracia_chute

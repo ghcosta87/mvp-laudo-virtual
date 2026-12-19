@@ -91,7 +91,7 @@ const textoAtributo = (atributo, valor) => {
     return String(textos[atributo] ? textos[atributo]() : valor)
 }
 
-// Selo da previsão do modelo: a faixa da nota média que o público tende a dar ao vinho
+// Selo da previsão do modelo: se a nota que o público tende a dar ao vinho fica acima ou abaixo da média
 // (dataset X-Wines), com a confiança, se o algoritmo calcular
 const htmlQualidade = (avaliacao, comDetalhe = true, rotulo = "") => {
     const faixa = FAIXAS[avaliacao.faixa]
@@ -125,50 +125,45 @@ const guardarFavoritos = (favoritos) => {
     }
 }
 
-// Corte de faixa com uma casa, ou duas se precisar: 4 -> "4,0", 3.79 -> "3,79"
+// Corte da média com uma casa, ou duas se precisar: 4 -> "4,0", 3.82 -> "3,82"
 const formatarCorte = (valor) => {
     const arredondado = Math.round(valor * 100) / 100
     const casas = Number.isInteger(arredondado * 10) ? 1 : 2
     return formatarNumero(arredondado.toFixed(casas))
 }
 
-// Cortes das faixas do modelo em uso ({ media, alta }), vindos da API em /modelo
-let cortesModelo = null
+// Corte do modelo em uso: a média das notas dos vinhos do dataset (ex.: 3.82), vindo da API em /modelo
+let corteModelo = null
 
-// Faixa da nota do público, com os mesmos cortes do modelo: 4,3 de 5 -> "alta".
+// Classe da nota do público, com o mesmo corte do modelo: 4,3 de 5 -> "acima".
 // Notas em outra escala (ex.: 92 de 100) são levadas para a escala de 1 a 5.
 const faixaDaNota = (nota) => {
-    if (!nota || !cortesModelo) {
+    if (!nota || corteModelo === null) {
         return null
     }
     const naEscalaDe5 = (nota.nota / nota.escala) * 5
-    if (naEscalaDe5 >= cortesModelo.alta) {
-        return "alta"
-    }
-    return naEscalaDe5 >= cortesModelo.media ? "media" : "baixa"
+    return naEscalaDe5 >= corteModelo ? "acima" : "abaixo"
 }
 
-// Detalhe de cada faixa com os cortes do modelo em uso (ex.: "média ≥ 4,0")
-const atualizarFaixas = (cortes) => {
-    cortesModelo = cortes
-    const media = formatarCorte(cortes.media)
-    const alta = formatarCorte(cortes.alta)
-    FAIXAS.alta.detalhe = `média ≥ ${alta}`
-    FAIXAS.media.detalhe = `média de ${media} a ${formatarNumero((cortes.alta - 0.01).toFixed(2))}`
-    FAIXAS.baixa.detalhe = `média < ${media}`
+// Detalhe de cada classe com o corte do modelo em uso (ex.: "nota ≥ 3,82")
+const atualizarFaixas = (corte) => {
+    corteModelo = corte
+    const texto = formatarCorte(corte)
+    FAIXAS.acima.detalhe = `nota ≥ ${texto}`
+    FAIXAS.abaixo.detalhe = `nota < ${texto}`
 }
 
-// Rodapé com o modelo em uso. Devolve as informações (categorias que o modelo conhece, cortes...)
+// Rodapé com o modelo em uso. Devolve as informações (categorias que o modelo conhece, corte...)
 const carregarInfoModelo = async () => {
     const elemento = infoModelo
     try {
         const info = await chamarApi("/modelo")
-        atualizarFaixas(info.cortes)
+        atualizarFaixas(info.corte)
         const f1 = Math.round(info.metricas_teste.f1 * 100)
         const acuracia = Math.round(info.metricas_teste.acuracia * 100)
         elemento.textContent =
             `Modelo: ${info.algoritmo} treinado com o dataset ${info.dataset}, de notas de consumidores, ` +
-            "que classifica em 3 faixas (baixa, média e alta). " +
+            `que diz se o vinho tende a ficar acima ou abaixo da média das notas (${formatarCorte(info.corte)} de 5). ` +
             `No teste: acurácia ${acuracia}% e F1 macro ${f1}%.`
         return info
     } catch (erro) {
