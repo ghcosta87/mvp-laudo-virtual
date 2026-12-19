@@ -1,7 +1,7 @@
 // Prova Virtual - navegação entre as telas da página única
 //
 // Cada tela é um <main id="tela-..."> do index.html; só uma fica visível.
-// A tela atual fica no endereço (#comparar, #procurar), então o "voltar" do navegador funciona.
+// A tela atual fica no endereço (#avaliar, #comparar, #procurar), então o "voltar" do navegador funciona.
 
 const mostrarTela = () => {
     const nome = location.hash.slice(1)
@@ -18,8 +18,9 @@ const mostrarTela = () => {
     tituloLogo.classList.toggle("logo-grande", tela === "inicio")
     subtitulo.textContent = TELAS[tela]
     window.scrollTo(0, 0)
-    if (tela !== "comparar") {
-        fecharCamera()  // não deixa a câmera ligada numa tela escondida
+    // Não deixa a câmera ligada numa tela sem formulário de vinho
+    if (!TELAS_COM_CAMERA.includes(tela)) {
+        fecharCamera()
     }
 }
 

@@ -8,6 +8,7 @@ const DURACAO_TOAST_MS = 4000
 // ---------- Telas (subtítulo do cabeçalho de cada uma) ----------
 const TELAS = {
     inicio: "Descubra se vale abrir a garrafa antes de abrir a garrafa.",
+    avaliar: "Informe um vinho e o modelo de machine learning prevê a nota que o público tende a dar a ele.",
     comparar: "Compare um vinho que você já aprecia com outro que quer experimentar e descubra se vale abrir a garrafa.",
     procurar: "Procure vinhos por nome, uva ou região. O modelo classifica cada um em qualidade baixa, média ou alta.",
 }
@@ -37,10 +38,28 @@ const FAIXAS = {
 // Características mostradas no cartão da busca (o país aparece junto do produtor)
 const CAMPOS_DO_CARTAO = ["uva", "alcool", "corpo", "acidez"]
 
+// Telas em que a câmera pode ficar ligada (código de barras e foto do rótulo)
+const TELAS_COM_CAMERA = ["avaliar", "comparar"]
+
 // Os dois lados da comparação
 const LADOS = {
     apreciado: "Vinho que eu aprecio",
     experimentar: "Vinho que quero experimentar",
+}
+
+// Todos os formulários de vinho da página: os dois da comparação e o da tela "Esse vinho é bom?".
+// A chave é o prefixo dos campos (avaliar-tipo, apreciado-tipo...); o texto aparece na área da câmera.
+const FORMULARIOS = {
+    avaliar: "Esse vinho é bom?",
+    ...LADOS,
+}
+const FORMULARIO_AVALIAR = "avaliar"
+
+// Resposta da tela "Esse vinho é bom?" para cada faixa prevista pelo modelo
+const RESPOSTAS_FAIXA = {
+    alta: { emoji: "🍷😍", titulo: "Sim! O público tende a dar nota alta para esse vinho." },
+    media: { emoji: "🍷🙂", titulo: "É um vinho razoável: o público tende a dar nota média." },
+    baixa: { emoji: "🍷😕", titulo: "Provavelmente não: o público tende a dar nota baixa para esse vinho." },
 }
 
 // Campos do formulário de cada vinho, além do nome e do tipo (todos opcionais).
@@ -76,6 +95,8 @@ const MENSAGENS_ESPERA = {
         "Conferindo as características", "Quase lá"],
     ficha: ["Procurando a ficha do vinho", "Abrindo as páginas encontradas",
         "Conferindo as características", "Quase lá"],
+    avaliar: ["Enviando os dados do vinho", "Estimando os dados que faltam", "Rodando o modelo",
+        "Preparando a resposta"],
     comparar: ["Analisando os dois vinhos", "Estimando os dados que faltam", "Calculando a semelhança",
         "Preparando o veredito"],
     busca: ["Procurando no Open Food Facts", "Pesquisando vinhos na internet", "Lendo as fichas dos vinhos",

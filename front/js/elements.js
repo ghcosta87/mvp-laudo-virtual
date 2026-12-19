@@ -1,5 +1,5 @@
 // Prova Virtual - elementos fixos do index.html usados pelos scripts
-// (os campos de cada lado da comparação são criados pelo comparar.js e lidos com campo(lado, id))
+// (os campos de cada formulário de vinho são criados pelo comparar.js e lidos com campo(lado, id))
 
 // Cabeçalho, rodapé e avisos
 const cabecalho = document.getElementById("cabecalho")
@@ -22,6 +22,19 @@ const videoRotulo = document.getElementById("video-rotulo")
 const canvasRotulo = document.getElementById("canvas-rotulo")
 const btnCapturar = document.getElementById("btn-capturar")
 const btnFecharCamera = document.getElementById("btn-fechar-camera")
+
+// Tela Esse vinho é bom?
+const formAvaliacao = document.getElementById("form-avaliacao")
+const btnAvaliar = document.getElementById("btn-avaliar")
+const cardAvaliacao = document.getElementById("card-avaliacao")
+const avaliacaoVazia = document.getElementById("avaliacao-vazia")
+const resultadoAvaliacao = document.getElementById("resultado-avaliacao")
+const avaliacaoEmoji = document.getElementById("avaliacao-emoji")
+const avaliacaoTitulo = document.getElementById("avaliacao-titulo")
+const avaliacaoFaixa = document.getElementById("avaliacao-faixa")
+const avaliacaoDetalhe = document.getElementById("avaliacao-detalhe")
+const tabelaAvaliacao = document.getElementById("tabela-avaliacao")
+const avaliacaoEstimados = document.getElementById("avaliacao-estimados")
 
 // Tela Comparar vinhos
 const formComparacao = document.getElementById("form-comparacao")

@@ -1,11 +1,15 @@
-// Prova Virtual - tela "Comparar vinhos" e favoritos (usa js/comum.js e js/camera.js)
+// Prova Virtual - formulário do vinho, tela "Comparar vinhos" e favoritos (usa js/comum.js e js/camera.js)
+//
+// O formulário (campos, câmera, código de barras e ficha do vinho) é o mesmo nos dois lados da
+// comparação e na tela "Esse vinho é bom?" (js/avaliar.js). Cada um é um "lado": avaliar, apreciado
+// ou experimentar (FORMULARIOS, em constantes.js).
 
 // Nome do vinho cuja ficha já foi consultada no Gemini, por lado.
 // Evita pesquisar de novo o mesmo vinho (cada busca gasta cota da API).
-const fichaConsultada = { apreciado: null, experimentar: null }
+const fichaConsultada = { avaliar: null, apreciado: null, experimentar: null }
 
 // Nota do público (ex.: Vivino) encontrada na busca de cada lado, para mostrar no resultado
-const notaPublico = { apreciado: null, experimentar: null }
+const notaPublico = { avaliar: null, apreciado: null, experimentar: null }
 
 
 // ---------- Utilidades ----------
@@ -112,10 +116,10 @@ const montarFormulario = (container) => {
 
     // Botões de busca deste lado
     container.querySelector("[data-acao=codigo]").addEventListener("click", () => {
-        abrirLeitorCodigo((texto) => tratarCodigoLido(lado, texto), LADOS[lado])
+        abrirLeitorCodigo((texto) => tratarCodigoLido(lado, texto), FORMULARIOS[lado])
     })
     container.querySelector("[data-acao=foto]").addEventListener("click", () => {
-        abrirCameraRotulo((foto) => enviarFotoRotulo(lado, foto), LADOS[lado])
+        abrirCameraRotulo((foto) => enviarFotoRotulo(lado, foto), FORMULARIOS[lado])
     })
     campo(lado, "arquivo").addEventListener("change", (evento) => {
         const arquivo = evento.target.files[0]
@@ -136,7 +140,7 @@ const montarFormulario = (container) => {
     container.querySelector("[data-acao=buscar-codigo]").addEventListener("click", buscarCodigoDigitado)
     campo(lado, "codigo").addEventListener("keydown", (evento) => {
         if (evento.key === "Enter") {
-            evento.preventDefault()  // Enter aqui busca o código, não envia a comparação
+            evento.preventDefault()  // Enter aqui busca o código, não envia o formulário
             buscarCodigoDigitado()
         }
     })
@@ -148,7 +152,7 @@ const preencherListasDoModelo = (categorias) => {
         .map(codigo => ({ valor: codigo, texto: nomePais(codigo) }))
         .sort((a, b) => a.texto.localeCompare(b.texto, "pt-BR"))
     paises.push({ valor: OUTROS, texto: "Outro país" })
-    Object.keys(LADOS).forEach(lado => {
+    Object.keys(FORMULARIOS).forEach(lado => {
         const select = campo(lado, "pais")
         const atual = select.value
         select.innerHTML = '<option value="">Não sei</option>'

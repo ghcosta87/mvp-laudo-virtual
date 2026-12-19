@@ -1,4 +1,4 @@
-// Prova Virtual - código usado pelas três telas
+// Prova Virtual - código usado por todas as telas
 
 // ---------- Animação de espera ----------
 // Mostra a animação dentro de `elemento` (um aviso, um botão...). Guarda o conteúdo
@@ -125,10 +125,17 @@ const guardarFavoritos = (favoritos) => {
     }
 }
 
+// Corte de faixa com uma casa, ou duas se precisar: 4 -> "4,0", 3.79 -> "3,79"
+const formatarCorte = (valor) => {
+    const arredondado = Math.round(valor * 100) / 100
+    const casas = Number.isInteger(arredondado * 10) ? 1 : 2
+    return formatarNumero(arredondado.toFixed(casas))
+}
+
 // Detalhe de cada faixa com os cortes do modelo em uso (ex.: "média ≥ 4,0")
 const atualizarFaixas = (cortes) => {
-    const media = formatarNumero(cortes.media.toFixed(1))
-    const alta = formatarNumero(cortes.alta.toFixed(1))
+    const media = formatarCorte(cortes.media)
+    const alta = formatarCorte(cortes.alta)
     FAIXAS.alta.detalhe = `média ≥ ${alta}`
     FAIXAS.media.detalhe = `média de ${media} a ${formatarNumero((cortes.alta - 0.01).toFixed(2))}`
     FAIXAS.baixa.detalhe = `média < ${media}`
