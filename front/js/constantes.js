@@ -10,7 +10,7 @@ const TELAS = {
     inicio: "Descubra se vale abrir a garrafa antes de abrir a garrafa.",
     avaliar: "Informe um vinho e o modelo de machine learning prevê a nota que o público tende a dar a ele.",
     comparar: "Compare um vinho que você já aprecia com outro que quer experimentar e descubra se vale abrir a garrafa.",
-    procurar: "Procure vinhos por nome, uva ou região. O modelo classifica cada um em qualidade baixa, média ou alta.",
+    procurar: "Procure vinhos por tipo, nome, uva ou região. O modelo classifica cada um em qualidade baixa, média ou alta.",
 }
 
 // ---------- Vinho e modelo ----------
@@ -33,6 +33,17 @@ const FAIXAS = {
     alta: { texto: "Alta", detalhe: "média ≥ 4,0", classe: "badge-alta" },
     media: { texto: "Média", detalhe: "média de 3,7 a 3,99", classe: "badge-media" },
     baixa: { texto: "Baixa", detalhe: "média < 3,7", classe: "badge-baixa" },
+}
+
+// Busca sem texto digitado: o que procurar para cada tipo escolhido ("" = Todos)
+const TERMOS_TIPO = {
+    "": "vinho",
+    tinto: "vinho tinto",
+    branco: "vinho branco",
+    rose: "vinho rosé",
+    espumante: "espumante",
+    sobremesa: "vinho de sobremesa",
+    fortificado: "vinho do porto",
 }
 
 // Características mostradas no cartão da busca (o país aparece junto do produtor)

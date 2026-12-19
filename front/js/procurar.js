@@ -2,8 +2,13 @@
 //
 // A API faz a busca uma vez (Open Food Facts + internet) e classifica cada vinho com o modelo.
 // Filtros e ordenação rodam aqui no navegador: mudar um filtro não gasta outra busca.
+// Sem texto digitado, a busca usa o tipo escolhido ("vinho tinto", "espumante"...), e trocar
+// o tipo faz uma busca nova; com texto, o tipo só filtra o resultado.
 
 let resultadoBusca = null  // última resposta da API (/vinhos/busca)
+
+// Tipo marcado nos botões ("" = Todos)
+const tipoEscolhido = () => filtroTipo.querySelector(".filtro-tipo:checked")?.value ?? ""
 
 // Quantas características do vinho vieram da fonte (o resto o modelo estima ou ignora)
 const contarDadosReais = (vinho) => CAMPOS_VINHO.filter(a => temValor(vinho[a])).length
@@ -19,16 +24,18 @@ const nomeComSafra = (vinho) => {
 
 const procurar = async (termo) => {
     termo = termo.trim()
-    if (termo.length < 2) {
-        mostrarToast("Digite pelo menos 2 letras.", "erro")
+    if (termo.length === 1) {
+        mostrarToast("Digite pelo menos 2 letras, ou deixe vazio para procurar pelo tipo.", "erro")
         return
+    }
+    if (!termo) {
+        termo = TERMOS_TIPO[tipoEscolhido()]
     }
     const botao = btnProcurar
     botao.disabled = true
     carregando.classList.remove("d-none")
     iniciarEspera(carregandoTexto, MENSAGENS_ESPERA.busca)
     buscaVazia.classList.add("d-none")
-    painelFiltros.classList.add("d-none")
     listaResultados.innerHTML = ""
     avisosBusca.innerHTML = ""
     fontesBusca.textContent = ""
@@ -49,27 +56,41 @@ const procurar = async (termo) => {
 
 // ---------- Filtros e ordenação ----------
 
-// Botões de qualidade: Alta, Média, Baixa e "Sem classificação"
-const montarFiltroFaixas = (faixas) => {
-    const container = filtroFaixas
-    container.innerHTML = ""
-    const opcoes = [...faixas].reverse().map(f => ({ valor: f, texto: FAIXAS[f]?.texto || f }))
+// Um botão de filtro (checkbox ou radio do Bootstrap com cara de botão)
+const criarBotaoFiltro = (container, { tipo, classe, nome, valor, texto, marcado }) => {
+    const id = `${classe}-${valor || "todos"}`
+    const input = document.createElement("input")
+    Object.assign(input, { type: tipo, className: `btn-check ${classe}`, id, value: valor, checked: marcado })
+    if (nome) {
+        input.name = nome
+    }
+    const label = document.createElement("label")
+    label.className = "btn btn-outline-vinho btn-sm"
+    label.htmlFor = id
+    label.textContent = texto
+    container.append(input, label)
+}
+
+// Botões de qualidade: Alta, Média, Baixa e "Sem classificação" (todos marcados no início)
+const montarFiltroFaixas = () => {
+    const opcoes = Object.entries(FAIXAS).map(([valor, faixa]) => ({ valor, texto: faixa.texto }))
     opcoes.push({ valor: "sem", texto: "Sem classificação" })
-    opcoes.forEach(opcao => {
-        const id = `faixa-${opcao.valor}`
-        const input = document.createElement("input")
-        Object.assign(input, { type: "checkbox", className: "btn-check filtro-faixa", id, value: opcao.valor, checked: true })
-        const label = document.createElement("label")
-        label.className = "btn btn-outline-vinho btn-sm"
-        label.htmlFor = id
-        label.textContent = opcao.texto
-        container.append(input, label)
-    })
+    opcoes.forEach(({ valor, texto }) => criarBotaoFiltro(filtroFaixas, {
+        tipo: "checkbox", classe: "filtro-faixa", valor, texto, marcado: true,
+    }))
+}
+
+// Botões de tipo: Todos + os tipos que o modelo conhece (só um marcado por vez)
+const montarFiltroTipos = () => {
+    const opcoes = [["", "Todos"], ...Object.entries(TIPOS_VINHO)]
+    opcoes.forEach(([valor, texto]) => criarBotaoFiltro(filtroTipo, {
+        tipo: "radio", classe: "filtro-tipo", nome: "tipo", valor, texto, marcado: valor === "",
+    }))
 }
 
 const lerFiltros = () => ({
     faixas: [...document.querySelectorAll(".filtro-faixa:checked")].map(el => el.value),
-    tipo: filtroTipo.value,
+    tipo: tipoEscolhido(),
     fonte: filtroFonte.value,
     soFicha: filtroFicha.checked,
     ordem: selectOrdenar.value,
@@ -256,11 +277,8 @@ const atualizarLista = () => {
 const mostrarResultadoBusca = () => {
     // Guarda a posição original: os botões dos cartões apontam para ela
     resultadoBusca.vinhos.forEach((vinho, indice) => { vinho.indice = indice })
-    inputTermo.value = resultadoBusca.termo
-    montarFiltroFaixas(resultadoBusca.faixas)
     mostrarAvisos(resultadoBusca.avisos || [])
     mostrarFontesBusca(resultadoBusca.fontes)
-    painelFiltros.classList.toggle("d-none", resultadoBusca.total === 0)
     atualizarLista()
 }
 
@@ -312,18 +330,30 @@ const favoritar = (vinho) => {
 // ---------- Inicialização ----------
 
 document.addEventListener("DOMContentLoaded", () => {
-    filtroTipo.add(new Option("Todos", ""))
-    Object.entries(TIPOS_VINHO).forEach(([valor, texto]) => filtroTipo.add(new Option(texto, valor)))
+    montarFiltroTipos()
+    montarFiltroFaixas()
 
     formBusca.addEventListener("submit", (evento) => {
         evento.preventDefault()
         procurar(inputTermo.value)
     })
     document.querySelectorAll(".sugestao").forEach(botao => {
-        botao.addEventListener("click", () => procurar(botao.textContent))
+        botao.addEventListener("click", () => {
+            inputTermo.value = botao.textContent
+            procurar(botao.textContent)
+        })
     })
 
-    // Qualquer filtro alterado redesenha a lista (sem nova busca)
+    // Tipo: sem texto digitado, procura vinhos do tipo escolhido; com texto, só filtra o resultado
+    filtroTipo.addEventListener("change", () => {
+        if (inputTermo.value.trim()) {
+            atualizarLista()
+        } else {
+            procurar("")
+        }
+    })
+
+    // Qualquer outro filtro alterado redesenha a lista (sem nova busca)
     painelFiltros.addEventListener("change", atualizarLista)
 
     listaResultados.addEventListener("click", (evento) => {

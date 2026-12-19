@@ -282,10 +282,15 @@
         <!-- Busca -->
         <form id="form-busca" class="card shadow-1 card-vinho" novalidate>
             <div class="card-body">
+                <!-- Tipo do vinho: com o campo de texto vazio, escolher um tipo já procura vinhos dele -->
+                <span class="rotulo-filtro">Tipo</span>
+                <!-- botões montados pelo procurar.js com os tipos do constantes.js -->
+                <div class="d-flex flex-wrap gap-1 mb-3" id="filtro-tipo" role="radiogroup" aria-label="Tipo do vinho"></div>
+
                 <div class="input-group">
-                    <input type="search" id="termo" class="form-control form-control-lg" minlength="2" maxlength="80"
-                        placeholder="Ex.: malbec, vinho verde, cabernet chile, Esporão" aria-label="O que procurar"
-                        autocomplete="off">
+                    <input type="search" id="termo" class="form-control form-control-lg" maxlength="80"
+                        placeholder="Nome, uva ou região (opcional). Ex.: malbec, cabernet chile, Esporão"
+                        aria-label="O que procurar" autocomplete="off">
                     <button type="submit" class="btn btn-vinho btn-lg" id="btn-procurar" data-mdb-ripple-init>
                         <i class="fas fa-magnifying-glass me-1"></i> Procurar
                     </button>
@@ -310,20 +315,15 @@
         <!-- Avisos da busca (sem chave do Gemini, fonte fora do ar...) -->
         <div id="avisos" class="mt-3"></div>
 
-        <!-- Filtros e ordenação -->
-        <section id="painel-filtros" class="card shadow-1 mt-3 d-none">
+        <!-- Filtros e ordenação: visíveis desde o início; escolhidos antes da busca, já valem para o resultado -->
+        <section id="painel-filtros" class="card shadow-1 mt-3">
             <div class="card-body py-3">
                 <div class="row g-3 align-items-end">
-                    <div class="col-lg-4">
+                    <div class="col-lg-5">
                         <span class="rotulo-filtro">Previsão do modelo</span>
                         <div class="d-flex flex-wrap gap-1" id="filtro-faixas"></div>
                     </div>
                     <div class="col-sm-6 col-lg-3">
-                        <label class="rotulo-filtro" for="filtro-tipo">Tipo</label>
-                        <!-- opções montadas pelo procurar.js com os tipos do constantes.js -->
-                        <select class="form-select form-select-sm" id="filtro-tipo"></select>
-                    </div>
-                    <div class="col-sm-6 col-lg-2">
                         <label class="rotulo-filtro" for="filtro-fonte">Fonte</label>
                         <select class="form-select form-select-sm" id="filtro-fonte">
                             <option value="">Todas</option>
@@ -331,7 +331,7 @@
                             <option value="Open Food Facts">Open Food Facts</option>
                         </select>
                     </div>
-                    <div class="col-lg-3">
+                    <div class="col-sm-6 col-lg-4">
                         <label class="rotulo-filtro" for="ordenar">Ordenar por</label>
                         <select class="form-select form-select-sm" id="ordenar">
                             <option value="qualidade">Modelo (melhor primeiro)</option>
@@ -363,7 +363,7 @@
 
         <div id="vazio" class="text-center text-muted py-5">
             <i class="fas fa-wine-bottle fa-3x mb-3"></i>
-            <p class="mb-0">Digite o que procura e clique em <strong>Procurar</strong>.</p>
+            <p class="mb-0">Escolha um tipo de vinho ou digite o que procura e clique em <strong>Procurar</strong>.</p>
         </div>
 
         <p class="small text-muted mt-3" id="fontes"></p>
