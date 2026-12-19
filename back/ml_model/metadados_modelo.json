@@ -1,12 +1,101 @@
 {
+  "dataset": "X-Wines (versão Full)",
   "algoritmo": "KNN",
   "versao_sklearn": "1.10.0",
   "atributos": [
-    "acidez_fixa",
-    "acucar_residual",
-    "ph",
+    "tipo",
+    "pais",
+    "uva",
+    "elaboracao",
     "alcool",
-    "tipo"
+    "corpo",
+    "acidez"
+  ],
+  "categoricos": [
+    "tipo",
+    "pais",
+    "uva",
+    "elaboracao"
+  ],
+  "numericos": [
+    "alcool",
+    "corpo",
+    "acidez"
+  ],
+  "categorias": {
+    "tipo": [
+      "branco",
+      "espumante",
+      "fortificado",
+      "rose",
+      "sobremesa",
+      "tinto"
+    ],
+    "pais": [
+      "Argentina",
+      "Australia",
+      "Austria",
+      "Brazil",
+      "Canada",
+      "Chile",
+      "France",
+      "Germany",
+      "Greece",
+      "Hungary",
+      "Italy",
+      "Mexico",
+      "New Zealand",
+      "Portugal",
+      "Romania",
+      "South Africa",
+      "Spain",
+      "Switzerland",
+      "United States",
+      "Uruguay",
+      "outros"
+    ],
+    "uva": [
+      "Barbera",
+      "Cabernet Franc",
+      "Cabernet Sauvignon",
+      "Carmenère",
+      "Chardonnay",
+      "Chenin Blanc",
+      "Corvina",
+      "Gamay Noir",
+      "Garnacha",
+      "Gewürztraminer",
+      "Glera/Prosecco",
+      "Grenache",
+      "Malbec",
+      "Merlot",
+      "Montepulciano",
+      "Nebbiolo",
+      "Pinot Blanc",
+      "Pinot Grigio",
+      "Pinot Gris",
+      "Pinot Noir",
+      "Primitivo",
+      "Riesling",
+      "Sangiovese",
+      "Sauvignon Blanc",
+      "Spätburgunder",
+      "Syrah/Shiraz",
+      "Tempranillo",
+      "Touriga Nacional",
+      "Viognier",
+      "Zinfandel",
+      "outros"
+    ],
+    "elaboracao": [
+      "blend",
+      "varietal"
+    ]
+  },
+  "nomes_paises": {},
+  "faixa_alcool": [
+    4.0,
+    23.0
   ],
   "alvo": "faixa_qualidade",
   "classes": [
@@ -15,22 +104,19 @@
     "alta"
   ],
   "cortes": {
-    "media": 6,
-    "alta": 7
+    "media": 3.8,
+    "alta": 4.5
   },
   "metrica_principal": "f1_macro",
-  "nota_corte": 7,
   "metricas_teste": {
-    "acuracia": 0.5498,
-    "precisao": 0.5472,
-    "recall": 0.5212,
-    "f1": 0.5304
+    "acuracia": 0.6873,
+    "precisao": 0.439,
+    "recall": 0.4313,
+    "f1": 0.4331
   },
   "desvios": {
-    "acidez_fixa": 1.2983,
-    "acucar_residual": 4.547,
-    "ph": 0.1622,
-    "alcool": 1.1862,
-    "tipo": 0.4337
+    "alcool": 1.3951,
+    "corpo": 0.8732,
+    "acidez": 0.4994
   }
 }
