@@ -199,6 +199,27 @@ body {
     border: 1px dashed #bbb;
 }
 
+/* Tela "Esse vinho é bom?": bloco da avaliação real do público */
+.conferir-previsao {
+    border-top: 1px dashed #ddd;
+    padding-top: 1rem;
+    margin-top: 0.5rem;
+}
+
+/* Ícone com o nome do vinho (o btn-link do MDB pintaria de azul) */
+#avaliacao-info,
+#avaliacao-info:hover {
+    color: var(--vinho);
+}
+
+.acerto-sim {
+    color: #2e7d32;
+}
+
+.acerto-nao {
+    color: #c62828;
+}
+
 /* Tela "Procurar vinhos" */
 .text-vinho.spinner-border {
     color: var(--vinho);

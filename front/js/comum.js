@@ -132,8 +132,25 @@ const formatarCorte = (valor) => {
     return formatarNumero(arredondado.toFixed(casas))
 }
 
+// Cortes das faixas do modelo em uso ({ media, alta }), vindos da API em /modelo
+let cortesModelo = null
+
+// Faixa da nota do público, com os mesmos cortes do modelo: 4,3 de 5 -> "alta".
+// Notas em outra escala (ex.: 92 de 100) são levadas para a escala de 1 a 5.
+const faixaDaNota = (nota) => {
+    if (!nota || !cortesModelo) {
+        return null
+    }
+    const naEscalaDe5 = (nota.nota / nota.escala) * 5
+    if (naEscalaDe5 >= cortesModelo.alta) {
+        return "alta"
+    }
+    return naEscalaDe5 >= cortesModelo.media ? "media" : "baixa"
+}
+
 // Detalhe de cada faixa com os cortes do modelo em uso (ex.: "média ≥ 4,0")
 const atualizarFaixas = (cortes) => {
+    cortesModelo = cortes
     const media = formatarCorte(cortes.media)
     const alta = formatarCorte(cortes.alta)
     FAIXAS.alta.detalhe = `média ≥ ${alta}`

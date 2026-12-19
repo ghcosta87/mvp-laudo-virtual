@@ -170,13 +170,33 @@
                             <p class="text-center mb-2 fs-6" id="avaliacao-faixa"></p>
                             <p class="small text-muted text-center mb-4" id="avaliacao-detalhe"></p>
 
+                            <!-- Bloco 1: só o que vai para o modelo (o nome fica no ícone de informação) -->
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <h3 class="h6 mb-0 text-vinho">O que o modelo recebeu</h3>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-vinho d-none"
+                                    id="avaliacao-info" aria-label="Dados do vinho">
+                                    <i class="fas fa-circle-info"></i>
+                                </button>
+                            </div>
+                            <p class="small text-muted mb-2">
+                                Só as características abaixo. O nome do vinho não é enviado ao modelo.
+                            </p>
                             <div class="table-responsive">
                                 <table class="table table-sm align-middle tabela-comparacao">
                                     <tbody id="tabela-avaliacao"></tbody>
                                 </table>
                             </div>
+                            <p class="small text-muted" id="avaliacao-estimados"></p>
 
-                            <p class="small text-muted mb-0" id="avaliacao-estimados"></p>
+                            <!-- Bloco 2: a avaliação real do público, só para conferir a previsão -->
+                            <div class="conferir-previsao d-none" id="avaliacao-conferir">
+                                <h3 class="h6 mb-1 text-vinho">Para conferir</h3>
+                                <p class="small text-muted mb-2">
+                                    Avaliação do público encontrada na internet. Não entra na previsão.
+                                </p>
+                                <p class="mb-1" id="avaliacao-publico"></p>
+                                <p class="mb-0 fw-semibold" id="avaliacao-acerto"></p>
+                            </div>
                         </div>
                     </div>
                 </div>

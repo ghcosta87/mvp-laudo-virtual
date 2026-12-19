@@ -1,5 +1,8 @@
 // Prova Virtual - tela "Esse vinho é bom?": o modelo de machine learning prevê a faixa da nota
 // que o público tende a dar ao vinho. Usa o formulário do comparar.js e a rota /predicao, sem favoritos.
+//
+// A resposta mostra só a faixa (baixa, média ou alta), separa o que o modelo recebeu da avaliação
+// real do público (encontrada na internet, só para conferir) e diz se o modelo acertou.
 
 const avaliarVinho = async (evento) => {
     evento.preventDefault()
@@ -28,6 +31,42 @@ const avaliarVinho = async (evento) => {
     }
 }
 
+// Selo só com o nome da faixa: "Alta", "Média" ou "Baixa" (sem a nota)
+const htmlFaixa = (faixa) => {
+    const dados = FAIXAS[faixa]
+    return dados ? `<span class="badge ${dados.classe}">${dados.texto}</span>` : ""
+}
+
+// Ícone de informação com o nome do vinho (o nome não vai para o modelo, por isso fica fora da tabela).
+// O texto entra como texto puro no popover (html: false), sem risco de injetar HTML.
+const mostrarInfoDoVinho = (nome) => {
+    mdb.Popover.getInstance(avaliacaoInfo)?.dispose()
+    avaliacaoInfo.classList.toggle("d-none", !nome)
+    if (nome) {
+        new mdb.Popover(avaliacaoInfo, {
+            content: `Dados do vinho "${nome}" encontrados.`,
+            trigger: "focus",
+            placement: "top",
+        })
+    }
+}
+
+// Compara a previsão com a avaliação real do público, convertida para a mesma faixa
+const mostrarConferencia = (faixaPrevista) => {
+    const nota = notaPublico[FORMULARIO_AVALIAR]
+    const faixaPublico = faixaDaNota(nota)
+    avaliacaoConferir.classList.toggle("d-none", !faixaPublico)
+    if (!faixaPublico) {
+        return
+    }
+    avaliacaoPublico.innerHTML = `Público (${escaparHtml(nota.fonte || "internet")}): ${htmlFaixa(faixaPublico)}`
+    const acertou = faixaPublico === faixaPrevista
+    avaliacaoAcerto.className = `mb-0 fw-semibold ${acertou ? "acerto-sim" : "acerto-nao"}`
+    avaliacaoAcerto.textContent = acertou
+        ? "✔ O modelo acertou a faixa."
+        : `✘ O modelo errou: previu ${FAIXAS[faixaPrevista].texto.toLowerCase()}.`
+}
+
 const mostrarResultadoAvaliacao = (resultado, vinho) => {
     avaliacaoVazia.classList.add("d-none")
     resultadoAvaliacao.classList.remove("d-none")
@@ -35,28 +74,18 @@ const mostrarResultadoAvaliacao = (resultado, vinho) => {
     const resposta = RESPOSTAS_FAIXA[resultado.faixa]
     avaliacaoEmoji.textContent = resposta.emoji
     avaliacaoTitulo.textContent = resposta.titulo
-    avaliacaoFaixa.innerHTML = htmlQualidade(resultado)
+    avaliacaoFaixa.innerHTML = htmlFaixa(resultado.faixa)
 
-    // Explica a previsão: a faixa da nota média (escala de 1 a 5) e a confiança, se o algoritmo calcular
-    let detalhe = `Nota média prevista: ${FAIXAS[resultado.faixa].detalhe.replace("média ", "")}, numa escala de 1 a 5.`
-    if (temValor(resultado.confianca)) {
-        detalhe += ` Confiança do modelo: ${Math.round(resultado.confianca * 100)}%.`
-    }
-    avaliacaoDetalhe.textContent = detalhe
+    // A confiança só aparece se o algoritmo calcular (o SVM, por exemplo, não calcula)
+    avaliacaoDetalhe.textContent = temValor(resultado.confianca)
+        ? `Confiança do modelo: ${Math.round(resultado.confianca * 100)}%.`
+        : ""
 
-    // Nome, nota do público (se a busca encontrou) e as características usadas pelo modelo
-    let html = `
-        <tr>
-            <th scope="row">Nome</th>
-            <td>${escaparHtml(vinho.nome || "Sem nome")}</td>
-        </tr>`
-    if (notaPublico[FORMULARIO_AVALIAR]) {
-        html += `
-        <tr>
-            <th scope="row">Nota do público</th>
-            <td>${htmlNotaPublico(notaPublico[FORMULARIO_AVALIAR])}</td>
-        </tr>`
-    }
+    mostrarInfoDoVinho(vinho.nome)
+    mostrarConferencia(resultado.faixa)
+
+    // Só as características usadas pelo modelo: informadas ou estimadas
+    let html = ""
     Object.keys(NOMES_CAMPOS).forEach(atributo => {
         html += `
         <tr>

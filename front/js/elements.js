@@ -35,6 +35,10 @@ const avaliacaoFaixa = document.getElementById("avaliacao-faixa")
 const avaliacaoDetalhe = document.getElementById("avaliacao-detalhe")
 const tabelaAvaliacao = document.getElementById("tabela-avaliacao")
 const avaliacaoEstimados = document.getElementById("avaliacao-estimados")
+const avaliacaoInfo = document.getElementById("avaliacao-info")
+const avaliacaoConferir = document.getElementById("avaliacao-conferir")
+const avaliacaoPublico = document.getElementById("avaliacao-publico")
+const avaliacaoAcerto = document.getElementById("avaliacao-acerto")
 
 // Tela Comparar vinhos
 const formComparacao = document.getElementById("form-comparacao")
