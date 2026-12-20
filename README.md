@@ -40,7 +40,7 @@ demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distânci
 14,2%, o laudo também avisa que a medida está fora da faixa do treino e que a previsão é menos confiável.
 
 - 📓 Notebook: [machine_leaning/notebooks/laudo_virtual_mvp2.ipynb](machine_leaning/notebooks/laudo_virtual_mvp2.ipynb) · [abrir no Colab](https://colab.research.google.com/github/ghcosta87/mvp-laudo-virtual/blob/main/machine_leaning/notebooks/laudo_virtual_mvp2.ipynb)
-- 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
+- 🎬 Vídeo de apresentação (até 3 min): [https://youtu.be/Jxhqn0z1LjE](https://youtu.be/Jxhqn0z1LjE)
 
 ---
 
@@ -64,7 +64,7 @@ demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distânci
 
 **Etapa 4 — Segurança e vídeo (2,0 pts)**
 - [x] Reflexão de desenvolvimento seguro ([docs/DETALHES.md](docs/DETALHES.md#7-desenvolvimento-de-software-seguro))
-- [ ] Gravar o vídeo (até 3 min) e adicionar o link neste README
+- [x] Vídeo de apresentação gravado (até 3 min) e link neste README
 
 ---
 
