@@ -39,7 +39,7 @@ longe deles a amostra fica, mais a resposta tende para "não bem recebido". O re
 demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distância, não de exemplos. Por isso, acima de
 14,2%, o laudo também avisa que a medida está fora da faixa do treino e que a previsão é menos confiável.
 
-- 📓 Notebook: [machine_leaning/notebooks/laudo_virtual_mvp2.ipynb](machine_leaning/notebooks/laudo_virtual_mvp2.ipynb) · _link do Colab: adicionar_
+- 📓 Notebook: [machine_leaning/notebooks/laudo_virtual_mvp2.ipynb](machine_leaning/notebooks/laudo_virtual_mvp2.ipynb) · [abrir no Colab](https://colab.research.google.com/github/ghcosta87/mvp-laudo-virtual/blob/main/machine_leaning/notebooks/laudo_virtual_mvp2.ipynb)
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
 
 ---
@@ -55,7 +55,7 @@ demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distânci
 - [x] KNN, Árvore, Naive Bayes e SVM comparados com `GridSearchCV` (F1 macro como métrica principal)
 - [x] Exportação direta para `back/ml_model/` e `back/tests/`
 - [x] Análise dos resultados e conclusão (seções 10 e 11)
-- [ ] Salvar no GitHub pelo Colab, testar **Executar tudo** do zero e adicionar o link neste README
+- [x] Notebook no GitHub com as saídas e link do Colab neste README
 
 **Etapa 3 — Full stack + PyTest (4,0 pts)**
 - [x] Back-end Flask carregando o modelo na inicialização (`/modelo` e `/predicao`)
