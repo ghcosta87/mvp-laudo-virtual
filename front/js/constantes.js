@@ -27,16 +27,17 @@ const CAMPOS = {
         rotulo: "Álcool", unidade: "% vol.", passo: 0.1, grupo: "corpo",
         // A barra vai de vinhos leves (5%) até os fortificados, como o Porto (22%), e não só a faixa dos vinhos
         // verdes do treino (8% a 14,2%). Fora dessa faixa o laudo avisa que a previsão é menos confiável e, acima
-        // de 17%, que é teor de vinho fortificado.
+        // de 17%, que o modelo passa a prever que o vinho não será bem recebido.
         barra: [5, 22],
         destaque: {
             titulo: "Álcool: a medida que mais pesa",
             texto: "Vem do açúcar da uva transformado na fermentação: uvas mais maduras dão vinhos com mais álcool, " +
                 "mais corpo e aroma. É a medida mais ligada à nota (correlação +0,44).",
             dados: "Nos vinhos do dataset: até 9,5% de álcool, 41% foram bem recebidos; acima de 12,5%, 94%.",
-            limite: "Mas a relação não cresce para sempre. As leveduras comuns param de fermentar perto de 15%, e " +
-                "álcool demais deixa o vinho de mesa “quente” e desequilibrado. Acima de 17%, o teor vem de " +
-                "aguardente adicionada: são os vinhos fortificados, como o Porto (19% a 22%), que o modelo não conheceu.",
+            limite: "Mas a relação não cresce para sempre: acima de 17%, o modelo entende que o excesso de álcool " +
+                "prejudica o vinho. Nos vinhos do teste, com 17% ainda 96% saem como bem recebidos; com 18%, 83%; " +
+                "com 19%, 34%; com 20% ou mais, nenhum. Acima de 17% também estão os vinhos fortificados, como o " +
+                "Porto (19% a 22%), que o modelo não conheceu.",
         },
     },
     densidade: { rotulo: "Densidade", unidade: "g/cm³", passo: 0.0001, grupo: "corpo" },

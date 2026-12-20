@@ -49,7 +49,7 @@ def numero_br(valor):
 
 def avisos_de_faixa(amostra):
     """Medidas fora da faixa vista no treino: o modelo nunca viu um vinho assim, então a previsão vale menos.
-    Teor de vinho fortificado (acima de 17% de álcool) recebe um aviso a mais."""
+    Álcool acima de 17%, onde o modelo passa a derrubar a previsão, recebe um aviso a mais."""
     avisos = []
     for medida in MEDIDAS:
         minimo, maximo = METADADOS["faixas"][medida]
@@ -58,7 +58,7 @@ def avisos_de_faixa(amostra):
             avisos.append(const.MSG_FORA_DA_FAIXA.format(atributo=medida, valor=numero_br(valor),
                                                          minimo=numero_br(minimo), maximo=numero_br(maximo)))
     if amostra["alcool"] > const.ALCOOL_FORTIFICADO:
-        avisos.append(const.MSG_FORTIFICADO.format(valor=numero_br(amostra["alcool"])))
+        avisos.append(const.MSG_FORTIFICADO)
     return avisos
 
 
