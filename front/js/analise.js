@@ -19,9 +19,9 @@ const montarCampos = () => {
 }
 
 const htmlCampo = (medida) => {
-    const { rotulo, unidade, passo } = CAMPOS[medida]
+    const { rotulo, unidade, passo, destaque } = CAMPOS[medida]
     return `
-        <div class="medida" data-medida="${medida}">
+        <div class="medida${destaque ? " medida-destaque" : ""}" data-medida="${medida}">
             <label class="rotulo-medida" for="campo-${medida}">${rotulo}</label>
             <button type="button" class="btn-passo" data-passo="-1" aria-label="Diminuir ${rotulo}">
                 <i class="fas fa-minus"></i>
@@ -34,8 +34,18 @@ const htmlCampo = (medida) => {
             <input type="number" class="form-control form-control-sm campo-numero" id="campo-${medida}"
                 name="${medida}" step="${passo}" min="0" inputmode="decimal" required>
             <span class="unidade">${unidade}</span>
+            ${destaque ? htmlDica(medida, destaque) : ""}
         </div>`
 }
+
+// Explicação das medidas que mais pesam na nota: aparece ao passar o mouse (ou ao focar um campo da linha)
+const htmlDica = (medida, { titulo, texto, dados }) => `
+    <div class="dica-medida" role="tooltip">
+        <strong>${titulo}</strong>
+        <p>${texto}</p>
+        <p class="dica-dados"><i class="fas fa-chart-simple me-1"></i>${dados}</p>
+        <p class="dica-faixa" id="dica-faixa-${medida}"></p>
+    </div>`
 
 // Faixa de cada medida nos vinhos do treino (vinda da API): limites da barra e dica ao passar o mouse
 const mostrarFaixasNosCampos = (faixas) => {
@@ -45,8 +55,13 @@ const mostrarFaixasNosCampos = (faixas) => {
         barra.min = minimo
         barra.max = maximo
         sincronizarBarra(medida)
-        barra.closest(".medida").title =
-            `Vinhos do treino: de ${formatarNumero(minimo)} a ${formatarNumero(maximo)} ${CAMPOS[medida].unidade}`.trim()
+        const faixa = `Vinhos do treino: de ${formatarNumero(minimo)} a ${formatarNumero(maximo)} ${CAMPOS[medida].unidade}`.trim()
+        const dica = document.getElementById(`dica-faixa-${medida}`)
+        if (dica) {
+            dica.textContent = faixa  // nas medidas em destaque, a faixa vai dentro da explicação
+        } else {
+            barra.closest(".medida").title = faixa
+        }
     })
 }
 

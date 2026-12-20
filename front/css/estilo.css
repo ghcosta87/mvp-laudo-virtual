@@ -145,6 +145,83 @@ body {
     padding: 0.15rem 0;
 }
 
+/* Medidas que mais pesam na nota: nome em negrito e explicação ao passar o mouse */
+.medida-destaque {
+    position: relative;
+    background: var(--lab-claro);
+    border-radius: 0.3rem;
+    margin: 0 -0.35rem;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+    cursor: help;
+}
+
+.medida-destaque .rotulo-medida {
+    font-weight: 800;
+    color: var(--lab-escuro);
+}
+
+.medida-destaque .rotulo-medida::after {
+    content: "\f05a";  /* ícone de informação do Font Awesome */
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 0.7rem;
+    color: var(--lab);
+    margin-left: 0.3rem;
+}
+
+.dica-medida {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 0.4rem);
+    z-index: 20;
+    width: min(26rem, 100%);
+    background: var(--lab-escuro);
+    color: #fff;
+    border-radius: 0.4rem;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(11, 58, 74, 0.3);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+    pointer-events: none;
+}
+
+/* setinha apontando para a linha */
+.dica-medida::before {
+    content: "";
+    position: absolute;
+    top: -0.35rem;
+    left: 1.5rem;
+    border: 0.35rem solid transparent;
+    border-top: 0;
+    border-bottom-color: var(--lab-escuro);
+}
+
+.dica-medida p {
+    margin: 0.3rem 0 0;
+}
+
+.dica-dados {
+    color: #bfe6ea;
+}
+
+.dica-faixa {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    opacity: 0.75;
+}
+
+.medida-destaque:hover .dica-medida,
+.medida-destaque:focus-within .dica-medida {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
 /* No celular: nome e valor numa linha, −  barra  + embaixo */
 @media (max-width: 575.98px) {
     .medida {

@@ -86,7 +86,8 @@ métricas e a faixa (mínimo e máximo) de cada medida no treino.
 
 1. O enólogo informa o tipo e as 11 medidas, digitando ou usando a barra e as setas de cada linha. A barra vai do
    menor ao maior valor dos vinhos do treino (passando o mouse sobre a linha, aparece essa faixa). A tela cabe num
-   monitor de notebook sem rolagem; no celular, a barra desce para uma segunda linha.
+   monitor de notebook sem rolagem. O álcool e a acidez volátil ficam em negrito e, ao passar o
+   mouse, abrem uma explicação da medida e de por que ela pesa tanto na nota; no celular, a barra desce para uma segunda linha.
 2. Com as 11 medidas preenchidas, a tela chama `/predicao` a cada mudança (com um atraso de 0,25 s, para não chamar a
    API a cada movimento da barra). Respostas antigas que chegam depois de uma mais nova são ignoradas.
 3. O laudo mostra a previsão (bem recebido ou não), a hora em que foi emitido e os avisos de medidas fora da faixa do

@@ -8,7 +8,8 @@ pelos provadores, antes de o lote chegar ao mercado.
 
 - **Nova análise:** tela única e compacta. Cada medida ocupa uma linha, com o valor, uma barra e setas − e +. Com as
   11 medidas preenchidas, a previsão se atualiza a cada mudança, e dá para ver na hora o efeito de subir o álcool ou
-  baixar a acidez volátil. O laudo avisa quando uma medida está fora da faixa dos vinhos do treino.
+  baixar a acidez volátil. As duas medidas que mais pesam na nota (álcool e acidez volátil) ficam em
+  destaque e explicam, ao passar o mouse, por que fazem tanta diferença. O laudo avisa quando uma medida está fora da faixa dos vinhos do treino.
 - **Análise em lote:** envio de um CSV com várias amostras (aceita o arquivo original do Wine Quality), resultado por
   amostra e download em CSV. Se o arquivo tiver a nota real (`quality`), a tela confere quantas previsões acertaram.
 

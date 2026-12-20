@@ -10,13 +10,32 @@ const TELAS = ["analise", "lote"]
 
 // ---------- Medidas da análise de laboratório ----------
 // Na mesma ordem e com os mesmos nomes do notebook e da API. `passo` é o incremento do campo numérico.
+// `destaque`: as medidas que mais pesam na nota (notebook, seção 3.2) ficam em negrito e mostram esta explicação
+// ao passar o mouse.
 const CAMPOS = {
     acidez_fixa: { rotulo: "Acidez fixa", unidade: "g/L", passo: 0.1, grupo: "acidez" },
-    acidez_volatil: { rotulo: "Acidez volátil", unidade: "g/L", passo: 0.01, grupo: "acidez" },
+    acidez_volatil: {
+        rotulo: "Acidez volátil", unidade: "g/L", passo: 0.01, grupo: "acidez",
+        destaque: {
+            titulo: "Acidez volátil: o “gosto de vinagre”",
+            texto: "É quase toda ácido acético, produzido por bactérias ou pelo contato com o ar durante a produção. " +
+                "Em excesso, deixa cheiro e gosto de vinagre, que os provadores tratam como defeito. É a acidez que " +
+                "mais derruba a nota (correlação −0,27).",
+            dados: "Nos vinhos do dataset: até 0,2 g/L, 81% foram bem recebidos; acima de 0,6 g/L, só 33%.",
+        },
+    },
     acido_citrico: { rotulo: "Ácido cítrico", unidade: "g/L", passo: 0.01, grupo: "acidez" },
     ph: { rotulo: "pH", unidade: "", passo: 0.01, grupo: "acidez" },
     acucar_residual: { rotulo: "Açúcar residual", unidade: "g/L", passo: 0.1, grupo: "corpo" },
-    alcool: { rotulo: "Álcool", unidade: "% vol.", passo: 0.1, grupo: "corpo" },
+    alcool: {
+        rotulo: "Álcool", unidade: "% vol.", passo: 0.1, grupo: "corpo",
+        destaque: {
+            titulo: "Álcool: a medida que mais pesa",
+            texto: "Vem do açúcar da uva transformado na fermentação: uvas mais maduras dão vinhos com mais álcool, " +
+                "mais corpo e aroma. É a medida mais ligada à nota (correlação +0,44).",
+            dados: "Nos vinhos do dataset: até 9,5% de álcool, 41% foram bem recebidos; acima de 12,5%, 94%.",
+        },
+    },
     densidade: { rotulo: "Densidade", unidade: "g/cm³", passo: 0.0001, grupo: "corpo" },
     so2_livre: { rotulo: "SO₂ livre", unidade: "mg/L", passo: 1, grupo: "conservantes" },
     so2_total: { rotulo: "SO₂ total", unidade: "mg/L", passo: 1, grupo: "conservantes" },
