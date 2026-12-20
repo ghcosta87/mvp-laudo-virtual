@@ -19,6 +19,26 @@ O modelo (SVM com padronização) foi treinado com o dataset **Wine Quality** da
 tintos e brancos, com 11 medidas físico-químicas e a nota de especialistas em provas cegas. "Bem recebido" = nota
 **6 ou mais** (a média é 5,8). No conjunto de teste: **acurácia 0,751 e F1 macro 0,728** (o chute faz 0,385).
 
+### O álcool e o limite de 17%
+
+O álcool é a medida que mais pesa na nota: quanto mais álcool, maior a chance de o vinho ser bem recebido. Mas esse
+efeito não cresce para sempre. Nos 1.064 vinhos do teste, trocando só o álcool de cada um, a parte prevista como
+bem recebida fica assim:
+
+| Álcool | 10% | 12% | 14% a 16% | 17% | 18% | 19% | 20% a 22% |
+|---|---|---|---|---|---|---|---|
+| Previstos como bem recebidos | 66% | 96% | ~98% | 96% | 83% | 34% | 0% |
+
+Ou seja, **acima de 17% o modelo entende que o excesso de álcool prejudica o vinho**, e com 20% ou mais nenhum vinho
+é previsto como bem recebido. O app aceita até 22% (o teor máximo do vinho do Porto) e, acima de 17%, o laudo avisa
+sobre esse comportamento.
+
+**Por que o modelo faz isso:** o dataset de treino não tem nenhum vinho acima de 14,2% de álcool. A queda não foi
+aprendida com exemplos de vinhos alcoólicos demais: o SVM decide pela semelhança com os vinhos que viu e, quanto mais
+longe deles a amostra fica, mais a resposta tende para "não bem recebido". O resultado combina com a prática (álcool
+demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distância, não de exemplos. Por isso, acima de
+14,2%, o laudo também avisa que a medida está fora da faixa do treino e que a previsão é menos confiável.
+
 - 📓 Notebook: [machine_leaning/notebooks/laudo_virtual_mvp2.ipynb](machine_leaning/notebooks/laudo_virtual_mvp2.ipynb) · _link do Colab: adicionar_
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
 
