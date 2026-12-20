@@ -1,4 +1,9 @@
-"""Testes de desempenho do modelo (rodar dentro da pasta back: pytest -v).
+"""Testes de desempenho do modelo.
+
+Como rodar (qualquer um funciona):
+    cd back && pytest -v -s             # jeito principal
+    pytest -v -s                        # a partir da raiz do projeto
+    python back/tests/test_modelo.py    # executando o arquivo direto (ou pelo botão ▶ do VS Code)
 
 Ideia: antes de colocar um modelo novo no ar, ele precisa passar por aqui.
 Se alguma métrica ficar abaixo do mínimo (threshold), o teste falha e o
@@ -7,7 +12,13 @@ modelo não deve ser implantado.
 Os dados usados são o "golden dataset": os 20% do holdout que o notebook
 separou e que o modelo NUNCA viu no treino.
 """
+import sys
 from pathlib import Path
+
+# A pasta back (onde ficam modelo.py, constantes.py e schemas.py) entra no caminho de importação,
+# para o teste funcionar de qualquer pasta, e não só de dentro de back/
+PASTA_BACK = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PASTA_BACK))
 
 import pandas as pd
 import pytest
@@ -139,3 +150,8 @@ def test_medida_fora_da_faixa_do_treino_gera_aviso(metadados):
     assert avisos_de_faixa(AMOSTRA) == []
     avisos = avisos_de_faixa({**AMOSTRA, "alcool": maximo + 1})
     assert len(avisos) == 1 and avisos[0].startswith("alcool")
+
+
+if __name__ == "__main__":
+    # Executando o arquivo direto: roda o pytest neste arquivo, com a tabela de métricas no final
+    sys.exit(pytest.main([__file__, "-v", "-s"]))
