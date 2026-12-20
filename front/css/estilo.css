@@ -1,278 +1,379 @@
-/* Cores do Prova Virtual */
+/* Prova Virtual · Laboratório: visual de equipamento de laboratório
+   (azul-petróleo e cinza, fundo quadriculado como papel milimetrado, números em fonte monoespaçada) */
 :root {
-    --vinho: #7b1e3a;
-    --vinho-escuro: #561428;
-    --vinho-claro: #f6e9ed;
+    --lab: #0e6e7a;          /* azul-petróleo: destaques e botões */
+    --lab-escuro: #0b3a4a;
+    --lab-claro: #e3f2f4;
+    --painel: #ffffff;
+    --borda: #d5dee3;
+    --texto-suave: #5b6b75;
+    --fundo: #eef2f4;
+    --sim: #1f8a4c;
+    --sim-claro: #e6f4ec;
+    --nao: #c0392b;
+    --nao-claro: #fbeae8;
+    --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
 body {
-    background-color: #faf7f8;
+    background-color: var(--fundo);
+    /* papel milimetrado */
+    background-image:
+        linear-gradient(rgba(14, 110, 122, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 110, 122, 0.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: #1d2b33;
 }
 
 /* Cabeçalho */
 .cabecalho {
-    background: linear-gradient(135deg, var(--vinho-escuro), var(--vinho));
+    background: linear-gradient(135deg, #082a36, var(--lab-escuro) 60%, #0d4f5c);
     color: #fff;
-    padding: 1.25rem 0 0.75rem;
+    padding: 1.1rem 0 0.75rem;
+    border-bottom: 3px solid var(--lab);
 }
 
 .logo {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
     font-weight: 700;
     margin: 0;
+    letter-spacing: 0.01em;
+}
+
+.logo-sub {
+    font-size: 0.85rem;
+    font-weight: 400;
+    opacity: 0.75;
+    margin-left: 0.35rem;
+    font-family: var(--mono);
 }
 
 .subtitulo {
     margin: 0.25rem auto 0;
-    opacity: 0.85;
+    opacity: 0.8;
+    font-size: 0.95rem;
 }
 
-.logo-link {
-    color: inherit;
-}
-
+.logo-link,
 .logo-link:hover {
     color: inherit;
-    opacity: 0.9;
 }
 
-/* Tela inicial */
-.cabecalho-inicio {
-    padding: 3rem 0 2.5rem;
+.cabecalho .btn-outline-light.active {
+    background-color: #fff;
+    color: var(--lab-escuro);
 }
 
-.logo-grande {
-    font-size: 2.6rem;
+/* Painéis (cards) com cara de equipamento: cantos menos redondos e borda fina */
+.card {
+    border: 1px solid var(--borda);
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 2px rgba(11, 58, 74, 0.06) !important;
 }
 
-.cabecalho-inicio .subtitulo {
-    font-size: 1.15rem;
-    max-width: 36rem;
+.titulo-painel {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--lab-escuro);
+    margin-bottom: 0.5rem;
 }
 
-.card-opcao {
-    color: inherit;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+.numero,
+.campo-numero,
+.numero-resumo,
+.faixa-campo,
+.dados-laudo dd {
+    font-family: var(--mono);
 }
 
-.card-opcao:hover,
-.card-opcao:focus {
-    color: inherit;
-    transform: translateY(-4px);
-    box-shadow: 0 10px 24px rgba(86, 20, 40, 0.18) !important;
+/* Botões */
+.btn-lab {
+    background-color: var(--lab);
+    color: #fff;
 }
 
-.icone-opcao {
-    width: 4.5rem;
-    height: 4.5rem;
-    margin: 0 auto;
-    border-radius: 50%;
-    background-color: var(--vinho-claro);
-    color: var(--vinho);
-    font-size: 1.9rem;
+.btn-lab:hover,
+.btn-lab:focus {
+    background-color: var(--lab-escuro);
+    color: #fff;
+}
+
+.btn-outline-lab {
+    border: 1px solid var(--lab);
+    color: var(--lab);
+    background-color: #fff;
+}
+
+.btn-check:checked + .btn-outline-lab,
+.btn-outline-lab:hover {
+    background-color: var(--lab);
+    color: #fff;
+}
+
+/* Formulário: cada medida é um "módulo" com valor, barra e setas */
+.legenda-grupo {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--lab);
+    border-bottom: 1px dashed var(--borda);
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.medida {
+    background: #f7fafb;
+    border: 1px solid var(--borda);
+    border-radius: 0.4rem;
+    padding: 0.5rem 0.6rem 0.35rem;
+}
+
+.rotulo-medida {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #33454f;
+    margin: 0;
+}
+
+.valor-medida {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.3rem;
 }
 
-.como-funciona p {
-    color: #555;
-}
-
-/* Contador de favoritos que não é botão (tela de busca) */
-
-/* Botões na cor do vinho */
-.btn-vinho {
-    background-color: var(--vinho);
-    color: #fff;
-}
-
-.btn-vinho:hover,
-.btn-vinho:focus {
-    background-color: var(--vinho-escuro);
-    color: #fff;
-}
-
-.btn-outline-vinho {
-    border: 2px solid var(--vinho);
-    color: var(--vinho);
-}
-
-.btn-check:checked + .btn-outline-vinho,
-.btn-outline-vinho:hover {
-    background-color: var(--vinho);
-    color: #fff;
-}
-
-.text-vinho {
-    color: var(--vinho);
-}
-
-.bg-vinho {
-    background-color: var(--vinho);
-}
-
-/* Câmera */
-.area-camera {
-    background: #111;
-    border-radius: 0.5rem;
-    padding: 0.75rem;
-    margin-bottom: 1rem;
-}
-
-.area-camera video,
-#leitor-codigo {
-    width: 100%;
-    border-radius: 0.5rem;
-}
-
-/* Resultado */
-.veredito {
-    font-size: 4rem;
-    text-align: center;
-    line-height: 1.2;
-}
-
-/* Cartões dos dois vinhos comparados */
-.card-vinho {
-    border-top: 4px solid var(--vinho);
-}
-
-.card-experimentar {
-    border-top-color: var(--vinho-escuro);
-    background-color: #fff;
-}
-
-.etiqueta {
-    display: inline-block;
-    font-size: 0.75rem;
+.campo-numero {
+    width: 6.5rem;
+    text-align: right;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 0.2rem 0.6rem;
+    color: var(--lab-escuro);
+}
+
+.unidade {
+    font-size: 0.72rem;
+    color: var(--texto-suave);
+    min-width: 2.6rem;
+}
+
+.controle-medida {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.btn-passo {
+    flex: 0 0 auto;
+    width: 1.8rem;
+    height: 1.8rem;
+    border: 1px solid var(--borda);
+    border-radius: 0.3rem;
+    background: #fff;
+    color: var(--lab);
+    font-size: 0.7rem;
+    line-height: 1;
+    touch-action: manipulation;
+    user-select: none;
+}
+
+.btn-passo:hover {
+    background: var(--lab-claro);
+    border-color: var(--lab);
+}
+
+.btn-passo:active {
+    background: var(--lab);
+    color: #fff;
+}
+
+/* Barra: a parte preenchida vai do mínimo até o valor atual */
+.barra-medida {
+    flex: 1 1 auto;
+    height: 1.2rem;
+    --preenchido: 50%;
+}
+
+.barra-medida::-webkit-slider-runnable-track {
+    height: 0.35rem;
     border-radius: 1rem;
+    background: linear-gradient(90deg, var(--lab) var(--preenchido), #d3dde2 var(--preenchido));
 }
 
-.etiqueta-apreciado {
-    background-color: var(--vinho-claro);
-    color: var(--vinho);
+.barra-medida::-moz-range-track {
+    height: 0.35rem;
+    border-radius: 1rem;
+    background: linear-gradient(90deg, var(--lab) var(--preenchido), #d3dde2 var(--preenchido));
 }
 
-.etiqueta-experimentar {
-    background-color: var(--vinho-escuro);
-    color: #fff;
+.barra-medida::-webkit-slider-thumb {
+    margin-top: -0.4rem;
+    background: #fff;
+    border: 2px solid var(--lab);
 }
 
-/* Tabela de comparação */
-.tabela-comparacao th[scope="row"] {
-    font-weight: 500;
-    color: #555;
+.barra-medida::-moz-range-thumb {
+    background: #fff;
+    border: 2px solid var(--lab);
 }
 
-.tabela-comparacao thead th {
-    color: var(--vinho);
+/* Sem valor ainda: barra apagada */
+.barra-vazia::-webkit-slider-runnable-track {
+    background: #e2e8eb;
 }
 
-.linha-qualidade {
-    background-color: var(--vinho-claro);
+.barra-vazia::-moz-range-track {
+    background: #e2e8eb;
 }
 
-.badge-acima {
-    background-color: var(--vinho);
-    color: #fff;
+.barra-vazia::-webkit-slider-thumb {
+    border-color: #b8c5cc;
 }
 
-.badge-abaixo {
-    background-color: #fff;
-    color: #8a6d3b;
-    border: 1px solid #d9c7a3;
+.barra-vazia::-moz-range-thumb {
+    border-color: #b8c5cc;
 }
 
-.badge-sem-faixa {
-    background-color: #f5f5f5;
-    color: #777;
-    border: 1px dashed #bbb;
+.faixa-campo {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    color: var(--texto-suave);
+    padding: 0 2.2rem;
 }
 
-/* Tela "Esse vinho é bom?": bloco da avaliação real do público */
-.conferir-previsao {
-    border-top: 1px dashed #ddd;
-    padding-top: 1rem;
-    margin-top: 0.5rem;
+/* Laudo */
+@media (min-width: 992px) {
+    .laudo {
+        position: sticky;
+        top: 1rem;  /* fica à vista enquanto as barras são ajustadas */
+    }
 }
 
-/* Ícone com o nome do vinho (o btn-link do MDB pintaria de azul) */
-#avaliacao-info,
-#avaliacao-info:hover {
-    color: var(--vinho);
+.status-analise {
+    font-size: 0.78rem;
+    color: var(--texto-suave);
+    font-family: var(--mono);
+    border-bottom: 1px dashed var(--borda);
+    padding-bottom: 0.5rem;
 }
 
-.acerto-sim {
-    color: #2e7d32;
+.dados-laudo {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 0.75rem;
 }
 
-.acerto-nao {
-    color: #c62828;
-}
-
-/* Tela "Procurar vinhos" */
-.text-vinho.spinner-border {
-    color: var(--vinho);
-}
-
-.rotulo-filtro {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
+.dados-laudo dt {
+    font-size: 0.68rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--vinho);
-    margin-bottom: 0.35rem;
+    letter-spacing: 0.08em;
+    color: var(--texto-suave);
+    font-weight: 600;
 }
 
-.card-resultado {
-    border-left: 4px solid #e0e0e0;
+.dados-laudo dd {
+    margin: 0;
+    font-size: 0.85rem;
 }
 
-.card-resultado.faixa-acima {
-    border-left-color: var(--vinho);
+.veredito {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    border-radius: 0.4rem;
+    padding: 1rem 1.25rem;
+    border-left: 5px solid currentColor;
 }
 
-.card-resultado.faixa-abaixo {
-    border-left-color: #d9c7a3;
+.veredito-icone {
+    font-size: 2.4rem;
+    line-height: 1;
 }
 
-.badge-tipo {
-    background-color: var(--vinho-claro);
-    color: var(--vinho);
+/* As mesmas classes servem para o bloco do veredito e para o selo da tabela do lote */
+.veredito-sim {
+    background-color: var(--sim-claro);
+    color: var(--sim);
 }
 
-.badge-publico {
-    background-color: #fff8e1;
-    color: #8a5a00;
-    border: 1px solid #f3d27a;
+.veredito-nao {
+    background-color: var(--nao-claro);
+    color: var(--nao);
 }
 
-.badge-fonte {
-    background-color: #fff;
-    color: #666;
-    border: 1px solid #ddd;
+.badge.veredito-sim,
+.badge.veredito-nao {
+    font-weight: 600;
+    border-left: 0;
+}
+
+/* Pisca quando a previsão muda de classe */
+.veredito-mudou {
+    animation: mudou 0.6s ease-out;
+}
+
+@keyframes mudou {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 currentColor;
+    }
+    40% {
+        transform: scale(1.02);
+        box-shadow: 0 0 0 6px transparent;
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.text-sim {
+    color: var(--sim);
+}
+
+.text-nao {
+    color: var(--nao);
+}
+
+.tabela-comparacao th[scope="row"] {
+    color: #33454f;
+}
+
+.tabela-comparacao thead th,
+.tabela-lote thead th {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--texto-suave);
+}
+
+/* Lote */
+.numero-resumo {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--lab-escuro);
+}
+
+.numero-resumo.text-sim {
+    color: var(--sim);
+}
+
+.numero-resumo.text-nao {
+    color: var(--nao);
+}
+
+.tabela-lote {
+    max-height: 32rem;
+    overflow-y: auto;
 }
 
 /* Toast */
 .toast.sucesso {
-    background-color: #2e7d32;
+    background-color: var(--sim);
 }
 
 .toast.erro {
-    background-color: #c62828;
-}
-
-/* Atalho "Comprar" no canto superior direito do cartão */
-.btn-comprar {
-    padding: 0.15rem 0.6rem;
-    font-size: 0.75rem;
-    border-width: 1px;
+    background-color: var(--nao);
 }
 
 /* Animação de espera: frases que se trocam com reticências animadas */
@@ -283,7 +384,7 @@ body {
 .espera-texto::after {
     content: "...";
     display: inline-block;
-    white-space: nowrap;  /* sem isso, dentro do aviso os pontos quebram linha */
+    white-space: nowrap;
     width: 0;
     overflow: hidden;
     vertical-align: bottom;
@@ -309,7 +410,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
     .espera-texto::after,
-    .espera-troca {
+    .espera-troca,
+    .veredito-mudou {
         animation: none;
         width: auto;
     }

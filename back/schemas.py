@@ -1,54 +1,40 @@
-"""Schemas (Pydantic) que validam a entrada das rotas: o que vier fora deles recebe erro 422."""
-from typing import Literal, Optional
+"""Schemas (Pydantic) que validam a entrada das rotas: o que vier fora deles recebe erro 422.
 
-from pydantic import BaseModel, Field
+Todas as medidas da análise de laboratório são obrigatórias: o modelo foi treinado com as 12 juntas.
+Os limites abaixo são os fisicamente possíveis para um vinho (um pouco mais largos que os do dataset);
+valores dentro deles, mas fora da faixa do treino, são aceitos e recebem um aviso na resposta.
+"""
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
 
 import constantes as const
 
-# Valores aceitos em tipo e elaboração (os mesmos que o modelo conhece)
-Tipo = Literal[const.TIPOS]
-Elaboracao = Literal[const.ELABORACOES]
+
+class AmostraSchema(BaseModel):
+    """Resultado da análise de laboratório de uma amostra de vinho."""
+    identificacao: str | None = Field(None, max_length=60, description="código ou nome da amostra (não vai para o modelo)")
+    tipo: Literal[tuple(const.TIPOS)] = Field(..., description="tinto ou branco")
+    acidez_fixa: float = Field(..., ge=0, le=20, description="g/L de ácido tartárico")
+    acidez_volatil: float = Field(..., ge=0, le=2, description="g/L de ácido acético")
+    acido_citrico: float = Field(..., ge=0, le=2, description="g/L")
+    acucar_residual: float = Field(..., ge=0, le=100, description="g/L")
+    cloretos: float = Field(..., ge=0, le=1, description="g/L de cloreto de sódio")
+    so2_livre: float = Field(..., ge=0, le=300, description="mg/L de dióxido de enxofre livre")
+    so2_total: float = Field(..., ge=0, le=500, description="mg/L de dióxido de enxofre total")
+    densidade: float = Field(..., ge=0.98, le=1.05, description="g/cm³")
+    ph: float = Field(..., ge=2.5, le=4.5)
+    sulfatos: float = Field(..., ge=0, le=2.5, description="g/L de sulfato de potássio")
+    alcool: float = Field(..., ge=5, le=20, description="% vol.")
+
+    @model_validator(mode="after")
+    def so2_livre_dentro_do_total(self):
+        # O SO2 livre é uma parte do SO2 total: maior que o total indica erro de digitação
+        if self.so2_livre > self.so2_total:
+            raise ValueError("so2_livre maior que so2_total")
+        return self
 
 
-class VinhoSchema(BaseModel):
-    """Características de um vinho: as que o rótulo e as fichas de venda costumam trazer. Só o tipo é obrigatório:
-    os números que faltarem o modelo completa com a média de vinhos parecidos do dataset (KNNImputer)."""
-    nome: Optional[str] = Field(None, max_length=120)
-    tipo: Tipo = Field(..., description="tinto, branco, rose, espumante, sobremesa ou fortificado")
-    pais: Optional[str] = Field(None, pattern=r"^([A-Za-z]{2}|outros)$", description="código do país (ex.: BR)")
-    uva: Optional[str] = Field(None, max_length=60, description="uva principal (ex.: Malbec)")
-    elaboracao: Optional[Elaboracao] = Field(None, description="varietal (uma uva) ou blend (corte)")
-    alcool: Optional[float] = Field(None, ge=0, le=25, description="% vol.")
-    corpo: Optional[int] = Field(None, ge=1, le=const.CORPO_MAXIMO, description="1 = muito leve ... 5 = muito encorpado")
-    acidez: Optional[int] = Field(None, ge=1, le=const.ACIDEZ_MAXIMA, description="1 = baixa, 2 = média, 3 = alta")
-
-
-class PredicaoSchema(BaseModel):
-    """Vinho a avaliar + vinhos que o usuário marcou que gostou.
-    Os favoritos ficam guardados só no navegador do usuário."""
-    vinho: VinhoSchema
-    favoritos: list[VinhoSchema] = Field(default_factory=list, max_length=const.MAX_FAVORITOS)
-
-
-class ComparacaoSchema(BaseModel):
-    """Vinho que o usuário já aprecia (referência) e vinho que ele quer experimentar."""
-    apreciado: VinhoSchema
-    experimentar: VinhoSchema
-
-
-class FichaPedidoSchema(BaseModel):
-    """Vinho digitado pelo usuário cuja ficha deve ser pesquisada na internet."""
-    nome: str = Field(..., min_length=2, max_length=120)
-    produtor: Optional[str] = Field(None, max_length=120)
-    safra: Optional[int] = Field(None, ge=1900, le=2100)
-    tipo: Optional[Tipo] = None
-    pais: Optional[str] = Field(None, pattern=r"^([A-Za-z]{2}|outros)$")
-    uva: Optional[str] = Field(None, max_length=60)
-    alcool: Optional[float] = Field(None, ge=0, le=25)
-
-
-class BuscaQuerySchema(BaseModel):
-    """Texto da busca: nome, uva, região, produtor... (ex.: "malbec mendoza")."""
-    termo: str = Field(..., min_length=2, max_length=80)
-    limite: int = Field(const.LIMITE_BUSCA_PADRAO, ge=1, le=const.LIMITE_BUSCA_MAXIMO,
-                        description="máximo de vinhos por fonte")
+class LoteSchema(BaseModel):
+    """Várias amostras de uma vez (ex.: as linhas de um arquivo CSV do laboratório)."""
+    amostras: list[AmostraSchema] = Field(..., min_length=1, max_length=const.MAX_AMOSTRAS_LOTE)

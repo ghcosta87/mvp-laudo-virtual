@@ -4,8 +4,7 @@ pandas
 flask
 flask-cors
 pydantic
-python-dotenv
-requests
-google-genai
 pytest
+# gráficos do notebook (para rodar o notebook localmente)
+matplotlib
 seaborn

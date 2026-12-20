@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prova Virtual</title>
+    <title>Prova Virtual · Laboratório</title>
 
     <!-- MDB (Material Design Bootstrap) + ícones -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -13,404 +13,225 @@
 </head>
 
 <body>
-    <!-- Cabeçalho (o mesmo em todas as telas; o subtítulo muda com a tela) -->
-    <header class="cabecalho" id="cabecalho">
+    <!-- Cabeçalho (o mesmo nas duas telas; o subtítulo muda com a tela) -->
+    <header class="cabecalho">
         <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <a href="#" class="logo-link" title="Início">
-                <h1 class="logo" id="logo"><i class="fas fa-wine-glass-alt"></i> Prova Virtual</h1>
+            <a href="#analise" class="logo-link" title="Nova análise">
+                <h1 class="logo"><i class="fas fa-flask"></i> Prova Virtual <span class="logo-sub">Laboratório · previsão de aceitação</span></h1>
             </a>
-            <nav class="d-flex flex-wrap align-items-center gap-2">
-                <a href="#avaliar" class="btn btn-outline-light btn-sm" data-link-tela="avaliar">
-                    <i class="fas fa-wine-glass me-1"></i> Esse vinho é bom?
+            <nav class="d-flex flex-wrap gap-2">
+                <a href="#analise" class="btn btn-outline-light btn-sm" data-link-tela="analise">
+                    <i class="fas fa-vial me-1"></i> Nova análise
                 </a>
-                <a href="#comparar" class="btn btn-outline-light btn-sm" data-link-tela="comparar">
-                    <i class="fas fa-scale-balanced me-1"></i> Comparar vinhos
+                <a href="#lote" class="btn btn-outline-light btn-sm" data-link-tela="lote">
+                    <i class="fas fa-table-list me-1"></i> Análise em lote
                 </a>
-                <a href="#procurar" class="btn btn-outline-light btn-sm" data-link-tela="procurar">
-                    <i class="fas fa-magnifying-glass me-1"></i> Procurar vinhos
-                </a>
-                <button type="button" class="btn btn-outline-light btn-sm" id="btn-favoritos" data-mdb-ripple-init>
-                    <i class="fas fa-heart"></i> Favoritos <span class="badge bg-light text-dark" id="contador-favoritos">0</span>
-                </button>
             </nav>
         </div>
         <p class="container subtitulo" id="subtitulo"></p>
     </header>
 
-    <!-- Área da câmera, compartilhada pelos formulários de vinho (aparece só quando está em uso) -->
-    <div class="container mt-4 d-none" id="area-camera">
-        <div class="area-camera">
-            <p class="text-white small mb-2" id="camera-destino"></p>
-            <div id="leitor-codigo"></div>
-            <video id="video-rotulo" class="d-none" autoplay playsinline muted></video>
-            <canvas id="canvas-rotulo" class="d-none"></canvas>
-            <div class="d-flex gap-2 mt-2">
-                <button type="button" class="btn btn-vinho d-none" id="btn-capturar" data-mdb-ripple-init>
-                    <i class="fas fa-circle-dot me-1"></i> Capturar
-                </button>
-                <button type="button" class="btn btn-outline-light" id="btn-fechar-camera" data-mdb-ripple-init>
-                    Fechar câmera
-                </button>
-            </div>
-        </div>
-    </div>
+    <!-- ===================== Tela: análise de uma amostra ===================== -->
+    <main class="container my-4" id="tela-analise">
+        <div class="row g-4">
 
-    <!-- Uvas que o modelo conhece (sugestões do campo "Uva" de todos os formulários), vindas da API -->
-    <datalist id="lista-uvas"></datalist>
-
-    <!-- ===================== Tela inicial ===================== -->
-    <main class="container my-5" id="tela-inicio">
-        <div class="row g-4 justify-content-center">
-
-            <!-- Opção 1: o modelo prevê se o vinho é bom -->
-            <div class="col-md-6 col-lg-4">
-                <a href="#avaliar" class="card shadow-1 h-100 card-vinho card-opcao">
-                    <div class="card-body text-center p-4">
-                        <div class="icone-opcao"><i class="fas fa-wine-glass"></i></div>
-                        <h2 class="h4 mt-3">Esse vinho é bom?</h2>
-                        <p class="text-muted mb-4">
-                            Informe os dados de um vinho, fotografe o rótulo ou leia o código de barras.
-                            O modelo prevê se o público tende a avaliá-lo acima ou abaixo da média.
-                        </p>
-                        <span class="btn btn-vinho">Descobrir <i class="fas fa-arrow-right ms-1"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Opção 2: comparar dois vinhos -->
-            <div class="col-md-6 col-lg-4">
-                <a href="#comparar" class="card shadow-1 h-100 card-vinho card-opcao">
-                    <div class="card-body text-center p-4">
-                        <div class="icone-opcao"><i class="fas fa-scale-balanced"></i></div>
-                        <h2 class="h4 mt-3">Comparar vinhos</h2>
-                        <p class="text-muted mb-4">
-                            Informe um vinho que você já aprecia e outro que quer experimentar.
-                            O modelo prevê a qualidade e diz o quanto os dois se parecem.
-                        </p>
-                        <span class="btn btn-vinho">Comparar <i class="fas fa-arrow-right ms-1"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Opção 3: procurar vinhos -->
-            <div class="col-md-6 col-lg-4">
-                <a href="#procurar" class="card shadow-1 h-100 card-vinho card-opcao card-experimentar">
-                    <div class="card-body text-center p-4">
-                        <div class="icone-opcao"><i class="fas fa-magnifying-glass"></i></div>
-                        <h2 class="h4 mt-3">Procurar vinhos</h2>
-                        <p class="text-muted mb-4">
-                            Busque por nome, uva ou região. Os vinhos encontrados na internet e no Open Food Facts
-                            são classificados pelo modelo: acima ou abaixo da média.
-                        </p>
-                        <span class="btn btn-vinho">Procurar <i class="fas fa-arrow-right ms-1"></i></span>
-                    </div>
-                </a>
-            </div>
-        </div>
-
-        <!-- Como funciona -->
-        <section class="row g-3 mt-5 text-center como-funciona">
-            <div class="col-md-4">
-                <i class="fas fa-barcode text-vinho fa-2x mb-2"></i>
-                <p class="small mb-0"><strong>Código, rótulo ou nome.</strong><br>
-                    Os dados vêm do Open Food Facts e das páginas do vinho na internet.</p>
-            </div>
-            <div class="col-md-4">
-                <i class="fas fa-brain text-vinho fa-2x mb-2"></i>
-                <p class="small mb-0"><strong>Modelo treinado.</strong><br>
-                    Aprendeu com as notas de consumidores para vinhos de 62 países (dataset X-Wines).</p>
-            </div>
-            <div class="col-md-4">
-                <i class="fas fa-lock text-vinho fa-2x mb-2"></i>
-                <p class="small mb-0"><strong>Seus dados ficam com você.</strong><br>
-                    Os favoritos ficam só no seu navegador. O servidor não guarda nada.</p>
-            </div>
-        </section>
-    </main>
-
-    <!-- ===================== Tela Esse vinho é bom? ===================== -->
-    <main class="container my-4 d-none" id="tela-avaliar">
-        <div class="row g-4 justify-content-center">
-
-            <!-- Vinho a avaliar: o mesmo formulário da comparação (montado pelo comparar.js) -->
-            <section class="col-lg-6">
-                <form id="form-avaliacao" class="card shadow-1 h-100 card-vinho" novalidate>
+            <!-- Formulário com as medidas do laboratório -->
+            <div class="col-lg-6">
+                <form class="card shadow-1 h-100" id="form-analise" novalidate>
                     <div class="card-body">
-                        <span class="etiqueta etiqueta-apreciado"><i class="fas fa-brain me-1"></i> Previsão</span>
-                        <h2 class="h5 mt-2 mb-1">1. Vinho</h2>
+                        <h2 class="titulo-painel"><i class="fas fa-vials me-2"></i>Medidas da amostra</h2>
                         <p class="small text-muted mb-3">
-                            Só o tipo é obrigatório, mas quanto mais características, melhor a previsão.
-                            O que faltar o modelo estima a partir de vinhos parecidos.
+                            Todas as medidas são obrigatórias: o modelo foi treinado com as 12 juntas.
+                            Digite o valor ou use a barra e as setas; a barra vai do menor ao maior valor dos vinhos do treino.
                         </p>
 
-                        <div class="lado-vinho" data-lado="avaliar"></div>
+                        <div class="row g-3 mb-2">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-bold" for="identificacao">Identificação da amostra (opcional)</label>
+                                <input type="text" class="form-control" id="identificacao" maxlength="60"
+                                    placeholder="ex.: Lote 12 · tanque 3">
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="form-label small fw-bold d-block">Tipo</span>
+                                <div class="btn-group w-100" role="group" aria-label="Tipo do vinho">
+                                    <input type="radio" class="btn-check" name="tipo" id="tipo-tinto" value="tinto" checked>
+                                    <label class="btn btn-outline-lab" for="tipo-tinto">Tinto</label>
+                                    <input type="radio" class="btn-check" name="tipo" id="tipo-branco" value="branco">
+                                    <label class="btn btn-outline-lab" for="tipo-branco">Branco</label>
+                                </div>
+                            </div>
+                        </div>
 
-                        <button type="submit" class="btn btn-vinho btn-lg w-100 mt-4" id="btn-avaliar"
-                            data-mdb-ripple-init>
-                            <i class="fas fa-wine-glass me-1"></i> Esse vinho é bom?
-                        </button>
+                        <!-- Os campos das medidas são montados pelo analise.js (lista CAMPOS do constantes.js) -->
+                        <div id="campos-medidas"></div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-4">
+                            <button type="submit" class="btn btn-lab flex-grow-1" id="btn-analisar" data-mdb-ripple-init>
+                                <i class="fas fa-flask-vial me-1"></i> Prever aceitação
+                            </button>
+                            <button type="button" class="btn btn-outline-lab" data-exemplo="tinto" data-mdb-ripple-init>
+                                Exemplo tinto
+                            </button>
+                            <button type="button" class="btn btn-outline-lab" data-exemplo="branco" data-mdb-ripple-init>
+                                Exemplo branco
+                            </button>
+                            <button type="reset" class="btn btn-link text-muted" id="btn-limpar">Limpar</button>
+                        </div>
                     </div>
                 </form>
-            </section>
+            </div>
 
             <!-- Resultado da previsão -->
-            <section class="col-lg-6">
-                <div class="card shadow-1 h-100" id="card-avaliacao">
+            <div class="col-lg-6">
+                <section class="card shadow-1 laudo">
                     <div class="card-body">
-                        <h2 class="h5 mb-3">2. Previsão do modelo</h2>
+                        <h2 class="titulo-painel"><i class="fas fa-file-medical me-2"></i>Laudo preditivo</h2>
+                        <p class="status-analise" id="status-analise" aria-live="polite"></p>
 
-                        <div id="avaliacao-vazia" class="text-muted text-center py-4">
-                            <i class="fas fa-wine-bottle fa-3x mb-3"></i>
-                            <p class="mb-0">Preencha o vinho e clique em <strong>Esse vinho é bom?</strong>.</p>
+                        <div id="analise-vazia" class="text-center text-muted py-5">
+                            <i class="fas fa-microscope fa-3x mb-3"></i>
+                            <p class="mb-0">Preencha as medidas da amostra ou use um dos exemplos.</p>
                         </div>
 
-                        <div id="resultado-avaliacao" class="d-none">
-                            <div class="veredito" id="avaliacao-emoji"></div>
-                            <p class="fs-5 text-center mb-2" id="avaliacao-titulo"></p>
-                            <p class="text-center mb-2 fs-6" id="avaliacao-faixa"></p>
-                            <p class="small text-muted text-center mb-4" id="avaliacao-detalhe"></p>
+                        <div class="alert alert-danger small d-none" id="erro-analise" role="alert"></div>
 
-                            <!-- Bloco 1: só o que vai para o modelo (o nome fica no ícone de informação) -->
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <h3 class="h6 mb-0 text-vinho">O que o modelo recebeu</h3>
-                                <button type="button" class="btn btn-link btn-sm p-0 text-vinho d-none"
-                                    id="avaliacao-info" aria-label="Dados do vinho">
-                                    <i class="fas fa-circle-info"></i>
-                                </button>
+                        <div id="resultado-analise" class="d-none">
+                            <dl class="dados-laudo">
+                                <div><dt>Amostra</dt><dd id="resultado-identificacao"></dd></div>
+                                <div><dt>Emitido em</dt><dd id="resultado-hora"></dd></div>
+                            </dl>
+                            <div class="veredito" id="resultado-veredito">
+                                <div class="veredito-icone" id="resultado-icone"></div>
+                                <div>
+                                    <h2 class="h4 mb-1" id="resultado-titulo"></h2>
+                                    <p class="mb-0" id="resultado-descricao"></p>
+                                </div>
                             </div>
+
+                            <div class="alert alert-warning small mt-3 d-none" id="resultado-avisos" role="alert"></div>
+
+                            <h3 class="h6 mt-4 mb-1">Amostra × vinhos do mesmo tipo usados no treino</h3>
                             <p class="small text-muted mb-2">
-                                Só as características abaixo. O nome do vinho não é enviado ao modelo.
+                                Medianas dos vinhos <span id="resultado-tipo"></span> bem recebidos (nota ≥ 6) e dos demais.
+                                A última coluna mostra de qual grupo cada medida da amostra está mais perto.
                             </p>
                             <div class="table-responsive">
-                                <table class="table table-sm align-middle tabela-comparacao">
-                                    <tbody id="tabela-avaliacao"></tbody>
+                                <table class="table table-sm align-middle tabela-comparacao mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Medida</th>
+                                            <th scope="col" class="text-end">Amostra</th>
+                                            <th scope="col" class="text-end">Bem recebidos</th>
+                                            <th scope="col" class="text-end">Demais</th>
+                                            <th scope="col" class="text-center">Mais perto de</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabela-comparacao"></tbody>
                                 </table>
                             </div>
-                            <p class="small text-muted" id="avaliacao-estimados"></p>
-
-                            <!-- Bloco 2: a avaliação real do público, só para conferir a previsão -->
-                            <div class="conferir-previsao d-none" id="avaliacao-conferir">
-                                <h3 class="h6 mb-1 text-vinho">Para conferir</h3>
-                                <p class="small text-muted mb-2">
-                                    Avaliação do público encontrada na internet. Não entra na previsão.
-                                </p>
-                                <p class="mb-1" id="avaliacao-publico"></p>
-                                <p class="mb-0 fw-semibold" id="avaliacao-acerto"></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </main>
-
-    <!-- ===================== Tela Comparar vinhos ===================== -->
-    <main class="container my-4 d-none" id="tela-comparar">
-
-        <form id="form-comparacao" novalidate>
-            <div class="row g-4">
-
-                <!-- Vinho 1: o que o usuário já aprecia (referência) -->
-                <section class="col-lg-6">
-                    <div class="card shadow-1 h-100 card-vinho card-apreciado">
-                        <div class="card-body">
-                            <span class="etiqueta etiqueta-apreciado"><i class="fas fa-heart me-1"></i> Referência</span>
-                            <h2 class="h5 mt-2 mb-1">1. Vinho que eu aprecio</h2>
-                            <p class="small text-muted mb-3">Um vinho que você já provou e gostou.</p>
-
-                            <div class="d-flex flex-wrap gap-2 mb-3">
-                                <select class="form-select form-select-sm w-auto" id="select-favorito"
-                                    aria-label="Usar um favorito salvo">
-                                    <option value="">Usar um favorito salvo…</option>
-                                </select>
-                                <button type="button" class="btn btn-outline-vinho btn-sm" id="btn-salvar-favorito"
-                                    data-mdb-ripple-init>
-                                    <i class="fas fa-heart me-1"></i> Salvar nos favoritos
-                                </button>
-                            </div>
-
-                            <div class="lado-vinho" data-lado="apreciado"></div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Vinho 2: o que o usuário quer experimentar -->
-                <section class="col-lg-6">
-                    <div class="card shadow-1 h-100 card-vinho card-experimentar">
-                        <div class="card-body">
-                            <span class="etiqueta etiqueta-experimentar"><i class="fas fa-question me-1"></i> Novo</span>
-                            <h2 class="h5 mt-2 mb-1">2. Vinho que quero experimentar</h2>
-                            <p class="small text-muted mb-3">O vinho que você está pensando em comprar ou abrir.</p>
-
-                            <div class="lado-vinho" data-lado="experimentar"></div>
+                            <p class="small text-muted mt-2 mb-0">
+                                A previsão é do modelo, que olha as 12 medidas juntas; a tabela é só uma ajuda para a leitura.
+                            </p>
                         </div>
                     </div>
                 </section>
             </div>
+        </div>
+    </main>
 
-            <button type="submit" class="btn btn-vinho btn-lg w-100 mt-4" id="btn-comparar" data-mdb-ripple-init>
-                <i class="fas fa-scale-balanced me-1"></i> Comparar vinhos
-            </button>
-        </form>
-
-        <!-- Resultado da comparação -->
-        <section class="card shadow-1 mt-4" id="card-resultado">
+    <!-- ===================== Tela: análise em lote (arquivo CSV) ===================== -->
+    <main class="container my-4 d-none" id="tela-lote">
+        <section class="card shadow-1">
             <div class="card-body">
-                <h2 class="h5 mb-3">3. Resultado</h2>
+                <h2 class="titulo-painel"><i class="fas fa-file-csv me-2"></i>Enviar um arquivo com várias amostras</h2>
+                <p class="small text-muted mb-3">
+                    Arquivo CSV com uma amostra por linha e cabeçalho com o nome das medidas, separado por vírgula
+                    ou ponto e vírgula. Servem os nomes da tela (<code>acidez_fixa</code>, <code>ph</code>...) ou os do
+                    arquivo original do Wine Quality (<code>fixed acidity</code>, <code>pH</code>...). Colunas opcionais:
+                    <code>identificacao</code>, <code>tipo</code> (tinto ou branco) e <code>quality</code> (nota real,
+                    para conferir o modelo).
+                </p>
 
-                <div id="resultado-vazio" class="text-muted text-center py-4">
-                    <i class="fas fa-wine-bottle fa-3x mb-3"></i>
-                    <p class="mb-0">Preencha os dois vinhos e clique em <strong>Comparar vinhos</strong>.</p>
-                </div>
-
-                <div id="resultado" class="d-none">
-                    <div class="veredito" id="veredito-emoji"></div>
-                    <p class="fs-5 text-center mb-4" id="veredito-mensagem"></p>
-
-                    <div class="mb-4">
-                        <div class="d-flex justify-content-between">
-                            <span>Semelhança entre os dois vinhos</span>
-                            <strong id="res-afinidade"></strong>
-                        </div>
-                        <div class="progress mt-2" style="height: 10px">
-                            <div class="progress-bar bg-vinho" id="barra-afinidade" style="width: 0%"></div>
-                        </div>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold" for="arquivo-lote">Arquivo CSV</label>
+                        <input type="file" class="form-control" id="arquivo-lote" accept=".csv,text/csv">
                     </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold" for="tipo-lote">Tipo das amostras</label>
+                        <select class="form-select" id="tipo-lote">
+                            <option value="coluna">Usar a coluna "tipo" do arquivo</option>
+                            <option value="tinto">Todas tintas</option>
+                            <option value="branco">Todas brancas</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="button" class="btn btn-lab" id="btn-lote" data-mdb-ripple-init>
+                            <i class="fas fa-play me-1"></i> Analisar arquivo
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-link btn-sm px-0 mt-2" id="btn-modelo-csv">
+                    <i class="fas fa-download me-1"></i> Baixar planilha modelo (CSV)
+                </button>
+            </div>
+        </section>
 
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle tabela-comparacao">
-                            <thead>
-                                <tr>
-                                    <th scope="col"></th>
-                                    <th scope="col" class="text-center"><i class="fas fa-heart text-vinho me-1"></i> Aprecio</th>
-                                    <th scope="col" class="text-center"><i class="fas fa-question text-vinho me-1"></i> Experimentar</th>
-                                </tr>
+        <div id="lote-vazio" class="text-center text-muted py-5">
+            <i class="fas fa-file-csv fa-3x mb-3"></i>
+            <p class="mb-0">Escolha um arquivo e clique em <strong>Analisar arquivo</strong>.</p>
+        </div>
+
+        <section id="resultado-lote" class="d-none mt-4">
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4">
+                    <div class="card shadow-1 text-center p-3">
+                        <div class="numero-resumo" id="lote-total"></div>
+                        <div class="small text-muted">amostras analisadas</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="card shadow-1 text-center p-3">
+                        <div class="numero-resumo text-sim" id="lote-sim"></div>
+                        <div class="small text-muted">tendem a ser bem recebidas</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="card shadow-1 text-center p-3">
+                        <div class="numero-resumo text-nao" id="lote-nao"></div>
+                        <div class="small text-muted">tendem a não ser bem recebidas</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-info small d-none" id="lote-conferencia" role="status"></div>
+            <div class="alert alert-warning small d-none" id="lote-avisos" role="alert"></div>
+
+            <div class="card shadow-1">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h2 class="titulo-painel mb-0">Resultado por amostra</h2>
+                        <button type="button" class="btn btn-outline-lab btn-sm" id="btn-baixar-lote">
+                            <i class="fas fa-download me-1"></i> Baixar resultados (CSV)
+                        </button>
+                    </div>
+                    <div class="table-responsive tabela-lote">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="sticky-top bg-white">
+                                <tr id="cabecalho-lote"></tr>
                             </thead>
-                            <tbody id="tabela-comparacao"></tbody>
+                            <tbody id="tabela-lote"></tbody>
                         </table>
                     </div>
-
-                    <p class="small text-muted mb-0" id="res-estimados"></p>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- ===================== Tela Procurar vinhos ===================== -->
-    <main class="container my-4 d-none" id="tela-procurar">
-
-        <!-- Busca -->
-        <form id="form-busca" class="card shadow-1 card-vinho" novalidate>
-            <div class="card-body">
-                <!-- Tipo do vinho: com o campo de texto vazio, escolher um tipo já procura vinhos dele -->
-                <span class="rotulo-filtro">Tipo</span>
-                <!-- botões montados pelo procurar.js com os tipos do constantes.js -->
-                <div class="d-flex flex-wrap gap-1 mb-3" id="filtro-tipo" role="radiogroup" aria-label="Tipo do vinho"></div>
-
-                <div class="input-group">
-                    <input type="search" id="termo" class="form-control form-control-lg" maxlength="80"
-                        placeholder="Nome, uva ou região (opcional). Ex.: malbec, cabernet chile, Esporão"
-                        aria-label="O que procurar" autocomplete="off">
-                    <button type="submit" class="btn btn-vinho btn-lg" id="btn-procurar" data-mdb-ripple-init>
-                        <i class="fas fa-magnifying-glass me-1"></i> Procurar
-                    </button>
-                </div>
-                <div class="mt-2 small text-muted" id="sugestoes">
-                    Sugestões:
-                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">malbec</button>·
-                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">vinho verde</button>·
-                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">cabernet sauvignon chile</button>·
-                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">espumante brasileiro</button>·
-                    <button type="button" class="btn btn-link btn-sm p-0 mx-1 sugestao">sauvignon blanc</button>
-                </div>
-            </div>
-        </form>
-
-        <!-- Carregando -->
-        <div id="carregando" class="text-center text-muted py-5 d-none">
-            <p class="fs-5 mb-1 text-vinho" id="carregando-texto"></p>
-            <p class="small">A busca na internet pode levar alguns segundos.</p>
-        </div>
-
-        <!-- Avisos da busca (sem chave do Gemini, fonte fora do ar...) -->
-        <div id="avisos" class="mt-3"></div>
-
-        <!-- Filtros e ordenação: visíveis desde o início; escolhidos antes da busca, já valem para o resultado -->
-        <section id="painel-filtros" class="card shadow-1 mt-3">
-            <div class="card-body py-3">
-                <div class="row g-3 align-items-end">
-                    <div class="col-lg-5">
-                        <span class="rotulo-filtro">Previsão do modelo</span>
-                        <div class="d-flex flex-wrap gap-1" id="filtro-faixas"></div>
-                    </div>
-                    <div class="col-sm-6 col-lg-3">
-                        <label class="rotulo-filtro" for="filtro-fonte">Fonte</label>
-                        <select class="form-select form-select-sm" id="filtro-fonte">
-                            <option value="">Todas</option>
-                            <option value="Internet (Gemini)">Internet</option>
-                            <option value="Open Food Facts">Open Food Facts</option>
-                        </select>
-                    </div>
-                    <div class="col-sm-6 col-lg-4">
-                        <label class="rotulo-filtro" for="ordenar">Ordenar por</label>
-                        <select class="form-select form-select-sm" id="ordenar">
-                            <option value="qualidade">Modelo (melhor primeiro)</option>
-                            <option value="publico-desc">Nota do público (maior)</option>
-                            <option value="safra-desc">Safra (mais nova)</option>
-                            <option value="safra-asc">Safra (mais antiga)</option>
-                            <option value="nome-asc">Nome (A → Z)</option>
-                            <option value="nome-desc">Nome (Z → A)</option>
-                            <option value="alcool-desc">Álcool (maior)</option>
-                            <option value="alcool-asc">Álcool (menor)</option>
-                            <option value="dados-desc">Mais dados reais</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
-                    <div class="form-check form-switch mb-0">
-                        <input class="form-check-input" type="checkbox" id="filtro-ficha">
-                        <label class="form-check-label small" for="filtro-ficha">
-                            Só vinhos com corpo ou acidez publicados
-                        </label>
-                    </div>
-                    <span class="small text-muted" id="contagem"></span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Resultados -->
-        <section id="resultados" class="row g-3 mt-1"></section>
-
-        <div id="vazio" class="text-center text-muted py-5">
-            <i class="fas fa-wine-bottle fa-3x mb-3"></i>
-            <p class="mb-0">Escolha um tipo de vinho ou digite o que procura e clique em <strong>Procurar</strong>.</p>
-        </div>
-
-        <p class="small text-muted mt-3" id="fontes"></p>
-    </main>
-
-    <!-- Rodapé com o modelo em uso (todas as telas) -->
+    <!-- Rodapé com o modelo em uso (as duas telas) -->
     <footer class="container mb-4">
         <p class="small text-muted text-center mb-0" id="info-modelo"></p>
     </footer>
-
-    <!-- Modal: favoritos -->
-    <div class="modal fade" id="modal-favoritos" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-heart text-vinho me-1"></i> Vinhos que aprecio</h5>
-                    <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="Fechar"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="small text-muted">
-                        Seus favoritos ficam salvos só neste navegador. O servidor não guarda nada.
-                    </p>
-                    <ul class="list-group list-group-light" id="lista-favoritos"></ul>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Toast de notificação -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
@@ -420,14 +241,11 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/7.3.2/mdb.umd.min.js"></script>
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="js/elements.js"></script>
     <script src="js/constantes.js"></script>
     <script src="js/comum.js"></script>
-    <script src="js/camera.js"></script>
-    <script src="js/comparar.js"></script>
-    <script src="js/avaliar.js"></script>
-    <script src="js/procurar.js"></script>
+    <script src="js/analise.js"></script>
+    <script src="js/lote.js"></script>
     <script src="js/app.js"></script>
 </body>
 

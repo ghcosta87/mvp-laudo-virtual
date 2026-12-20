@@ -2,113 +2,72 @@
 
 // ---------- API e navegador ----------
 const URL_API = "http://127.0.0.1:5000"
-const CHAVE_FAVORITOS = "prova_virtual_favoritos"
 const DURACAO_TOAST_MS = 4000
+const INTERVALO_ESPERA_MS = 1800
 
 // ---------- Telas (subtítulo do cabeçalho de cada uma) ----------
 const TELAS = {
-    inicio: "Descubra se vale abrir a garrafa antes de abrir a garrafa.",
-    avaliar: "Informe um vinho e o modelo de machine learning prevê a nota que o público tende a dar a ele.",
-    comparar: "Compare um vinho que você já aprecia com outro que quer experimentar e descubra se vale abrir a garrafa.",
-    procurar: "Procure vinhos por tipo, nome, uva ou região. O modelo diz se cada um tende a ficar acima ou abaixo da média.",
+    analise: "Digite o resultado da análise de laboratório de uma amostra e o modelo prevê se o vinho tende a ser bem recebido.",
+    lote: "Envie um arquivo com as análises de várias amostras e veja a previsão de cada uma.",
 }
 
-// ---------- Vinho e modelo ----------
-// Os valores (tinto, AR, 4...) são os que o modelo usa; os textos são os que aparecem na tela
-const NOMES_CAMPOS = {
-    tipo: "Tipo", pais: "País", uva: "Uva", elaboracao: "Elaboração",
-    alcool: "Álcool (% vol.)", corpo: "Corpo", acidez: "Acidez",
+// ---------- Medidas da análise de laboratório ----------
+// Na mesma ordem e com os mesmos nomes do notebook e da API. `passo` é o incremento do campo numérico.
+const CAMPOS = {
+    acidez_fixa: { rotulo: "Acidez fixa", unidade: "g/L", passo: 0.1, grupo: "acidez" },
+    acidez_volatil: { rotulo: "Acidez volátil", unidade: "g/L", passo: 0.01, grupo: "acidez" },
+    acido_citrico: { rotulo: "Ácido cítrico", unidade: "g/L", passo: 0.01, grupo: "acidez" },
+    ph: { rotulo: "pH", unidade: "", passo: 0.01, grupo: "acidez" },
+    acucar_residual: { rotulo: "Açúcar residual", unidade: "g/L", passo: 0.1, grupo: "corpo" },
+    alcool: { rotulo: "Álcool", unidade: "% vol.", passo: 0.1, grupo: "corpo" },
+    densidade: { rotulo: "Densidade", unidade: "g/cm³", passo: 0.0001, grupo: "corpo" },
+    so2_livre: { rotulo: "SO₂ livre", unidade: "mg/L", passo: 1, grupo: "conservantes" },
+    so2_total: { rotulo: "SO₂ total", unidade: "mg/L", passo: 1, grupo: "conservantes" },
+    sulfatos: { rotulo: "Sulfatos", unidade: "g/L", passo: 0.01, grupo: "conservantes" },
+    cloretos: { rotulo: "Cloretos", unidade: "g/L", passo: 0.001, grupo: "conservantes" },
 }
-const TIPOS_VINHO = {
-    tinto: "Tinto", branco: "Branco", rose: "Rosé", espumante: "Espumante",
-    sobremesa: "Sobremesa", fortificado: "Fortificado (ex.: Porto)",
+const GRUPOS = {
+    acidez: "Acidez",
+    corpo: "Açúcar, álcool e densidade",
+    conservantes: "Conservantes e sais",
 }
-const CORPOS = { 1: "Muito leve", 2: "Leve", 3: "Médio", 4: "Encorpado", 5: "Muito encorpado" }
-const ACIDEZES = { 1: "Baixa", 2: "Média", 3: "Alta" }
-const ELABORACOES = { varietal: "Varietal (uma uva)", blend: "Blend (corte de uvas)" }
-const OUTROS = "outros"  // país ou uva que o modelo não conhece
+const MEDIDAS = Object.keys(CAMPOS)
 
-// Como cada classe do modelo aparece na tela (o detalhe usa o corte que vem da API, em /modelo)
-const FAIXAS = {
-    acima: { texto: "Acima da média", detalhe: "nota ≥ 3,82", classe: "badge-acima" },
-    abaixo: { texto: "Abaixo da média", detalhe: "nota < 3,82", classe: "badge-abaixo" },
-}
-
-// Busca sem texto digitado: o que procurar para cada tipo escolhido ("" = Todos)
-const TERMOS_TIPO = {
-    "": "vinho",
-    tinto: "vinho tinto",
-    branco: "vinho branco",
-    rose: "vinho rosé",
-    espumante: "espumante",
-    sobremesa: "vinho de sobremesa",
-    fortificado: "vinho do porto",
-}
-
-// Características mostradas no cartão da busca (o país aparece junto do produtor)
-const CAMPOS_DO_CARTAO = ["uva", "alcool", "corpo", "acidez"]
-
-// Telas em que a câmera pode ficar ligada (código de barras e foto do rótulo)
-const TELAS_COM_CAMERA = ["avaliar", "comparar"]
-
-// Os dois lados da comparação
-const LADOS = {
-    apreciado: "Vinho que eu aprecio",
-    experimentar: "Vinho que quero experimentar",
+// Amostras reais do conjunto de teste (o modelo acerta as duas): um tinto bem recebido e um branco que não foi
+const EXEMPLOS = {
+    tinto: {
+        acidez_fixa: 7.6, acidez_volatil: 0.31, acido_citrico: 0.34, ph: 3.22, acucar_residual: 2.5,
+        alcool: 12.5, densidade: 0.99356, so2_livre: 26, so2_total: 35, sulfatos: 0.59, cloretos: 0.082,
+    },
+    branco: {
+        acidez_fixa: 6.8, acidez_volatil: 0.26, acido_citrico: 0.4, ph: 3.2, acucar_residual: 7.5,
+        alcool: 9.3, densidade: 0.99583, so2_livre: 45, so2_total: 179, sulfatos: 0.49, cloretos: 0.046,
+    },
 }
 
-// Todos os formulários de vinho da página: os dois da comparação e o da tela "Esse vinho é bom?".
-// A chave é o prefixo dos campos (avaliar-tipo, apreciado-tipo...); o texto aparece na área da câmera.
-const FORMULARIOS = {
-    avaliar: "Esse vinho é bom?",
-    ...LADOS,
-}
-const FORMULARIO_AVALIAR = "avaliar"
-
-// Resposta da tela "Esse vinho é bom?" para cada classe prevista pelo modelo
-const RESPOSTAS_FAIXA = {
-    acima: { emoji: "🍷😍", titulo: "Sim! O público tende a avaliar esse vinho acima da média." },
-    abaixo: { emoji: "🍷😕", titulo: "Provavelmente não: o público tende a avaliar esse vinho abaixo da média." },
+// ---------- Respostas do modelo ----------
+const CLASSES = {
+    sim: { titulo: "Tende a ser bem recebido", curto: "Bem recebido", icone: "fa-circle-check", classe: "veredito-sim" },
+    nao: { titulo: "Tende a não ser bem recebido", curto: "Não bem recebido", icone: "fa-circle-xmark", classe: "veredito-nao" },
 }
 
-// Campos do formulário de cada vinho, além do nome e do tipo (todos opcionais).
-// "lista": as opções de um <select>; país e uva vêm da API (valores que o modelo conhece).
-const CAMPOS_FORMULARIO = [
-    { id: "pais", rotulo: "País" },
-    { id: "uva", rotulo: "Uva principal" },
-    { id: "elaboracao", rotulo: "Elaboração", lista: ELABORACOES },
-    { id: "alcool", rotulo: "Álcool (% vol.)", passo: 0.1 },
-    { id: "corpo", rotulo: "Corpo", lista: CORPOS },
-    { id: "acidez", rotulo: "Acidez", lista: ACIDEZES },
-]
-const CAMPOS_VINHO = CAMPOS_FORMULARIO.map(c => c.id)
-// Números (o modelo estima quando faltam); os outros são categorias
-const CAMPOS_NUMERICOS = ["alcool", "corpo", "acidez"]
-// Só a ficha do vinho na internet costuma trazer corpo e acidez
-const CAMPOS_SO_DA_FICHA = ["corpo", "acidez"]
-
-const VEREDITOS = {
-    vai_gostar: "🍷😍",
-    vale_arriscar: "🍷🤔",
-    talvez: "🍷🙂",
-    nao_e_pra_voce: "🍷🙅",
+// ---------- Arquivo CSV (análise em lote) ----------
+// Nomes de coluna aceitos (em minúsculas) -> nome usado pela API
+const COLUNAS_CSV = {
+    "fixed acidity": "acidez_fixa", "volatile acidity": "acidez_volatil", "citric acid": "acido_citrico",
+    "residual sugar": "acucar_residual", "chlorides": "cloretos", "free sulfur dioxide": "so2_livre",
+    "total sulfur dioxide": "so2_total", "density": "densidade", "ph": "ph", "sulphates": "sulfatos",
+    "alcohol": "alcool", "quality": "qualidade", "qualidade": "qualidade", "tipo": "tipo", "type": "tipo",
+    "identificacao": "identificacao", "id": "identificacao", "amostra": "identificacao",
+    ...Object.fromEntries(MEDIDAS.map(m => [m, m])),
 }
+const TIPOS_CSV = { tinto: "tinto", red: "tinto", "1": "tinto", branco: "branco", white: "branco", "0": "branco" }
+// Valores usados só se a API não responder /modelo (ela informa os do modelo em uso)
+const NOTA_CORTE_PADRAO = 6
+const MAX_AMOSTRAS_PADRAO = 5000
+const LINHAS_TABELA_LOTE = 500  // a tela mostra até aqui; o CSV baixado tem todas
 
-// ---------- Animação de espera ----------
-// Enquanto a API trabalha, as frases vão se trocando (com reticências animadas),
-// para o usuário ver que algo está acontecendo. Depois da última, volta para a segunda.
 const MENSAGENS_ESPERA = {
-    codigo: ["Lendo o código de barras", "Procurando no Open Food Facts", "Pesquisando o código na internet",
-        "Procurando a ficha do vinho", "Conferindo as características", "Quase lá"],
-    rotulo: ["Enviando a foto", "Lendo o rótulo", "Identificando o vinho", "Procurando a ficha do vinho",
-        "Conferindo as características", "Quase lá"],
-    ficha: ["Procurando a ficha do vinho", "Abrindo as páginas encontradas",
-        "Conferindo as características", "Quase lá"],
-    avaliar: ["Enviando os dados do vinho", "Estimando os dados que faltam", "Rodando o modelo",
-        "Preparando a resposta"],
-    comparar: ["Analisando os dois vinhos", "Estimando os dados que faltam", "Calculando a semelhança",
-        "Preparando o veredito"],
-    busca: ["Procurando no Open Food Facts", "Pesquisando vinhos na internet", "Lendo as fichas dos vinhos",
-        "Juntando os resultados", "Classificando com o modelo", "Organizando a lista"],
+    analise: ["Enviando a análise", "Aplicando a escala das medidas", "Rodando o modelo", "Preparando a resposta"],
+    lote: ["Lendo o arquivo", "Enviando as amostras", "Rodando o modelo", "Montando a tabela"],
 }
-const INTERVALO_ESPERA_MS = 1800

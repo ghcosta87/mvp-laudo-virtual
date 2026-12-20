@@ -11,30 +11,37 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from pydantic import ValidationError
 from sklearn.metrics import (accuracy_score, f1_score, precision_score,
                              recall_score)
 
 import constantes as const
 from conftest import CHAVE_METRICAS
-from modelo import carregar_metadados, carregar_modelo, montar_entrada
+from modelo import avisos_de_faixa, carregar_metadados, carregar_modelo, montar_entrada
+from schemas import AmostraSchema
 
 CAMINHO_GOLDEN = Path(__file__).parent / "golden_dataset.csv"
 
-ALVO = "acima_da_media"          # coluna com a resposta certa no golden dataset (0 = abaixo, 1 = acima)
-CLASSES = ["abaixo", "acima"]
+ALVO = "bem_recebido"   # coluna com a resposta certa no golden dataset (0 = não, 1 = sim)
+CLASSES = ["nao", "sim"]
 
 # Requisitos de desempenho (thresholds) definidos para o Prova Virtual.
-# 2 classes: a nota média do público (X-Wines) fica abaixo (~51%) ou acima (~49%) da média geral (3,82).
+# 2 classes: nota dos especialistas >= 6 (bem recebido, ~63%) ou < 6 (~37%), no dataset Wine Quality.
 # Métricas em média macro: as duas classes pesam igual.
 # Mínimos um pouco abaixo do resultado do modelo no teste, para tolerar variações
 # se ele for treinado de novo.
-# Modelo do notebook (SVM padronizado, C = 10, seção 8). Ao trocar o modelo, ajuste os mínimos.
+# Modelo do notebook (SVM padronizado, C = 1, gamma = 0,1, seção 8). Ao trocar o modelo, ajuste os mínimos.
 THRESHOLDS = {
-    "acuracia": 0.69,   # modelo: 0,715 | o chute "sempre abaixo" faz ~51%
-    "precisao": 0.69,   # modelo: 0,715
-    "recall": 0.69,     # modelo: 0,713
-    "f1": 0.69,         # modelo: 0,714 | F1 macro: métrica principal
+    "acuracia": 0.73,   # modelo: 0,751 | o chute "sempre bem recebido" faz ~63%
+    "precisao": 0.71,   # modelo: 0,735
+    "recall": 0.70,     # modelo: 0,723
+    "f1": 0.70,         # modelo: 0,728 | F1 macro: métrica principal
 }
+
+# Amostra válida (tinto com bastante álcool), usada nos testes de validação
+AMOSTRA = {"tipo": "tinto", "acidez_fixa": 7.8, "acidez_volatil": 0.30, "acido_citrico": 0.45,
+           "acucar_residual": 2.2, "cloretos": 0.060, "so2_livre": 15, "so2_total": 40,
+           "densidade": 0.9950, "ph": 3.30, "sulfatos": 0.75, "alcool": 13.0}
 
 
 # Fixtures: o pytest roda estas funções uma vez e entrega o resultado
@@ -51,8 +58,7 @@ def metadados():
 
 @pytest.fixture(scope="module")
 def dados():
-    # keep_default_na=False: o código de país "NA" (Namíbia) não pode virar vazio
-    golden = pd.read_csv(CAMINHO_GOLDEN, keep_default_na=False)
+    golden = pd.read_csv(CAMINHO_GOLDEN)
     X = golden.drop(columns=[ALVO])
     y = golden[ALVO]
     return X, y
@@ -80,14 +86,15 @@ def metricas(modelo, dados, request):
 def test_golden_dataset_tem_os_atributos_do_modelo(dados, metadados):
     X, _ = dados
     assert list(X.columns) == metadados["atributos"]
-    assert metadados["classes"] == CLASSES  # o modelo em ml_model/ é o de acima/abaixo da média
+    assert metadados["classes"] == CLASSES  # o modelo em ml_model/ é o de bem recebido / não
     assert len(X) > 0
 
 
-def test_categorias_do_modelo_iguais_as_da_api(metadados):
-    # A API valida o tipo e a elaboração com as listas do constantes.py: precisam ser as do notebook
-    assert set(metadados["categorias"]["tipo"]) == set(const.TIPOS)
-    assert set(metadados["categorias"]["elaboracao"]) == set(const.ELABORACOES)
+def test_api_monta_a_entrada_como_o_notebook(dados, metadados):
+    # A API recebe o tipo em texto ("tinto") e manda 1 para o modelo, nas colunas e na ordem do treino
+    entrada = montar_entrada([AMOSTRA])
+    assert list(entrada.columns) == metadados["atributos"]
+    assert entrada["tipo"].iloc[0] == 1
 
 
 # parametrize: o mesmo teste roda uma vez para cada métrica,
@@ -115,33 +122,20 @@ def test_predicao_retorna_classes_validas(modelo, dados):
     assert set(previsoes) <= set(range(len(CLASSES)))
 
 
-def test_modelo_aceita_so_dados_do_rotulo(modelo, metadados):
-    # No app, muitas vezes só temos tipo e álcool: o resto chega vazio (NaN).
-    # O pipeline completa os números (KNNImputer) e ignora as categorias vazias. O modelo não pode quebrar.
-    entrada = pd.DataFrame([{"tipo": "tinto", "alcool": 13.5}], columns=metadados["atributos"])
-    entrada[metadados["numericos"]] = entrada[metadados["numericos"]].astype(float)
-    previsao = modelo.predict(entrada)
-    assert previsao[0] in range(len(CLASSES))
+def test_amostra_sem_alguma_medida_e_recusada():
+    # Todas as medidas são obrigatórias: o modelo foi treinado com as 12 juntas
+    incompleta = {k: v for k, v in AMOSTRA.items() if k != "ph"}
+    with pytest.raises(ValidationError):
+        AmostraSchema.model_validate(incompleta)
 
 
-def test_modelo_aceita_categoria_desconhecida(modelo, metadados):
-    # Uva e país que o modelo nunca viu (ex.: Bordô, Namíbia) viram tudo 0 no one-hot, sem erro
-    entrada = pd.DataFrame([{"tipo": "tinto", "pais": "NA", "uva": "Bordô", "alcool": 10.5}],
-                           columns=metadados["atributos"])
-    entrada[metadados["numericos"]] = entrada[metadados["numericos"]].astype(float)
-    assert modelo.predict(entrada)[0] in range(len(CLASSES))
+def test_so2_livre_maior_que_o_total_e_recusado():
+    with pytest.raises(ValidationError):
+        AmostraSchema.model_validate({**AMOSTRA, "so2_livre": 50, "so2_total": 40})
 
 
-def test_acidez_vazia_usa_a_media_da_uva_ou_do_tipo(metadados):
-    # Sem acidez, o back-end usa a média da uva no treino; sem uva conhecida, a média do tipo de vinho
-    entrada, estimados = montar_entrada({"tipo": "branco", "uva": "Riesling", "alcool": 11.5})
-    assert entrada["acidez"].iloc[0] == metadados["acidez_por_uva"]["Riesling"]
-    assert "acidez" in estimados
-
-    entrada, _ = montar_entrada({"tipo": "tinto", "uva": "Bordô", "alcool": 10.5})
-    assert entrada["acidez"].iloc[0] == metadados["acidez_por_tipo"]["tinto"]
-
-    # Acidez informada não muda
-    entrada, estimados = montar_entrada({"tipo": "tinto", "uva": "Merlot", "acidez": 1})
-    assert entrada["acidez"].iloc[0] == 1
-    assert "acidez" not in estimados
+def test_medida_fora_da_faixa_do_treino_gera_aviso(metadados):
+    _, maximo = metadados["faixas"]["alcool"]
+    assert avisos_de_faixa(AMOSTRA) == []
+    avisos = avisos_de_faixa({**AMOSTRA, "alcool": maximo + 1})
+    assert len(avisos) == 1 and avisos[0].startswith("alcool")

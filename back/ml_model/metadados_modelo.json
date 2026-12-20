@@ -1,236 +1,141 @@
 {
-  "dataset": "X-Wines (versão Full)",
+  "dataset": "Wine Quality (UCI)",
   "algoritmo": "SVM",
+  "pipeline": "SVM-padr",
+  "hiperparametros": {
+    "SVM__C": 1,
+    "SVM__gamma": 0.1
+  },
   "versao_sklearn": "1.10.0",
   "atributos": [
-    "tipo",
-    "pais",
-    "uva",
-    "regiao",
-    "elaboracao",
+    "acidez_fixa",
+    "acidez_volatil",
+    "acido_citrico",
+    "acucar_residual",
+    "cloretos",
+    "so2_livre",
+    "so2_total",
+    "densidade",
+    "ph",
+    "sulfatos",
     "alcool",
-    "corpo",
-    "acidez"
+    "tipo"
   ],
-  "categoricos": [
-    "tipo",
-    "pais",
-    "uva",
-    "regiao",
-    "elaboracao"
-  ],
-  "numericos": [
-    "alcool",
-    "corpo",
-    "acidez"
-  ],
-  "categorias": {
-    "tipo": [
-      "branco",
-      "espumante",
-      "fortificado",
-      "rose",
-      "sobremesa",
-      "tinto"
-    ],
-    "pais": [
-      "AR",
-      "AT",
-      "AU",
-      "BR",
-      "CA",
-      "CH",
-      "CL",
-      "DE",
-      "ES",
-      "FR",
-      "GR",
-      "HU",
-      "IT",
-      "MX",
-      "NZ",
-      "PT",
-      "RO",
-      "US",
-      "UY",
-      "ZA",
-      "outros"
-    ],
-    "uva": [
-      "Barbera",
-      "Cabernet Franc",
-      "Cabernet Sauvignon",
-      "Carmenère",
-      "Chardonnay",
-      "Chenin Blanc",
-      "Corvina",
-      "Gamay Noir",
-      "Garnacha",
-      "Gewürztraminer",
-      "Glera/Prosecco",
-      "Grenache",
-      "Malbec",
-      "Merlot",
-      "Montepulciano",
-      "Nebbiolo",
-      "Petit Verdot",
-      "Pinot Grigio",
-      "Pinot Gris",
-      "Pinot Noir",
-      "Primitivo",
-      "Riesling",
-      "Sangiovese",
-      "Sauvignon Blanc",
-      "Spätburgunder",
-      "Syrah/Shiraz",
-      "Tempranillo",
-      "Touriga Nacional",
-      "Viognier",
-      "Zinfandel",
-      "outros"
-    ],
-    "regiao": [
-      "Alentejano",
-      "Alentejo",
-      "Alsace",
-      "Baden",
-      "Barolo",
-      "Barossa Valley",
-      "Bordeaux",
-      "Bourgogne",
-      "Burgenland",
-      "California",
-      "Central Valley (CL)",
-      "Champagne",
-      "Chianti",
-      "Châteauneuf-du-Pape",
-      "Colchagua Valley",
-      "Columbia Valley",
-      "Côte de Beaune",
-      "Douro",
-      "Friuli-Venezia Giulia",
-      "Langhe",
-      "Languedoc",
-      "Languedoc-Roussillon",
-      "Lisboa",
-      "Maipo Valley",
-      "Marlborough",
-      "Maule Valley",
-      "Mendoza",
-      "Mosel",
-      "Napa Valley",
-      "Paso Robles",
-      "Pfalz",
-      "Piemonte",
-      "Porto",
-      "Puglia",
-      "Rheinhessen",
-      "Ribera del Duero",
-      "Rioja",
-      "Russian River Valley",
-      "Saint-Émilion Grand Cru",
-      "Sancerre",
-      "Serra Gaúcha",
-      "Sonoma County",
-      "South Australia",
-      "South Eastern Australia",
-      "Stellenbosch",
-      "Südtirol-Alto Adige",
-      "Terre Siciliane",
-      "Toscana",
-      "Veneto",
-      "Western Cape",
-      "outros"
-    ],
-    "elaboracao": [
-      "blend",
-      "varietal"
-    ]
-  },
-  "nomes_paises": {
-    "AR": "Argentina",
-    "AT": "Austria",
-    "AU": "Australia",
-    "BR": "Brazil",
-    "CA": "Canada",
-    "CH": "Switzerland",
-    "CL": "Chile",
-    "DE": "Germany",
-    "ES": "Spain",
-    "FR": "France",
-    "GR": "Greece",
-    "HU": "Hungary",
-    "IT": "Italy",
-    "MX": "Mexico",
-    "NZ": "New Zealand",
-    "PT": "Portugal",
-    "RO": "Romania",
-    "US": "United States",
-    "UY": "Uruguay",
-    "ZA": "South Africa"
-  },
-  "faixa_alcool": [
-    4.0,
-    23.0
-  ],
-  "min_avaliacoes": 30,
-  "alvo": "acima_da_media",
+  "alvo": "bem_recebido",
   "classes": [
-    "abaixo",
-    "acima"
+    "nao",
+    "sim"
   ],
-  "corte": 3.82,
+  "nota_corte": 6,
   "metrica_principal": "f1_macro",
   "metricas_teste": {
-    "acuracia": 0.7145,
-    "precisao": 0.7148,
-    "recall": 0.7134,
-    "f1": 0.7136
+    "acuracia": 0.7509,
+    "precisao": 0.7351,
+    "recall": 0.7232,
+    "f1": 0.7277
   },
-  "acidez_por_uva": {
-    "Barbera": 2.92,
-    "Cabernet Franc": 2.46,
-    "Cabernet Sauvignon": 2.71,
-    "Carmenère": 2.92,
-    "Chardonnay": 2.65,
-    "Chenin Blanc": 2.8,
-    "Corvina": 2.94,
-    "Gamay Noir": 2.82,
-    "Garnacha": 2.83,
-    "Gewürztraminer": 1.34,
-    "Glera/Prosecco": 2.98,
-    "Grenache": 2.66,
-    "Malbec": 2.86,
-    "Merlot": 2.5,
-    "Montepulciano": 2.87,
-    "Nebbiolo": 2.98,
-    "Petit Verdot": 2.73,
-    "Pinot Grigio": 2.83,
-    "Pinot Gris": 2.91,
-    "Pinot Noir": 2.94,
-    "Primitivo": 2.98,
-    "Riesling": 2.96,
-    "Sangiovese": 2.68,
-    "Sauvignon Blanc": 2.93,
-    "Spätburgunder": 2.9,
-    "Syrah/Shiraz": 2.81,
-    "Tempranillo": 2.69,
-    "Touriga Nacional": 2.83,
-    "Viognier": 2.04,
-    "Zinfandel": 2.87,
-    "outros": 2.78
+  "faixas": {
+    "acidez_fixa": [
+      3.8,
+      15.6
+    ],
+    "acidez_volatil": [
+      0.08,
+      1.58
+    ],
+    "acido_citrico": [
+      0.0,
+      1.66
+    ],
+    "acucar_residual": [
+      0.6,
+      65.8
+    ],
+    "cloretos": [
+      0.009,
+      0.611
+    ],
+    "so2_livre": [
+      1.0,
+      289.0
+    ],
+    "so2_total": [
+      6.0,
+      440.0
+    ],
+    "densidade": [
+      0.98711,
+      1.03898
+    ],
+    "ph": [
+      2.72,
+      4.01
+    ],
+    "sulfatos": [
+      0.22,
+      2.0
+    ],
+    "alcool": [
+      8.0,
+      14.2
+    ]
   },
-  "acidez_por_tipo": {
-    "branco": 2.74,
-    "espumante": 2.75,
-    "fortificado": 2.75,
-    "rose": 2.27,
-    "sobremesa": 2.8,
-    "tinto": 2.8
-  },
-  "desvios": {
-    "alcool": 1.3512,
-    "corpo": 0.8802,
-    "acidez": 0.4962
+  "medianas": {
+    "tinto": {
+      "nao": {
+        "acidez_fixa": 7.8,
+        "acidez_volatil": 0.59,
+        "acido_citrico": 0.22,
+        "acucar_residual": 2.2,
+        "cloretos": 0.081,
+        "so2_livre": 14.0,
+        "so2_total": 45.0,
+        "densidade": 0.997,
+        "ph": 3.31,
+        "sulfatos": 0.58,
+        "alcool": 9.7
+      },
+      "sim": {
+        "acidez_fixa": 8.0,
+        "acidez_volatil": 0.44,
+        "acido_citrico": 0.31,
+        "acucar_residual": 2.2,
+        "cloretos": 0.077,
+        "so2_livre": 13.0,
+        "so2_total": 34.0,
+        "densidade": 0.9964,
+        "ph": 3.31,
+        "sulfatos": 0.67,
+        "alcool": 10.8
+      }
+    },
+    "branco": {
+      "nao": {
+        "acidez_fixa": 6.8,
+        "acidez_volatil": 0.29,
+        "acido_citrico": 0.31,
+        "acucar_residual": 6.3,
+        "cloretos": 0.047,
+        "so2_livre": 34.0,
+        "so2_total": 149.0,
+        "densidade": 0.9949,
+        "ph": 3.16,
+        "sulfatos": 0.47,
+        "alcool": 9.7
+      },
+      "sim": {
+        "acidez_fixa": 6.7,
+        "acidez_volatil": 0.25,
+        "acido_citrico": 0.32,
+        "acucar_residual": 4.2,
+        "cloretos": 0.04,
+        "so2_livre": 33.0,
+        "so2_total": 126.0,
+        "densidade": 0.9928,
+        "ph": 3.2,
+        "sulfatos": 0.48,
+        "alcool": 10.9
+      }
+    }
   }
 }
