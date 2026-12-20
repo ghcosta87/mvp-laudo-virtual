@@ -1,4 +1,4 @@
-# Segredos (chave do Gemini)
+# Segredos (o app atual não usa, mas nenhum .env deve ir para o Git)
 .env
 
 # Ambiente virtual do Python

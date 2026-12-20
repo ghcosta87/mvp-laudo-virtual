@@ -1,25 +1,21 @@
-# Prova Virtual 🍷
+# Prova Virtual 🍷🧪
 
 **MVP 2 · Pós-graduação em Engenharia de Software · PUC-Rio**
 
-Descubra se vale abrir a garrafa antes de abrir a garrafa. A tela inicial leva a duas funções:
+Previsão laboratorial de aceitação de vinhos. O enólogo digita o resultado da análise de laboratório de uma amostra
+(acidez, açúcar, sulfitos, álcool...) e um modelo de *machine learning* prevê se o vinho tende a ser **bem recebido**
+pelos provadores, antes de o lote chegar ao mercado.
 
-- **Comparar vinhos:** um vinho que você **já aprecia** × outro que você **quer experimentar**.
-- **Procurar vinhos:** busca por nome, uva ou região no Open Food Facts e na internet. Cada vinho encontrado é
-  classificado pelo modelo e pode ser filtrado pela previsão (acima ou abaixo da média), tipo e fonte, e ordenado pela
-  previsão, nota do público, safra, nome ou álcool. Cada cartão tem atalhos para **comparar** com o seu vinho, **favoritar** e **comprar**
-  (abre a página oficial, se a busca encontrou uma, ou uma pesquisa do Google com os dados do vinho).
+- **Nova análise:** cada medida tem um campo, uma barra e setas − e +. Com as 11 medidas preenchidas, a previsão se
+  atualiza a cada mudança, e dá para ver na hora o efeito de subir o álcool ou baixar a acidez volátil. O laudo compara
+  cada medida com as medianas dos vinhos do mesmo tipo que foram bem recebidos e dos demais, e avisa quando uma medida
+  está fora da faixa dos vinhos do treino.
+- **Análise em lote:** envio de um CSV com várias amostras (aceita o arquivo original do Wine Quality), resultado por
+  amostra e download em CSV. Se o arquivo tiver a nota real (`quality`), a tela confere quantas previsões acertaram.
 
-Na comparação, você preenche os dois vinhos digitando, fotografando o rótulo ou lendo o código de barras / QR code. Um modelo de
-*machine learning* (SVM treinado com o dataset [X-Wines](https://github.com/rogerioxavier/X-Wines): 100 mil vinhos de
-62 países e 21 milhões de notas de consumidores) prevê se a nota média que o público tende a dar a cada vinho fica
-**acima ou abaixo da média** dos vinhos (3,82, numa escala de 1 a 5), a partir do tipo, país, região,
-uva, elaboração, álcool, corpo e acidez. O app também mede o quanto os dois se parecem e responde com um veredito:
-
-| | Parecido com o que você aprecia | Diferente do que você aprecia |
-|---|---|---|
-| **Acima da média** | 🍷😍 Você provavelmente vai gostar | 🍷🤔 Acima da média: vale arriscar |
-| **Abaixo da média** | 🍷🙂 Parecido, mas abaixo da média | 🍷🙅 Provavelmente não é para você |
+O modelo (SVM com padronização) foi treinado com o dataset **Wine Quality** da UCI: 6.497 vinhos verdes portugueses,
+tintos e brancos, com 11 medidas físico-químicas e a nota de especialistas em provas cegas. "Bem recebido" = nota
+**6 ou mais** (a média é 5,8). No conjunto de teste: **acurácia 0,751 e F1 macro 0,728** (o chute faz 0,385).
 
 - 📓 Notebook: [machine_leaning/notebooks/prova_virtual_mvp2.ipynb](machine_leaning/notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
@@ -28,42 +24,35 @@ uva, elaboração, álcool, corpo e acidez. O app também mede o quanto os dois 
 
 ## Andamento
 
-Entrega até **20/12**.
-
 **Etapa 1 — Dataset**
-- [x] Dataset trocado para o **X-Wines** (vinhos do mundo todo), carregado por URL pública
-- [x] Sem dados sensíveis (avaliações já anonimizadas pelos autores; o notebook usa só a nota média de cada vinho)
+- [x] Wine Quality (UCI) carregado por URL pública, sem dados pessoais
 
 **Etapa 2 — Notebook (4,0 pts)**
-- [x] Notebook base com o X-Wines: nota média por vinho, classes acima/abaixo da média, 8 atributos do rótulo e da ficha do vinho
-- [x] Holdout + validação cruzada + pipelines com codificação one-hot, `StandardScaler` e `MinMaxScaler`
+- [x] Carga, visualização, correlação das medidas e remoção de duplicatas
+- [x] Holdout + validação cruzada (10 partições) + pipelines com `StandardScaler` e `MinMaxScaler`
 - [x] KNN, Árvore, Naive Bayes e SVM comparados com `GridSearchCV` (F1 macro como métrica principal)
-- [ ] Aprimorar o modelo (ideias na seção 11 do notebook), exportar e copiar para `back/ml_model/` e `back/tests/`
-- [ ] Ajustar os mínimos do PyTest ao modelo final
-- [ ] Preencher a análise dos resultados e a conclusão (seções 11 e 12 do notebook)
-- [ ] Salvar no GitHub pelo Colab e testar **Executar tudo** do zero no Colab
-- [ ] Adicionar o link do Colab neste README
+- [x] Exportação direta para `back/ml_model/` e `back/tests/`
+- [ ] Preencher a leitura do boxplot, a análise dos resultados e a conclusão (seções 6, 10 e 11)
+- [ ] Salvar no GitHub pelo Colab, testar **Executar tudo** do zero e adicionar o link neste README
 
 **Etapa 3 — Full stack + PyTest (4,0 pts)**
-- [x] Back-end Flask carregando o modelo na inicialização (`/comparacao`, `/predicao`, `/modelo`)
-- [x] Front-end de comparação: vinho que aprecio × vinho que quero experimentar
-- [x] Tela inicial e tela **Procurar vinhos** (filtros pela previsão, ordenação e atalho de compra)
-- [x] Busca de dados por código de barras (Open Food Facts) e foto do rótulo (Gemini)
-- [x] PyTest com thresholds mínimos de desempenho (acurácia, precisão, recall e F1)
+- [x] Back-end Flask carregando o modelo na inicialização (`/modelo`, `/predicao`, `/predicao/lote`)
+- [x] Front-end de laboratório: análise de uma amostra com previsão automática e análise em lote por CSV
+- [x] PyTest com thresholds mínimos de desempenho (acurácia, precisão, recall e F1) e testes da validação
 
 **Etapa 4 — Segurança e vídeo (2,0 pts)**
-- [x] Reflexão de desenvolvimento seguro ([docs/DETALHES.md](docs/DETALHES.md#8-desenvolvimento-de-software-seguro))
+- [x] Reflexão de desenvolvimento seguro ([docs/DETALHES.md](docs/DETALHES.md#7-desenvolvimento-de-software-seguro))
 - [ ] Gravar o vídeo (até 3 min) e adicionar o link neste README
-- [ ] Conferir que o repositório público abre sem restrições e entregar
 
 ---
 
 ## Pré-requisitos
 
-- [ ] **Python 3.12 ou mais novo** (o Ubuntu 22.04 vem com 3.10: veja [como instalar o 3.12](docs/DETALHES.md#python-312-no-ubuntu-2204-wsl))
-- [ ] **Git**
-- [ ] **Navegador** (Chrome, Edge ou Firefox) e, de preferência, o VS Code com a extensão **Live Server**
-- [ ] *Opcional:* **chave do Google Gemini**, para ler fotos de rótulos de verdade. Veja [docs/CHAVES_API.md](docs/CHAVES_API.md)
+- **Python 3.12 ou mais novo** (o Ubuntu 22.04 vem com 3.10: veja [como instalar o 3.12](docs/DETALHES.md#python-312-no-ubuntu-2204-wsl))
+- **Git**
+- **Navegador** (Chrome, Edge ou Firefox) e, de preferência, o VS Code com a extensão **Live Server**
+
+Não precisa de chave de API nem de `.env`.
 
 ## Como instalar
 
@@ -73,7 +62,6 @@ Na raiz do projeto (`mvp2/`):
 python3.12 -m venv env              # ou: uv venv env --python 3.12 --seed
 source env/bin/activate
 pip install -r requirements.txt ipykernel
-cp back/.env.example back/.env      # opcional: coloque sua GEMINI_API_KEY
 ```
 
 ## Como rodar
@@ -86,7 +74,7 @@ cd back
 python app.py
 ```
 
-**2. Front-end:** abra `front/index.html` (tela inicial) com o **Live Server** do VS Code, ou rode
+**2. Front-end:** abra `front/index.html` com o **Live Server** do VS Code, ou rode
 `python -m http.server 5500` dentro de `front/` e acesse `http://127.0.0.1:5500`.
 
 **3. Testes automatizados:**
@@ -96,19 +84,15 @@ cd back
 pytest -v
 ```
 
-> Sem a chave do Gemini, a foto do rótulo devolve um vinho de demonstração (com aviso na tela).
-> O código de barras e a digitação manual funcionam normalmente.
-
 ---
 
 ## Documentação
 
-| Arquivo | O que tem |
-|---|---|
-| [docs/DETALHES.md](docs/DETALHES.md) | dataset e resultados do modelo, como o veredito é calculado, estrutura de pastas, versões, rotas da API, segurança e limitações |
-| [docs/CHAVES_API.md](docs/CHAVES_API.md) | passo a passo para conseguir a chave do Gemini e configurar o `.env` |
+[docs/DETALHES.md](docs/DETALHES.md): dataset e resultados do modelo, estrutura de pastas, versões, PyTest, rotas da
+API, segurança e limitações.
 
 ---
 
-Projeto acadêmico · dados: de Azambuja, R.X.; Morais, A.J.; Filipe, V. *X-Wines: A Wine Dataset for Recommender
-Systems and Machine Learning*. Big Data and Cognitive Computing, 7(1), 20, 2023. https://doi.org/10.3390/bdcc7010020
+Projeto acadêmico · dados: P. Cortez, A. Cerdeira, F. Almeida, T. Matos e J. Reis. *Modeling wine preferences by data
+mining from physicochemical properties*. Decision Support Systems, 47(4):547-553, 2009.
+https://archive.ics.uci.edu/dataset/186/wine+quality
