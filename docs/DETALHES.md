@@ -208,7 +208,7 @@ Exemplos para testar:
 ## 7. Desenvolvimento de software seguro
 
 - **Validação de entrada:** todas as medidas passam por schemas Pydantic com limites físicos (ex.: pH de 2,5 a 4,5,
-  álcool de 5% a 20%) e uma regra entre campos (SO₂ livre não pode passar do total). Valores fora disso recebem 422 e
+  álcool de 5% a 17%, a faixa dos vinhos de mesa) e uma regra entre campos (SO₂ livre não pode passar do total). Valores fora disso recebem 422 e
   não chegam ao modelo. O lote aceita no máximo 5.000 amostras e 4 MB por requisição (413 acima disso).
 - **Valores plausíveis, mas fora do treino:** são aceitos, mas a resposta avisa que a previsão é menos confiável, em
   vez de esconder a extrapolação.
@@ -227,8 +227,11 @@ Exemplos para testar:
 ## 8. Limitações e próximos passos
 
 - A nota vem de especialistas em provas cegas, que podem não refletir o consumidor comum.
-- O modelo só conhece **vinhos verdes portugueses**: amostras de outras regiões ou estilos podem sair da faixa do treino
-  (o app avisa) e a previsão vale menos.
+- O app aceita qualquer vinho de mesa tinto ou branco (álcool de 5% a 17%), mas o modelo aprendeu com **vinhos verdes
+  portugueses**, que têm de 8% a 14,2% de álcool. Ele ainda prevê fora disso (com 15% a 18% de álcool continua
+  apontando "bem recebido", como esperado), e o laudo avisa que a medida está fora da faixa do treino. Para avaliar
+  bem vinhos de outras regiões, o próximo passo é treinar com análises de laboratório desses vinhos (o X-Wines, por
+  exemplo, tem o teor alcoólico, mas não as outras medidas).
 - O SVM exportado não calcula probabilidade, então o laudo não mostra um grau de confiança. Uma próxima versão pode
   usar `SVC(probability=True)` ou um modelo que calcule probabilidades.
 - Ideias de melhoria (no notebook, seção 10): grades maiores, Random Forest e Gradient Boosting, um modelo por tipo e

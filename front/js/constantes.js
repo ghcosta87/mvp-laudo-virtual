@@ -29,6 +29,9 @@ const CAMPOS = {
     acucar_residual: { rotulo: "Açúcar residual", unidade: "g/L", passo: 0.1, grupo: "corpo" },
     alcool: {
         rotulo: "Álcool", unidade: "% vol.", passo: 0.1, grupo: "corpo",
+        // A barra cobre os vinhos de mesa em geral (5% a 17%), não só a faixa dos vinhos verdes do treino (8% a 14,2%).
+        // Fora da faixa do treino o modelo ainda prevê, e o laudo avisa que a previsão é menos confiável.
+        barra: [5, 17],
         destaque: {
             titulo: "Álcool: a medida que mais pesa",
             texto: "Vem do açúcar da uva transformado na fermentação: uvas mais maduras dão vinhos com mais álcool, " +

@@ -25,7 +25,9 @@ class AmostraSchema(BaseModel):
     densidade: float = Field(..., ge=0.98, le=1.05, description="g/cm³")
     ph: float = Field(..., ge=2.5, le=4.5)
     sulfatos: float = Field(..., ge=0, le=2.5, description="g/L de sulfato de potássio")
-    alcool: float = Field(..., ge=5, le=20, description="% vol.")
+    # Vinhos de mesa tintos e brancos vão de ~5% a ~17%. Acima disso são fortificados (Porto, Jerez...),
+    # outra categoria, onde o modelo deixa de ter referência (com 20% a previsão já se inverte).
+    alcool: float = Field(..., ge=5, le=17, description="% vol.")
 
     @model_validator(mode="after")
     def so2_livre_dentro_do_total(self):

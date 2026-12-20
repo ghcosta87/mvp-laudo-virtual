@@ -47,13 +47,15 @@ const htmlDica = (medida, { titulo, texto, dados }) => `
         <p class="dica-faixa" id="dica-faixa-${medida}"></p>
     </div>`
 
-// Faixa de cada medida nos vinhos do treino (vinda da API): limites da barra e dica ao passar o mouse
+// Faixa de cada medida nos vinhos do treino (vinda da API): limites da barra e dica ao passar o mouse.
+// Uma medida pode ter a sua própria faixa de barra em CAMPOS (ex.: álcool de 5% a 17%).
 const mostrarFaixasNosCampos = (faixas) => {
     MEDIDAS.forEach(medida => {
         const [minimo, maximo] = faixas[medida]
+        const [inicioBarra, fimBarra] = CAMPOS[medida].barra || faixas[medida]
         const barra = document.getElementById(`barra-${medida}`)
-        barra.min = minimo
-        barra.max = maximo
+        barra.min = inicioBarra
+        barra.max = fimBarra
         sincronizarBarra(medida)
         const faixa = `Vinhos do treino: de ${formatarNumero(minimo)} a ${formatarNumero(maximo)} ${CAMPOS[medida].unidade}`.trim()
         const dica = document.getElementById(`dica-faixa-${medida}`)
