@@ -1,4 +1,4 @@
-"""Constantes e mensagens usadas no back-end do Prova Virtual, separadas por assunto."""
+"""Constantes e mensagens usadas no back-end do Laudo Virtual, separadas por assunto."""
 from pathlib import Path
 
 # ==========================================

@@ -1,4 +1,4 @@
-// Prova Virtual - código usado pelas duas telas
+// Laudo Virtual - código usado pelas duas telas
 
 // ---------- Animação de espera ----------
 // Mostra a animação dentro de `elemento` (um botão, um aviso...). Guarda o conteúdo

@@ -1,4 +1,4 @@
-"""API do Prova Virtual: carrega o modelo e responde às previsões de laboratório."""
+"""API do Laudo Virtual: carrega o modelo e responde às previsões de laboratório."""
 import logging
 import os
 from http import HTTPStatus

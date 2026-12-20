@@ -1,4 +1,4 @@
-// Prova Virtual - tela "Nova análise": as medidas de laboratório de uma amostra vão para a rota /predicao,
+// Laudo Virtual - tela "Nova análise": as medidas de laboratório de uma amostra vão para a rota /predicao,
 // e o modelo responde se o vinho tende a ser bem recebido (nota dos especialistas >= 6).
 //
 // Cada medida tem um campo numérico, uma barra (de mínimo a máximo dos vinhos do treino) e setas − e +.
@@ -8,46 +8,36 @@
 let ultimaRequisicao = 0   // número da última previsão pedida: respostas antigas que chegam depois são ignoradas
 let relogioPrevisao = null // atraso curto para não chamar a API a cada pixel da barra
 
-// Campos das medidas, agrupados (Acidez; Açúcar, álcool e densidade; Conservantes e sais)
+// Campos das medidas, agrupados (Acidez; Açúcar, álcool e densidade; Conservantes e sais).
+// Cada medida ocupa uma linha só: nome, −, barra, +, valor e unidade.
 const montarCampos = () => {
     camposMedidas.innerHTML = Object.entries(GRUPOS).map(([grupo, titulo]) => `
-        <fieldset class="mt-3">
-            <legend class="legenda-grupo">${titulo}</legend>
-            <div class="row g-2">
-                ${MEDIDAS.filter(m => CAMPOS[m].grupo === grupo).map(htmlCampo).join("")}
-            </div>
-        </fieldset>`).join("")
+        <div class="col-12 grupo-medidas">
+            <div class="legenda-grupo">${titulo}</div>
+            ${MEDIDAS.filter(m => CAMPOS[m].grupo === grupo).map(htmlCampo).join("")}
+        </div>`).join("")
 }
 
 const htmlCampo = (medida) => {
     const { rotulo, unidade, passo } = CAMPOS[medida]
     return `
-        <div class="col-12">
-            <div class="medida" data-medida="${medida}">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label class="rotulo-medida" for="campo-${medida}">${rotulo}</label>
-                    <div class="valor-medida">
-                        <input type="number" class="form-control form-control-sm campo-numero" id="campo-${medida}"
-                            name="${medida}" step="${passo}" min="0" inputmode="decimal" required>
-                        <span class="unidade">${unidade}</span>
-                    </div>
-                </div>
-                <div class="controle-medida">
-                    <button type="button" class="btn-passo" data-passo="-1" aria-label="Diminuir ${rotulo}">
-                        <i class="fas fa-minus"></i>
-                    </button>
-                    <input type="range" class="form-range barra-medida" id="barra-${medida}" step="${passo}"
-                        aria-label="${rotulo}" tabindex="-1">
-                    <button type="button" class="btn-passo" data-passo="1" aria-label="Aumentar ${rotulo}">
-                        <i class="fas fa-plus"></i>
-                    </button>
-                </div>
-                <div class="faixa-campo" id="faixa-${medida}"></div>
-            </div>
+        <div class="medida" data-medida="${medida}">
+            <label class="rotulo-medida" for="campo-${medida}">${rotulo}</label>
+            <button type="button" class="btn-passo" data-passo="-1" aria-label="Diminuir ${rotulo}">
+                <i class="fas fa-minus"></i>
+            </button>
+            <input type="range" class="form-range barra-medida" id="barra-${medida}" step="${passo}"
+                aria-label="${rotulo}" tabindex="-1">
+            <button type="button" class="btn-passo" data-passo="1" aria-label="Aumentar ${rotulo}">
+                <i class="fas fa-plus"></i>
+            </button>
+            <input type="number" class="form-control form-control-sm campo-numero" id="campo-${medida}"
+                name="${medida}" step="${passo}" min="0" inputmode="decimal" required>
+            <span class="unidade">${unidade}</span>
         </div>`
 }
 
-// Faixa de cada medida nos vinhos do treino (vinda da API): limites da barra e texto embaixo dela
+// Faixa de cada medida nos vinhos do treino (vinda da API): limites da barra e dica ao passar o mouse
 const mostrarFaixasNosCampos = (faixas) => {
     MEDIDAS.forEach(medida => {
         const [minimo, maximo] = faixas[medida]
@@ -55,9 +45,8 @@ const mostrarFaixasNosCampos = (faixas) => {
         barra.min = minimo
         barra.max = maximo
         sincronizarBarra(medida)
-        document.getElementById(`faixa-${medida}`).innerHTML =
-            `<span>mín. ${formatarNumero(minimo)}</span><span>máx. ${formatarNumero(maximo)}</span>`
-        document.getElementById(`faixa-${medida}`).title = "Menor e maior valor desta medida nos vinhos do treino"
+        barra.closest(".medida").title =
+            `Vinhos do treino: de ${formatarNumero(minimo)} a ${formatarNumero(maximo)} ${CAMPOS[medida].unidade}`.trim()
     })
 }
 
@@ -187,17 +176,6 @@ const prever = async (amostra) => {
     }
 }
 
-// Botão "Prever aceitação": marca os campos vazios e avisa o que falta
-const analisarAmostra = (evento) => {
-    evento.preventDefault()
-    const { amostra, vazios } = lerAmostra(true)
-    if (vazios.length) {
-        mostrarToast(`Preencha todas as medidas. Faltam: ${vazios.join(", ")}.`, "erro")
-        return
-    }
-    prever(amostra)
-}
-
 // Erro da API (ex.: SO2 livre maior que o total) aparece no laudo, sem toast a cada movimento da barra
 const mostrarErroNoLaudo = (mensagem) => {
     erroAnalise.textContent = mensagem
@@ -229,28 +207,8 @@ const mostrarResultado = (resultado, amostra) => {
           resultado.avisos.map(a => escaparHtml(traduzirAviso(a))).join("<br>")
         : ""
 
-    resultadoTipo.textContent = amostra.tipo === "tinto" ? "tintos" : "brancos"
-    tabelaComparacao.innerHTML = resultado.comparacao.map(htmlLinhaComparacao).join("")
-
     analiseVazia.classList.add("d-none")
     resultadoAnalise.classList.remove("d-none")
-}
-
-// Uma linha da tabela: a medida da amostra, as duas medianas e de qual delas a amostra está mais perto
-const htmlLinhaComparacao = ({ atributo, valor, mediana_bem_recebidos: sim, mediana_demais: nao }) => {
-    let perto = '<span class="text-muted">—</span>'  // medianas iguais: a medida não separa os grupos
-    if (sim !== nao) {
-        perto = Math.abs(valor - sim) <= Math.abs(valor - nao)
-            ? '<span class="text-sim"><i class="fas fa-circle-check"></i> bem recebidos</span>'
-            : '<span class="text-nao"><i class="fas fa-circle-xmark"></i> demais</span>'
-    }
-    return `<tr>
-        <th scope="row" class="fw-normal">${nomeMedida(atributo)}</th>
-        <td class="text-end numero fw-bold">${formatarNumero(valor)}</td>
-        <td class="text-end numero">${formatarNumero(sim)}</td>
-        <td class="text-end numero">${formatarNumero(nao)}</td>
-        <td class="text-center small">${perto}</td>
-    </tr>`
 }
 
 // Botões "Exemplo tinto" e "Exemplo branco": preenchem o formulário com uma amostra real do teste
@@ -282,7 +240,7 @@ const limparAnalise = () => {
 const iniciarTelaAnalise = () => {
     montarCampos()
     ligarSetas()
-    formAnalise.addEventListener("submit", analisarAmostra)
+    formAnalise.addEventListener("submit", (evento) => evento.preventDefault())  // a previsão é automática
     formAnalise.addEventListener("reset", limparAnalise)
     formAnalise.querySelectorAll("[data-exemplo]").forEach(botao => {
         botao.addEventListener("click", () => preencherExemplo(botao.dataset.exemplo))

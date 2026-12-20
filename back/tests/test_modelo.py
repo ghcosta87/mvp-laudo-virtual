@@ -25,7 +25,7 @@ CAMINHO_GOLDEN = Path(__file__).parent / "golden_dataset.csv"
 ALVO = "bem_recebido"   # coluna com a resposta certa no golden dataset (0 = não, 1 = sim)
 CLASSES = ["nao", "sim"]
 
-# Requisitos de desempenho (thresholds) definidos para o Prova Virtual.
+# Requisitos de desempenho (thresholds) definidos para o Laudo Virtual.
 # 2 classes: nota dos especialistas >= 6 (bem recebido, ~63%) ou < 6 (~37%), no dataset Wine Quality.
 # Métricas em média macro: as duas classes pesam igual.
 # Mínimos um pouco abaixo do resultado do modelo no teste, para tolerar variações

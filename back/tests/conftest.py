@@ -1,4 +1,4 @@
-"""Configuração do pytest para os testes do Prova Virtual.
+"""Configuração do pytest para os testes do Laudo Virtual.
 
 Ao final de `pytest`, mostra uma tabela com o valor de cada métrica do modelo ao lado
 do mínimo exigido. Sem isso, o relatório só diria PASSED/FAILED, sem os números.

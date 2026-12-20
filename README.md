@@ -1,4 +1,4 @@
-# Prova Virtual 🍷🧪
+# Laudo Virtual 🍷🧪
 
 **MVP 2 · Pós-graduação em Engenharia de Software · PUC-Rio**
 
@@ -6,10 +6,9 @@ Previsão laboratorial de aceitação de vinhos. O enólogo digita o resultado d
 (acidez, açúcar, sulfitos, álcool...) e um modelo de *machine learning* prevê se o vinho tende a ser **bem recebido**
 pelos provadores, antes de o lote chegar ao mercado.
 
-- **Nova análise:** cada medida tem um campo, uma barra e setas − e +. Com as 11 medidas preenchidas, a previsão se
-  atualiza a cada mudança, e dá para ver na hora o efeito de subir o álcool ou baixar a acidez volátil. O laudo compara
-  cada medida com as medianas dos vinhos do mesmo tipo que foram bem recebidos e dos demais, e avisa quando uma medida
-  está fora da faixa dos vinhos do treino.
+- **Nova análise:** tela única e compacta. Cada medida ocupa uma linha, com o valor, uma barra e setas − e +. Com as
+  11 medidas preenchidas, a previsão se atualiza a cada mudança, e dá para ver na hora o efeito de subir o álcool ou
+  baixar a acidez volátil. O laudo avisa quando uma medida está fora da faixa dos vinhos do treino.
 - **Análise em lote:** envio de um CSV com várias amostras (aceita o arquivo original do Wine Quality), resultado por
   amostra e download em CSV. Se o arquivo tiver a nota real (`quality`), a tela confere quantas previsões acertaram.
 
@@ -17,7 +16,7 @@ O modelo (SVM com padronização) foi treinado com o dataset **Wine Quality** da
 tintos e brancos, com 11 medidas físico-químicas e a nota de especialistas em provas cegas. "Bem recebido" = nota
 **6 ou mais** (a média é 5,8). No conjunto de teste: **acurácia 0,751 e F1 macro 0,728** (o chute faz 0,385).
 
-- 📓 Notebook: [machine_leaning/notebooks/prova_virtual_mvp2.ipynb](machine_leaning/notebooks/prova_virtual_mvp2.ipynb) · _link do Colab: adicionar_
+- 📓 Notebook: [machine_leaning/notebooks/laudo_virtual_mvp2.ipynb](machine_leaning/notebooks/laudo_virtual_mvp2.ipynb) · _link do Colab: adicionar_
 - 🎬 Vídeo de apresentação (até 3 min): _link: adicionar_
 
 ---

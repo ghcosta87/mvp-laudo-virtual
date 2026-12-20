@@ -23,7 +23,7 @@ def carregar_modelo(caminho=const.CAMINHO_MODELO):
 
 
 def carregar_metadados(caminho=const.CAMINHO_METADADOS):
-    """Carrega atributos, classes, faixas das medidas, medianas e métricas salvos no treino."""
+    """Carrega atributos, classes, faixas das medidas e métricas salvos no treino."""
     with open(caminho, encoding="utf-8") as arquivo:
         return json.load(arquivo)
 
@@ -59,15 +59,6 @@ def avisos_de_faixa(amostra):
     return avisos
 
 
-def comparar_com_referencia(amostra):
-    """Cada medida da amostra ao lado da mediana dos vinhos do mesmo tipo bem recebidos e dos demais
-    (no treino). Ajuda o laboratório a ver o que afasta a amostra dos vinhos bem recebidos."""
-    medianas = METADADOS["medianas"][amostra["tipo"]]
-    return [{"atributo": m, "valor": amostra[m],
-             "mediana_bem_recebidos": medianas["sim"][m], "mediana_demais": medianas["nao"][m]}
-            for m in MEDIDAS]
-
-
 def classificar(amostras):
     """Roda o modelo de uma vez para todas as amostras. Devolve [(classe, confianca)];
     a confiança só existe se o algoritmo calcular probabilidades (o SVM exportado não calcula)."""
@@ -91,12 +82,11 @@ def resultado(amostra, classe, confianca):
 
 
 def analisar_amostra(amostra):
-    """Fluxo da rota /predicao: previsão, explicação, avisos e comparação com as medianas."""
+    """Fluxo da rota /predicao: previsão, explicação e avisos de faixa."""
     classe, confianca = classificar([amostra])[0]
     return {
         **resultado(amostra, classe, confianca),
         "descricao": const.DESCRICAO_CLASSE[classe],
-        "comparacao": comparar_com_referencia(amostra),
     }
 
 

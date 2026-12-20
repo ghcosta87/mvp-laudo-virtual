@@ -1,4 +1,4 @@
-# Detalhes técnicos do Prova Virtual
+# Detalhes técnicos do Laudo Virtual
 
 [← voltar ao README](../README.md)
 
@@ -16,7 +16,7 @@
 ## 1. O problema e o dataset
 
 Antes de engarrafar e lançar um lote, a vinícola manda amostras para o laboratório, que mede as características
-físico-químicas do vinho. O Prova Virtual usa essas medidas para prever se o vinho tende a ser **bem recebido** pelos
+físico-químicas do vinho. O Laudo Virtual usa essas medidas para prever se o vinho tende a ser **bem recebido** pelos
 provadores.
 
 **Dataset:** [Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality) (UCI, Cortez et al., 2009),
@@ -54,6 +54,13 @@ A média das notas é 5,8: "bem recebido" é ficar acima da média. O corte em n
 | `alcool` | % vol. | 8 a 14,2 |
 | `tipo` | 1 = tinto, 0 = branco | — |
 
+**O que mais pesa na nota (notebook, seção 3.2):** a correlação de Pearson mede, de -1 a +1, se uma medida sobe junto
+com a nota (+), no sentido contrário (-) ou sem relação (perto de 0). O álcool é a medida mais ligada à nota (+0,44):
+com até 9,5% de álcool, 41% dos vinhos são bem recebidos; acima de 12,5%, 94%. Depois vêm a densidade (-0,31, que cai
+quando o álcool sobe), a acidez volátil (-0,27, o "gosto de vinagre") e os cloretos (-0,20, o sal). As outras medidas
+ficam perto de zero sozinhas, mas o modelo usa as 12 juntas e pode achar combinações que a correlação, uma medida por
+vez e só em linha reta, não mostra. Correlação também não é causa: somar álcool a um vinho não garante nota melhor.
+
 **Modelo do notebook** (holdout de 20%, validação cruzada estratificada com 10 partições e GridSearchCV em 12
 pipelines: 4 algoritmos × dados originais, padronizados e normalizados, como no material da aula). A métrica principal
 é o **F1 macro** (média simples do F1 das duas classes):
@@ -71,19 +78,20 @@ O chute "sempre bem recebido" acerta 62,6%, com F1 macro de 0,385.
 
 O modelo exportado é o **pipeline** completo (`StandardScaler` → `SVC`), salvo com `pickle` em
 `back/ml_model/modelo_vinho.pkl`. Os metadados (`metadados_modelo.json`) guardam atributos, classes, nota de corte,
-métricas, a faixa de cada medida no treino e as medianas de cada medida nos vinhos bem recebidos e nos demais, por tipo.
+métricas e a faixa (mínimo e máximo) de cada medida no treino.
 
 ## 2. Como o app responde
 
 **Nova análise (uma amostra):**
 
-1. O enólogo informa o tipo e as 11 medidas, digitando ou usando a barra e as setas de cada campo. A barra vai do
-   menor ao maior valor dos vinhos do treino.
+1. O enólogo informa o tipo e as 11 medidas, digitando ou usando a barra e as setas de cada linha. A barra vai do
+   menor ao maior valor dos vinhos do treino (passando o mouse sobre a linha, aparece essa faixa). A tela cabe num
+   monitor de notebook sem rolagem; no celular, a barra desce para uma segunda linha.
 2. Com as 11 medidas preenchidas, a tela chama `/predicao` a cada mudança (com um atraso de 0,25 s, para não chamar a
    API a cada movimento da barra). Respostas antigas que chegam depois de uma mais nova são ignoradas.
-3. O laudo mostra a previsão (bem recebido ou não), os avisos de medidas fora da faixa do treino e uma tabela que
-   compara cada medida com a mediana dos vinhos do mesmo tipo bem recebidos e dos demais. A tabela é só uma ajuda para
-   a leitura: a previsão é do modelo, que olha as 12 medidas juntas.
+3. O laudo mostra a previsão (bem recebido ou não), a hora em que foi emitido e os avisos de medidas fora da faixa do
+   treino. Quando a previsão muda de classe, o veredito pisca. Erros de validação (como SO₂ livre maior que o total)
+   aparecem no próprio laudo e somem quando o valor é corrigido.
 
 **Análise em lote:** o navegador lê o CSV (vírgula ou ponto e vírgula, nomes da tela ou do arquivo original da UCI),
 confere colunas e números, e manda as amostras para `/predicao/lote`. A tela mostra o resumo, a tabela por amostra e
@@ -95,10 +103,10 @@ permite baixar o resultado em CSV. Se o arquivo tiver a coluna `quality`, a tela
 ```
 mvp2/
 ├── machine_leaning/notebooks/
-│   └── prova_virtual_mvp2.ipynb   # notebook (Colab): carga, modelagem, avaliação e exportação
+│   └── laudo_virtual_mvp2.ipynb   # notebook (Colab): carga, modelagem, avaliação e exportação
 ├── back/
 │   ├── app.py                     # rotas Flask, validação e log
-│   ├── modelo.py                  # carga do modelo, previsão, avisos de faixa e comparação com as medianas
+│   ├── modelo.py                  # carga do modelo, previsão e avisos de faixa
 │   ├── schemas.py                 # schemas Pydantic (limites de cada medida)
 │   ├── constantes.py              # caminhos, limites do lote e mensagens
 │   ├── ml_model/                  # modelo_vinho.pkl e metadados_modelo.json (exportados pelo notebook)
@@ -183,7 +191,7 @@ testes passarem.
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/modelo` | algoritmo, atributos, classes, nota de corte, faixa de cada medida no treino, limite do lote e métricas do teste |
-| POST | `/predicao` | recebe uma amostra e devolve a classe, a descrição, os avisos de faixa e a comparação com as medianas |
+| POST | `/predicao` | recebe uma amostra e devolve a classe, a descrição e os avisos de faixa |
 | POST | `/predicao/lote` | recebe `{amostras: [...]}` (até 5.000) e devolve o resumo e a previsão de cada uma |
 
 Exemplos para testar:
@@ -222,7 +230,6 @@ Exemplos para testar:
   (o app avisa) e a previsão vale menos.
 - O SVM exportado não calcula probabilidade, então o laudo não mostra um grau de confiança. Uma próxima versão pode
   usar `SVC(probability=True)` ou um modelo que calcule probabilidades.
-- A tabela de comparação usa medianas, uma medida por vez; o modelo considera as combinações entre as medidas.
 - Ideias de melhoria (no notebook, seção 10): grades maiores, Random Forest e Gradient Boosting, um modelo por tipo e
   três classes (ruim, médio, excelente).
 

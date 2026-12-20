@@ -1,15 +1,12 @@
-// Prova Virtual - constantes usadas pelas telas (carregado antes dos outros scripts)
+// Laudo Virtual - constantes usadas pelas telas (carregado antes dos outros scripts)
 
 // ---------- API e navegador ----------
 const URL_API = "http://127.0.0.1:5000"
 const DURACAO_TOAST_MS = 4000
 const INTERVALO_ESPERA_MS = 1800
 
-// ---------- Telas (subtítulo do cabeçalho de cada uma) ----------
-const TELAS = {
-    analise: "Digite o resultado da análise de laboratório de uma amostra e o modelo prevê se o vinho tende a ser bem recebido.",
-    lote: "Envie um arquivo com as análises de várias amostras e veja a previsão de cada uma.",
-}
+// ---------- Telas da página única (#analise e #lote) ----------
+const TELAS = ["analise", "lote"]
 
 // ---------- Medidas da análise de laboratório ----------
 // Na mesma ordem e com os mesmos nomes do notebook e da API. `passo` é o incremento do campo numérico.
@@ -67,7 +64,4 @@ const NOTA_CORTE_PADRAO = 6
 const MAX_AMOSTRAS_PADRAO = 5000
 const LINHAS_TABELA_LOTE = 500  // a tela mostra até aqui; o CSV baixado tem todas
 
-const MENSAGENS_ESPERA = {
-    analise: ["Enviando a análise", "Aplicando a escala das medidas", "Rodando o modelo", "Preparando a resposta"],
-    lote: ["Lendo o arquivo", "Enviando as amostras", "Rodando o modelo", "Montando a tabela"],
-}
+const MENSAGENS_ESPERA_LOTE = ["Lendo o arquivo", "Enviando as amostras", "Rodando o modelo", "Montando a tabela"]

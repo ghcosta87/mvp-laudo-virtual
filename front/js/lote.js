@@ -1,4 +1,4 @@
-// Prova Virtual - tela "Análise em lote": lê um arquivo CSV com várias amostras no navegador,
+// Laudo Virtual - tela "Análise em lote": lê um arquivo CSV com várias amostras no navegador,
 // envia para a rota /predicao/lote e mostra o resultado de cada uma (com download em CSV).
 //
 // O arquivo pode vir com os nomes da tela (acidez_fixa...) ou com os do Wine Quality original (fixed acidity...).
@@ -69,7 +69,7 @@ const analisarLote = async () => {
         return
     }
     btnLote.disabled = true
-    iniciarEspera(btnLote, MENSAGENS_ESPERA.lote)
+    iniciarEspera(btnLote, MENSAGENS_ESPERA_LOTE)
     try {
         const { amostras, temQualidade } = lerCsv(await arquivo.text(), tipoLote.value)
         // A nota real (se houver) fica só no navegador: a API recebe apenas as medidas

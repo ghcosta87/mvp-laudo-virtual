@@ -1,7 +1,6 @@
-// Prova Virtual - elementos do HTML usados pelos scripts (carregado primeiro, como no MVP1)
+// Laudo Virtual - elementos do HTML usados pelos scripts (carregado primeiro, como no MVP1)
 
 // ---------- Comum ----------
-const subtitulo = document.getElementById("subtitulo")
 const infoModelo = document.getElementById("info-modelo")
 const toast = document.getElementById("toast")
 const toastMensagem = document.getElementById("toast-mensagem")
@@ -10,7 +9,6 @@ const toastMensagem = document.getElementById("toast-mensagem")
 const formAnalise = document.getElementById("form-analise")
 const camposMedidas = document.getElementById("campos-medidas")
 const campoIdentificacao = document.getElementById("identificacao")
-const btnAnalisar = document.getElementById("btn-analisar")
 const analiseVazia = document.getElementById("analise-vazia")
 const resultadoAnalise = document.getElementById("resultado-analise")
 const resultadoIdentificacao = document.getElementById("resultado-identificacao")
@@ -22,8 +20,6 @@ const resultadoIcone = document.getElementById("resultado-icone")
 const resultadoTitulo = document.getElementById("resultado-titulo")
 const resultadoDescricao = document.getElementById("resultado-descricao")
 const resultadoAvisos = document.getElementById("resultado-avisos")
-const resultadoTipo = document.getElementById("resultado-tipo")
-const tabelaComparacao = document.getElementById("tabela-comparacao")
 
 // ---------- Tela: análise em lote ----------
 const arquivoLote = document.getElementById("arquivo-lote")

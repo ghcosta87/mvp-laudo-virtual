@@ -1,4 +1,4 @@
-/* Prova Virtual · Laboratório: visual de equipamento de laboratório
+/* Laudo Virtual: visual de equipamento de laboratório
    (azul-petróleo e cinza, fundo quadriculado como papel milimetrado, números em fonte monoespaçada) */
 :root {
     --lab: #0e6e7a;          /* azul-petróleo: destaques e botões */
@@ -29,12 +29,12 @@ body {
 .cabecalho {
     background: linear-gradient(135deg, #082a36, var(--lab-escuro) 60%, #0d4f5c);
     color: #fff;
-    padding: 1.1rem 0 0.75rem;
+    padding: 0.5rem 0;
     border-bottom: 3px solid var(--lab);
 }
 
 .logo {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     font-weight: 700;
     margin: 0;
     letter-spacing: 0.01em;
@@ -46,12 +46,6 @@ body {
     opacity: 0.75;
     margin-left: 0.35rem;
     font-family: var(--mono);
-}
-
-.subtitulo {
-    margin: 0.25rem auto 0;
-    opacity: 0.8;
-    font-size: 0.95rem;
 }
 
 .logo-link,
@@ -83,7 +77,6 @@ body {
 .numero,
 .campo-numero,
 .numero-resumo,
-.faixa-campo,
 .dados-laudo dd {
     font-family: var(--mono);
 }
@@ -112,61 +105,91 @@ body {
     color: #fff;
 }
 
-/* Formulário: cada medida é um "módulo" com valor, barra e setas */
+/* Barra de ferramentas: título, identificação, tipo e exemplos numa linha só */
+.barra-ferramentas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.campo-identificacao {
+    width: 11rem;
+}
+
+.campo-arquivo {
+    width: 18rem;
+}
+
+.campo-tipo-lote {
+    width: auto;
+}
+
+/* Formulário: uma linha por medida (nome, −, barra, +, valor, unidade) */
 .legenda-grupo {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--lab);
     border-bottom: 1px dashed var(--borda);
-    padding-bottom: 0.25rem;
-    margin-bottom: 0.5rem;
+    padding-bottom: 0.15rem;
+    margin: 0.35rem 0 0.25rem;
 }
 
 .medida {
-    background: #f7fafb;
-    border: 1px solid var(--borda);
-    border-radius: 0.4rem;
-    padding: 0.5rem 0.6rem 0.35rem;
+    display: grid;
+    grid-template-columns: 8rem auto 1fr auto 5.5rem 2.6rem;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0;
+}
+
+/* No celular: nome e valor numa linha, −  barra  + embaixo */
+@media (max-width: 575.98px) {
+    .medida {
+        grid-template-columns: auto 1fr 5.5rem 2.6rem;
+        grid-template-areas:
+            "rotulo rotulo valor unidade"
+            "menos barra barra mais";
+        row-gap: 0.1rem;
+        padding: 0.25rem 0;
+    }
+    .rotulo-medida { grid-area: rotulo; }
+    .campo-numero { grid-area: valor; }
+    .unidade { grid-area: unidade; }
+    .btn-passo[data-passo="-1"] { grid-area: menos; }
+    .btn-passo[data-passo="1"] { grid-area: mais; }
+    .barra-medida { grid-area: barra; }
+    .logo-sub { display: none; }
 }
 
 .rotulo-medida {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-weight: 600;
     color: #33454f;
     margin: 0;
-}
-
-.valor-medida {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .campo-numero {
-    width: 6.5rem;
     text-align: right;
     font-weight: 600;
     color: var(--lab-escuro);
+    padding: 0.1rem 0.35rem;
 }
 
 .unidade {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     color: var(--texto-suave);
-    min-width: 2.6rem;
-}
-
-.controle-medida {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
 }
 
 .btn-passo {
     flex: 0 0 auto;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border: 1px solid var(--borda);
     border-radius: 0.3rem;
     background: #fff;
@@ -234,14 +257,6 @@ body {
     border-color: #b8c5cc;
 }
 
-.faixa-campo {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.68rem;
-    color: var(--texto-suave);
-    padding: 0 2.2rem;
-}
-
 /* Laudo */
 @media (min-width: 992px) {
     .laudo {
@@ -255,13 +270,14 @@ body {
     color: var(--texto-suave);
     font-family: var(--mono);
     border-bottom: 1px dashed var(--borda);
-    padding-bottom: 0.5rem;
+    padding-bottom: 0.4rem;
+    margin-bottom: 0.6rem;
 }
 
 .dados-laudo {
     display: flex;
-    gap: 2rem;
-    margin-bottom: 0.75rem;
+    gap: 1.5rem;
+    margin-bottom: 0.6rem;
 }
 
 .dados-laudo dt {
@@ -282,7 +298,7 @@ body {
     gap: 1rem;
     align-items: center;
     border-radius: 0.4rem;
-    padding: 1rem 1.25rem;
+    padding: 0.75rem 1rem;
     border-left: 5px solid currentColor;
 }
 
@@ -335,11 +351,6 @@ body {
     color: var(--nao);
 }
 
-.tabela-comparacao th[scope="row"] {
-    color: #33454f;
-}
-
-.tabela-comparacao thead th,
 .tabela-lote thead th {
     font-size: 0.72rem;
     text-transform: uppercase;
@@ -347,9 +358,21 @@ body {
     color: var(--texto-suave);
 }
 
-/* Lote */
+/* Lote: resumo numa linha só */
+.resumo-lote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1.5rem;
+    background: var(--painel);
+    border: 1px solid var(--borda);
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+}
+
 .numero-resumo {
-    font-size: 2rem;
+    font-size: 1.5rem;
     font-weight: 700;
     color: var(--lab-escuro);
 }
@@ -363,7 +386,8 @@ body {
 }
 
 .tabela-lote {
-    max-height: 32rem;
+    max-height: calc(100vh - 19rem);
+    min-height: 12rem;
     overflow-y: auto;
 }
 

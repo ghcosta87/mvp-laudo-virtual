@@ -12,17 +12,10 @@ __pycache__/
 .ipynb_checkpoints/
 logs/
 
-# Dados baixados para rodar o notebook localmente (o notebook no Colab lê o dataset pela URL)
-machine_leaning/data/
-machine_learning/data/
-
 # Arquivos que o notebook gera ao rodar: os usados pelo app ficam em back/ml_model/ e back/tests/
 **/notebooks/*.pkl
 **/notebooks/*.json
 **/notebooks/*.csv
-
-# Imagem com códigos de barras para testar a busca por código (uso local)
-docs/test-image.png
 
 # Roteiro do vídeo de apresentação (uso pessoal)
 docs/ROTEIRO_VIDEO.md
