@@ -13,7 +13,6 @@ import constantes as const
 
 class AmostraSchema(BaseModel):
     """Resultado da análise de laboratório de uma amostra de vinho."""
-    identificacao: str | None = Field(None, max_length=60, description="código ou nome da amostra (não vai para o modelo)")
     tipo: Literal[tuple(const.TIPOS)] = Field(..., description="tinto ou branco")
     acidez_fixa: float = Field(..., ge=0, le=20, description="g/L de ácido tartárico")
     acidez_volatil: float = Field(..., ge=0, le=2, description="g/L de ácido acético")
@@ -25,9 +24,8 @@ class AmostraSchema(BaseModel):
     densidade: float = Field(..., ge=0.98, le=1.05, description="g/cm³")
     ph: float = Field(..., ge=2.5, le=4.5)
     sulfatos: float = Field(..., ge=0, le=2.5, description="g/L de sulfato de potássio")
-    # Vinhos de mesa tintos e brancos vão de ~5% a ~17%. Acima disso são fortificados (Porto, Jerez...),
-    # outra categoria, onde o modelo deixa de ter referência (com 20% a previsão já se inverte).
-    alcool: float = Field(..., ge=5, le=17, description="% vol.")
+    # De vinhos leves (~5%) até os fortificados, como o Porto (até 22%). Acima de 17% a resposta traz um aviso.
+    alcool: float = Field(..., ge=5, le=22, description="% vol.")
 
     @model_validator(mode="after")
     def so2_livre_dentro_do_total(self):

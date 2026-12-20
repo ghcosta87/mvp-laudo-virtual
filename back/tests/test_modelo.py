@@ -152,6 +152,15 @@ def test_medida_fora_da_faixa_do_treino_gera_aviso(metadados):
     assert len(avisos) == 1 and avisos[0].startswith("alcool")
 
 
+def test_teor_de_vinho_fortificado_gera_aviso_proprio():
+    # Porto: até 22% de álcool é aceito, mas acima de 17% a resposta avisa que a previsão não vale
+    AmostraSchema.model_validate({**AMOSTRA, "alcool": 22})
+    avisos = avisos_de_faixa({**AMOSTRA, "alcool": 20})
+    assert len(avisos) == 2 and "fortificado" in avisos[1]
+    with pytest.raises(ValidationError):
+        AmostraSchema.model_validate({**AMOSTRA, "alcool": 23})
+
+
 if __name__ == "__main__":
     # Executando o arquivo direto: roda o pytest neste arquivo, com a tabela de métricas no final
     sys.exit(pytest.main([__file__, "-v", "-s"]))

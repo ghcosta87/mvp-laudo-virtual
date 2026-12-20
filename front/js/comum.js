@@ -1,8 +1,7 @@
 // Laudo Virtual - funções de apoio (API, formatação e mensagens)
 
-const mostrarToast = (mensagem, tipo = "sucesso") => {
-    toast.classList.remove("sucesso", "erro")
-    toast.classList.add(tipo)
+// Mensagem de erro no canto da tela (ex.: API fora do ar)
+const mostrarToast = (mensagem) => {
     toastMensagem.textContent = mensagem
     mdb.Toast.getOrCreateInstance(toast, { delay: DURACAO_TOAST_MS }).show()
 }
@@ -62,7 +61,7 @@ const carregarInfoModelo = async () => {
             `No teste: acurácia ${Math.round(m.acuracia * 100)}% e F1 macro ${Math.round(m.f1 * 100)}%.`
         return infoDoModelo
     } catch (erro) {
-        mostrarToast("API fora do ar. Rode o back-end (python app.py).", "erro")
+        mostrarToast("API fora do ar. Rode o back-end (python app.py).")
         return null
     }
 }

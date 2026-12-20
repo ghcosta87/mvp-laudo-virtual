@@ -39,11 +39,12 @@ const htmlCampo = (medida) => {
 }
 
 // Explicação das medidas que mais pesam na nota: aparece ao passar o mouse (ou ao focar um campo da linha)
-const htmlDica = (medida, { titulo, texto, dados }) => `
+const htmlDica = (medida, { titulo, texto, dados, limite }) => `
     <div class="dica-medida" role="tooltip">
         <strong>${titulo}</strong>
         <p>${texto}</p>
         <p class="dica-dados"><i class="fas fa-chart-simple me-1"></i>${dados}</p>
+        ${limite ? `<p class="dica-limite"><i class="fas fa-triangle-exclamation me-1"></i>${limite}</p>` : ""}
         <p class="dica-faixa" id="dica-faixa-${medida}"></p>
     </div>`
 
@@ -92,7 +93,6 @@ const sincronizarBarra = (medida) => {
 // Muda o valor de uma medida (pela barra ou pelas setas) e agenda uma nova previsão
 const definirValor = (medida, valor) => {
     campoDe(medida).value = Number(valor.toFixed(casasDoPasso(medida)))
-    campoDe(medida).classList.remove("is-invalid")
     sincronizarBarra(medida)
     agendarPrevisao()
 }
@@ -138,15 +138,12 @@ const ligarSetas = () => {
 
 const tipoEscolhido = () => formAnalise.querySelector("input[name=tipo]:checked").value
 
-// Lê o formulário. Com `marcar`, os campos vazios ficam em vermelho. Devolve { amostra, vazios }.
-const lerAmostra = (marcar) => {
-    const amostra = { tipo: tipoEscolhido(), identificacao: campoIdentificacao.value.trim() || null }
+// Lê o formulário. Devolve { amostra, vazios }. A identificação fica só na tela: não vai para a API.
+const lerAmostra = () => {
+    const amostra = { tipo: tipoEscolhido() }
     const vazios = []
     MEDIDAS.forEach(medida => {
         const valor = campoDe(medida).valueAsNumber
-        if (marcar) {
-            campoDe(medida).classList.toggle("is-invalid", Number.isNaN(valor))
-        }
         if (Number.isNaN(valor)) {
             vazios.push(CAMPOS[medida].rotulo)
         } else {
@@ -160,7 +157,7 @@ const lerAmostra = (marcar) => {
 const agendarPrevisao = () => {
     clearTimeout(relogioPrevisao)
     relogioPrevisao = setTimeout(() => {
-        const { amostra, vazios } = lerAmostra(false)
+        const { amostra, vazios } = lerAmostra()
         atualizarStatus(vazios.length
             ? `Faltam ${vazios.length} medida(s) para a previsão automática.`
             : null)
@@ -182,7 +179,7 @@ const prever = async (amostra) => {
     try {
         const resultado = await enviarJson("/predicao", amostra)
         if (numero === ultimaRequisicao) {
-            mostrarResultado(resultado, amostra)
+            mostrarResultado(resultado)
             atualizarStatus(null)
         }
     } catch (erro) {
@@ -203,10 +200,10 @@ const mostrarErroNoLaudo = (mensagem) => {
 
 let classeAnterior = null
 
-const mostrarResultado = (resultado, amostra) => {
+const mostrarResultado = (resultado) => {
     const classe = CLASSES[resultado.classe]
     erroAnalise.classList.add("d-none")
-    resultadoIdentificacao.textContent = amostra.identificacao || "sem identificação"
+    resultadoIdentificacao.textContent = campoIdentificacao.value.trim() || "sem identificação"
     resultadoHora.textContent = new Date().toLocaleString("pt-BR")
     resultadoVeredito.className = `veredito ${classe.classe}`
     resultadoIcone.innerHTML = `<i class="fas ${classe.icone}"></i>`
@@ -234,7 +231,6 @@ const preencherExemplo = (tipo) => {
     campoIdentificacao.value = `Exemplo ${tipo}`
     MEDIDAS.forEach(medida => {
         campoDe(medida).value = EXEMPLOS[tipo][medida]
-        campoDe(medida).classList.remove("is-invalid")
         sincronizarBarra(medida)
     })
     agendarPrevisao()
@@ -245,7 +241,6 @@ const limparAnalise = () => {
     setTimeout(() => {
         ultimaRequisicao++
         classeAnterior = null
-        formAnalise.querySelectorAll(".is-invalid").forEach(campo => campo.classList.remove("is-invalid"))
         MEDIDAS.forEach(sincronizarBarra)
         resultadoAnalise.classList.add("d-none")
         erroAnalise.classList.add("d-none")
@@ -271,7 +266,6 @@ const iniciarTelaAnalise = () => {
         if (evento.target.classList.contains("barra-medida")) {
             definirValor(medida, Number(evento.target.value))
         } else {
-            evento.target.classList.remove("is-invalid")
             sincronizarBarra(medida)
             agendarPrevisao()
         }

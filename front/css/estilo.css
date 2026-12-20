@@ -183,6 +183,10 @@ body {
     color: #bfe6ea;
 }
 
+.dica-limite {
+    color: #ffe3a3;
+}
+
 .dica-faixa {
     font-family: var(--mono);
     font-size: 0.7rem;
@@ -388,19 +392,7 @@ body {
     }
 }
 
-.text-sim {
-    color: var(--sim);
-}
-
-.text-nao {
-    color: var(--nao);
-}
-
 /* Toast */
-.toast.sucesso {
-    background-color: var(--sim);
-}
-
 .toast.erro {
     background-color: var(--nao);
 }

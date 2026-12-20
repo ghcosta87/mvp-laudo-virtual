@@ -26,6 +26,10 @@ DESCRICAO_CLASSE = {
 
 TAMANHO_MAXIMO_REQUISICAO = 16 * 1024  # 16 KB: uma amostra tem menos de 1 KB de JSON
 
+# As leveduras comuns param de fermentar perto de 15% de álcool. Acima de 17%, o teor praticamente só aparece em
+# vinhos fortificados (com aguardente adicionada), como o Porto (19% a 22%): uma categoria que o modelo não conheceu.
+ALCOOL_FORTIFICADO = 17
+
 
 # ==========================================
 # 3. MENSAGENS
@@ -35,3 +39,5 @@ MSG_DADOS_INVALIDOS = "Dados inválidos. Confira os campos"
 MSG_REQUISICAO_GRANDE = "Envio grande demais: a API recebe uma amostra por vez."
 MSG_FORA_DA_FAIXA = ("{atributo}: {valor} está fora da faixa dos vinhos do treino ({minimo} a {maximo}). "
                      "A previsão é menos confiável.")
+MSG_FORTIFICADO = ("alcool: {valor}% é teor de vinho fortificado (como o Porto, de 19% a 22%). O modelo só conheceu "
+                   "vinhos de mesa, então a previsão não vale para esse tipo de vinho.")

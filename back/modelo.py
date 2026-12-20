@@ -48,7 +48,8 @@ def numero_br(valor):
 
 
 def avisos_de_faixa(amostra):
-    """Medidas fora da faixa vista no treino: o modelo nunca viu um vinho assim, então a previsão vale menos."""
+    """Medidas fora da faixa vista no treino: o modelo nunca viu um vinho assim, então a previsão vale menos.
+    Teor de vinho fortificado (acima de 17% de álcool) recebe um aviso a mais."""
     avisos = []
     for medida in MEDIDAS:
         minimo, maximo = METADADOS["faixas"][medida]
@@ -56,36 +57,16 @@ def avisos_de_faixa(amostra):
         if not minimo <= valor <= maximo:
             avisos.append(const.MSG_FORA_DA_FAIXA.format(atributo=medida, valor=numero_br(valor),
                                                          minimo=numero_br(minimo), maximo=numero_br(maximo)))
+    if amostra["alcool"] > const.ALCOOL_FORTIFICADO:
+        avisos.append(const.MSG_FORTIFICADO.format(valor=numero_br(amostra["alcool"])))
     return avisos
 
 
-def classificar(amostras):
-    """Roda o modelo de uma vez para todas as amostras. Devolve [(classe, confianca)];
-    a confiança só existe se o algoritmo calcular probabilidades (o SVM exportado não calcula)."""
-    entrada = montar_entrada(amostras)
-    classes = [int(c) for c in MODELO.predict(entrada)]
-    if not hasattr(MODELO, "predict_proba"):
-        return [(CLASSES[c], None) for c in classes]
-    probabilidades = MODELO.predict_proba(entrada)
-    posicoes = list(MODELO.classes_)
-    return [(CLASSES[c], round(float(p[posicoes.index(c)]), 3)) for c, p in zip(classes, probabilidades)]
-
-
-def resultado(amostra, classe, confianca):
+def analisar_amostra(amostra):
+    """Fluxo da rota /predicao: classe prevista ("sim" = tende a ser bem recebido), explicação e avisos."""
+    classe = CLASSES[int(MODELO.predict(montar_entrada([amostra]))[0])]
     return {
-        "identificacao": amostra.get("identificacao"),
         "classe": classe,
-        "bem_recebido": classe == "sim",
-        "confianca": confianca,
+        "descricao": const.DESCRICAO_CLASSE[classe],
         "avisos": avisos_de_faixa(amostra),
     }
-
-
-def analisar_amostra(amostra):
-    """Fluxo da rota /predicao: previsão, explicação e avisos de faixa."""
-    classe, confianca = classificar([amostra])[0]
-    return {
-        **resultado(amostra, classe, confianca),
-        "descricao": const.DESCRICAO_CLASSE[classe],
-    }
-

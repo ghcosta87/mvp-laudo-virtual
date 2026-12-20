@@ -86,7 +86,8 @@ métricas e a faixa (mínimo e máximo) de cada medida no treino.
 ## 2. Como o app responde
 
 1. O enólogo informa o tipo e as 11 medidas, digitando ou usando a barra e as setas de cada linha. A barra vai do
-   menor ao maior valor dos vinhos do treino; o álcool é a exceção e vai de 5% a 17%, a faixa dos vinhos de mesa.
+   menor ao maior valor dos vinhos do treino; o álcool é a exceção e vai de 5% a 22%, dos vinhos
+   leves até os fortificados, como o Porto.
    Ao passar o mouse sobre uma linha, aparece a faixa do treino.
 2. O álcool e a acidez volátil, as medidas que mais pesam na nota, ficam em negrito. Ao passar o mouse, abrem uma
    explicação da medida e de por que ela faz tanta diferença.
@@ -180,8 +181,8 @@ que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste f
 No fim, o `pytest` mostra uma tabela com o valor de cada métrica ao lado do mínimo (feita em `tests/conftest.py`).
 
 O teste também verifica se o modelo é o de bem recebido/não, se a API monta a entrada nas colunas e na ordem do treino, se o
-modelo supera o chute, se uma amostra sem alguma medida ou com SO₂ livre maior que o total é recusada, e se uma medida
-fora da faixa do treino gera aviso.
+modelo supera o chute, se uma amostra sem alguma medida ou com SO₂ livre maior que o total é recusada, se uma medida
+fora da faixa do treino gera aviso, e se o álcool acima de 17% (vinho fortificado) gera o aviso próprio.
 
 **Para trocar o modelo:** gere os novos arquivos no notebook e rode `pytest`. Só substitua em produção se todos os
 testes passarem.
@@ -205,13 +206,14 @@ Exemplos para testar:
 ## 7. Desenvolvimento de software seguro
 
 - **Validação de entrada:** todas as medidas passam por schemas Pydantic com limites físicos (ex.: pH de 2,5 a 4,5,
-  álcool de 5% a 17%, a faixa dos vinhos de mesa) e uma regra entre campos (SO₂ livre não pode passar do total).
+  álcool de 5% a 22%, o teor máximo do vinho do Porto) e uma regra entre campos (SO₂ livre não pode passar do total).
   Valores fora disso recebem 422 e não chegam ao modelo. Cada requisição aceita no máximo 16 KB (413 acima disso).
 - **Valores plausíveis, mas fora do treino:** são aceitos, mas a resposta avisa que a previsão é menos confiável, em
-  vez de esconder a extrapolação.
+  vez de esconder a extrapolação. Álcool acima de 17% recebe um aviso a mais: é teor de vinho fortificado, uma
+  categoria que o modelo não conheceu.
 - **Minimização de dados:** o servidor não tem cadastro nem banco de dados. As análises vão só no corpo da requisição e
-  não são gravadas. O log grava apenas a classe prevista e a quantidade de avisos, nunca as medidas nem a identificação
-  da amostra.
+  não são gravadas. O log grava apenas a classe prevista e a quantidade de avisos, nunca as medidas. A identificação
+  da amostra fica só na tela e nem é enviada à API.
 - **Textos na tela:** o que vem da API ou é digitado pelo usuário (como a identificação da amostra) é escapado
   antes de entrar no HTML (sem XSS).
 - **Sem segredos:** o app não usa chaves de API nem serviços externos.
@@ -224,9 +226,13 @@ Exemplos para testar:
 ## 8. Limitações e próximos passos
 
 - A nota vem de especialistas em provas cegas, que podem não refletir o consumidor comum.
-- O app aceita qualquer vinho de mesa tinto ou branco (álcool de 5% a 17%), mas o modelo aprendeu com **vinhos verdes
-  portugueses**, que têm de 8% a 14,2% de álcool. Ele ainda prevê fora disso (com 15% a 17% de álcool continua
-  apontando "bem recebido", como esperado), e o laudo avisa que a medida está fora da faixa do treino. Para avaliar
+- O app aceita vinhos tintos e brancos de 5% a 22% de álcool, mas o modelo aprendeu com **vinhos verdes
+  portugueses**, que têm de 8% a 14,2% de álcool. Ele ainda prevê fora disso, e o laudo avisa que a medida está fora
+  da faixa do treino. Até cerca de 17%, a previsão segue a tendência aprendida (mais álcool, mais chance de ser bem
+  recebido). A relação, porém, não cresce para sempre: as leveduras comuns param de fermentar perto de 15%, e álcool
+  demais deixa o vinho de mesa "quente" e desequilibrado. Acima de 17%, o teor vem de aguardente adicionada (vinhos
+  fortificados, como o Porto, de 19% a 22%), e a previsão não vale: com 20%, o modelo já inverte a resposta, sem
+  nunca ter visto um vinho assim. Para avaliar
   bem vinhos de outras regiões, o próximo passo é treinar com análises de laboratório desses vinhos (o X-Wines, por
   exemplo, tem o teor alcoólico, mas não as outras medidas).
 - O SVM exportado não calcula probabilidade, então o laudo não mostra um grau de confiança. Uma próxima versão pode
