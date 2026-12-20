@@ -1,12 +1,8 @@
-// Laudo Virtual - constantes usadas pelas telas (carregado antes dos outros scripts)
+// Laudo Virtual - constantes usadas pela página (carregado antes dos outros scripts)
 
 // ---------- API e navegador ----------
 const URL_API = "http://127.0.0.1:5000"
 const DURACAO_TOAST_MS = 4000
-const INTERVALO_ESPERA_MS = 1800
-
-// ---------- Telas da página única (#analise e #lote) ----------
-const TELAS = ["analise", "lote"]
 
 // ---------- Medidas da análise de laboratório ----------
 // Na mesma ordem e com os mesmos nomes do notebook e da API. `passo` é o incremento do campo numérico.
@@ -66,24 +62,6 @@ const EXEMPLOS = {
 
 // ---------- Respostas do modelo ----------
 const CLASSES = {
-    sim: { titulo: "Tende a ser bem recebido", curto: "Bem recebido", icone: "fa-circle-check", classe: "veredito-sim" },
-    nao: { titulo: "Tende a não ser bem recebido", curto: "Não bem recebido", icone: "fa-circle-xmark", classe: "veredito-nao" },
+    sim: { titulo: "Tende a ser bem recebido", icone: "fa-circle-check", classe: "veredito-sim" },
+    nao: { titulo: "Tende a não ser bem recebido", icone: "fa-circle-xmark", classe: "veredito-nao" },
 }
-
-// ---------- Arquivo CSV (análise em lote) ----------
-// Nomes de coluna aceitos (em minúsculas) -> nome usado pela API
-const COLUNAS_CSV = {
-    "fixed acidity": "acidez_fixa", "volatile acidity": "acidez_volatil", "citric acid": "acido_citrico",
-    "residual sugar": "acucar_residual", "chlorides": "cloretos", "free sulfur dioxide": "so2_livre",
-    "total sulfur dioxide": "so2_total", "density": "densidade", "ph": "ph", "sulphates": "sulfatos",
-    "alcohol": "alcool", "quality": "qualidade", "qualidade": "qualidade", "tipo": "tipo", "type": "tipo",
-    "identificacao": "identificacao", "id": "identificacao", "amostra": "identificacao",
-    ...Object.fromEntries(MEDIDAS.map(m => [m, m])),
-}
-const TIPOS_CSV = { tinto: "tinto", red: "tinto", "1": "tinto", branco: "branco", white: "branco", "0": "branco" }
-// Valores usados só se a API não responder /modelo (ela informa os do modelo em uso)
-const NOTA_CORTE_PADRAO = 6
-const MAX_AMOSTRAS_PADRAO = 5000
-const LINHAS_TABELA_LOTE = 500  // a tela mostra até aqui; o CSV baixado tem todas
-
-const MENSAGENS_ESPERA_LOTE = ["Lendo o arquivo", "Enviando as amostras", "Rodando o modelo", "Montando a tabela"]

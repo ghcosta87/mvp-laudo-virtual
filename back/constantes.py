@@ -21,11 +21,10 @@ DESCRICAO_CLASSE = {
 
 
 # ==========================================
-# 2. ANÁLISE EM LOTE
+# 2. LIMITES
 # ==========================================
 
-MAX_AMOSTRAS_LOTE = 5000                 # amostras aceitas por envio (o arquivo de brancos da UCI tem 4.898)
-TAMANHO_MAXIMO_REQUISICAO = 4 * 1024 * 1024  # 4 MB de JSON
+TAMANHO_MAXIMO_REQUISICAO = 16 * 1024  # 16 KB: uma amostra tem menos de 1 KB de JSON
 
 
 # ==========================================
@@ -33,6 +32,6 @@ TAMANHO_MAXIMO_REQUISICAO = 4 * 1024 * 1024  # 4 MB de JSON
 # ==========================================
 
 MSG_DADOS_INVALIDOS = "Dados inválidos. Confira os campos"
-MSG_REQUISICAO_GRANDE = f"Envio grande demais: mande até {MAX_AMOSTRAS_LOTE} amostras por vez."
+MSG_REQUISICAO_GRANDE = "Envio grande demais: a API recebe uma amostra por vez."
 MSG_FORA_DA_FAIXA = ("{atributo}: {valor} está fora da faixa dos vinhos do treino ({minimo} a {maximo}). "
                      "A previsão é menos confiável.")

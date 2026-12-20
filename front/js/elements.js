@@ -5,7 +5,7 @@ const infoModelo = document.getElementById("info-modelo")
 const toast = document.getElementById("toast")
 const toastMensagem = document.getElementById("toast-mensagem")
 
-// ---------- Tela: análise de uma amostra ----------
+// ---------- Análise da amostra ----------
 const formAnalise = document.getElementById("form-analise")
 const camposMedidas = document.getElementById("campos-medidas")
 const campoIdentificacao = document.getElementById("identificacao")
@@ -20,19 +20,3 @@ const resultadoIcone = document.getElementById("resultado-icone")
 const resultadoTitulo = document.getElementById("resultado-titulo")
 const resultadoDescricao = document.getElementById("resultado-descricao")
 const resultadoAvisos = document.getElementById("resultado-avisos")
-
-// ---------- Tela: análise em lote ----------
-const arquivoLote = document.getElementById("arquivo-lote")
-const tipoLote = document.getElementById("tipo-lote")
-const btnLote = document.getElementById("btn-lote")
-const btnModeloCsv = document.getElementById("btn-modelo-csv")
-const loteVazio = document.getElementById("lote-vazio")
-const resultadoLote = document.getElementById("resultado-lote")
-const loteTotal = document.getElementById("lote-total")
-const loteSim = document.getElementById("lote-sim")
-const loteNao = document.getElementById("lote-nao")
-const loteConferencia = document.getElementById("lote-conferencia")
-const loteAvisos = document.getElementById("lote-avisos")
-const btnBaixarLote = document.getElementById("btn-baixar-lote")
-const cabecalhoLote = document.getElementById("cabecalho-lote")
-const tabelaLote = document.getElementById("tabela-lote")

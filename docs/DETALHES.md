@@ -72,9 +72,12 @@ pipelines: 4 algoritmos × dados originais, padronizados e normalizados, como no
 | Árvore de Classificação (profundidade 4) | 0,718 |
 | Naive Bayes | 0,672 |
 
-A escala faz muita diferença nos algoritmos de distância: o SVM sem escala fica em 0,42, porque o SO₂ total (até 440)
-domina a densidade (perto de 1). No teste, o SVM teve **acurácia 0,751, precisão 0,735, recall 0,723 e F1 macro 0,728**.
+A escala faz muita diferença nos algoritmos de distância: sem escala, o SVM cai para 0,42 e o KNN para 0,60, porque o
+SO₂ total (até 440) domina a densidade (perto de 1). Na Árvore e no Naive Bayes, a escala quase não muda nada. No teste, o SVM teve **acurácia 0,751, precisão 0,735, recall 0,723 e F1 macro 0,728**.
 O chute "sempre bem recebido" acerta 62,6%, com F1 macro de 0,385.
+
+Na matriz de confusão do teste (1.064 vinhos), o modelo acertou 799: reconhece 83% dos vinhos bem recebidos, mas só
+61% dos demais. Quase todos os erros (241 de 265) são vinhos com nota 5 ou 6, a fronteira entre as classes.
 
 O modelo exportado é o **pipeline** completo (`StandardScaler` → `SVC`), salvo com `pickle` em
 `back/ml_model/modelo_vinho.pkl`. Os metadados (`metadados_modelo.json`) guardam atributos, classes, nota de corte,
@@ -82,22 +85,17 @@ métricas e a faixa (mínimo e máximo) de cada medida no treino.
 
 ## 2. Como o app responde
 
-**Nova análise (uma amostra):**
-
 1. O enólogo informa o tipo e as 11 medidas, digitando ou usando a barra e as setas de cada linha. A barra vai do
-   menor ao maior valor dos vinhos do treino (passando o mouse sobre a linha, aparece essa faixa). A tela cabe num
-   monitor de notebook sem rolagem. O álcool e a acidez volátil ficam em negrito e, ao passar o
-   mouse, abrem uma explicação da medida e de por que ela pesa tanto na nota; no celular, a barra desce para uma segunda linha.
-2. Com as 11 medidas preenchidas, a tela chama `/predicao` a cada mudança (com um atraso de 0,25 s, para não chamar a
+   menor ao maior valor dos vinhos do treino; o álcool é a exceção e vai de 5% a 17%, a faixa dos vinhos de mesa.
+   Ao passar o mouse sobre uma linha, aparece a faixa do treino.
+2. O álcool e a acidez volátil, as medidas que mais pesam na nota, ficam em negrito. Ao passar o mouse, abrem uma
+   explicação da medida e de por que ela faz tanta diferença.
+3. A tela cabe em um monitor de notebook sem rolagem. No celular, a barra de cada medida desce para uma segunda linha.
+4. Com as 11 medidas preenchidas, a tela chama `/predicao` a cada mudança (com um atraso de 0,25 s, para não chamar a
    API a cada movimento da barra). Respostas antigas que chegam depois de uma mais nova são ignoradas.
-3. O laudo mostra a previsão (bem recebido ou não), a hora em que foi emitido e os avisos de medidas fora da faixa do
+5. O laudo mostra a previsão (bem recebido ou não), a hora em que foi emitido e os avisos de medidas fora da faixa do
    treino. Quando a previsão muda de classe, o veredito pisca. Erros de validação (como SO₂ livre maior que o total)
    aparecem no próprio laudo e somem quando o valor é corrigido.
-
-**Análise em lote:** o navegador lê o CSV (vírgula ou ponto e vírgula, nomes da tela ou do arquivo original da UCI),
-confere colunas e números, e manda as amostras para `/predicao/lote`. A tela mostra o resumo, a tabela por amostra e
-permite baixar o resultado em CSV. Se o arquivo tiver a coluna `quality`, a tela compara a previsão com a nota real
-(o arquivo original da UCI inclui vinhos do treino, então esse acerto é otimista; o honesto é o do teste).
 
 ## 3. Estrutura do projeto
 
@@ -109,19 +107,18 @@ mvp2/
 │   ├── app.py                     # rotas Flask, validação e log
 │   ├── modelo.py                  # carga do modelo, previsão e avisos de faixa
 │   ├── schemas.py                 # schemas Pydantic (limites de cada medida)
-│   ├── constantes.py              # caminhos, limites do lote e mensagens
+│   ├── constantes.py              # caminhos, limite de tamanho da requisição e mensagens
 │   ├── ml_model/                  # modelo_vinho.pkl e metadados_modelo.json (exportados pelo notebook)
 │   └── tests/                     # test_modelo.py, conftest.py e golden_dataset.csv
 ├── front/
-│   ├── index.html                 # página única com as duas telas
+│   ├── index.html                 # página única
 │   ├── css/estilo.css
 │   └── js/
 │       ├── elements.js            # elementos do HTML
-│       ├── constantes.js          # medidas, exemplos, colunas aceitas no CSV e textos
-│       ├── comum.js               # API, toast, animação de espera, formatação e rodapé do modelo
-│       ├── analise.js             # tela "Nova análise": barras, setas e previsão automática
-│       ├── lote.js                # tela "Análise em lote": leitura do CSV, tabela e download
-│       └── app.js                 # navegação entre as telas
+│       ├── constantes.js          # medidas, explicações em destaque, exemplos e textos
+│       ├── comum.js               # API, toast, formatação e rodapé do modelo
+│       ├── analise.js             # barras, setas, explicações e previsão automática
+│       └── app.js                 # início da página
 ├── docs/DETALHES.md
 └── requirements.txt
 ```
@@ -165,8 +162,10 @@ instala o scikit-learn 1.10.0, a mesma versão do back-end. O dataset é carrega
 ```bash
 source env/bin/activate
 cd back
-pytest -v
+pytest -v -s
 ```
+
+O teste também roda a partir da raiz do projeto ou executando o arquivo direto (`python back/tests/test_modelo.py`).
 
 `tests/test_modelo.py` carrega o modelo de `ml_model/` e mede o desempenho no **golden dataset** (os 20% do holdout
 que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste falha e o modelo **não deve ser implantado**.
@@ -180,7 +179,7 @@ que o modelo nunca viu). Se qualquer métrica ficar abaixo do mínimo, o teste f
 
 No fim, o `pytest` mostra uma tabela com o valor de cada métrica ao lado do mínimo (feita em `tests/conftest.py`).
 
-Também verifica se o modelo é o de bem recebido/não, se a API monta a entrada nas colunas e na ordem do treino, se o
+O teste também verifica se o modelo é o de bem recebido/não, se a API monta a entrada nas colunas e na ordem do treino, se o
 modelo supera o chute, se uma amostra sem alguma medida ou com SO₂ livre maior que o total é recusada, e se uma medida
 fora da faixa do treino gera aviso.
 
@@ -191,9 +190,8 @@ testes passarem.
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/modelo` | algoritmo, atributos, classes, nota de corte, faixa de cada medida no treino, limite do lote e métricas do teste |
+| GET | `/modelo` | algoritmo, atributos, classes, nota de corte, faixa de cada medida no treino e métricas do teste |
 | POST | `/predicao` | recebe uma amostra e devolve a classe, a descrição e os avisos de faixa |
-| POST | `/predicao/lote` | recebe `{amostras: [...]}` (até 5.000) e devolve o resumo e a previsão de cada uma |
 
 Exemplos para testar:
 
@@ -203,20 +201,19 @@ Exemplos para testar:
 | `POST /predicao` | a mesma amostra sem `ph` | 422: `Dados inválidos. Confira os campos (ph)` |
 | `POST /predicao` | `"so2_livre": 50` | 422: SO₂ livre maior que o total |
 | `POST /predicao` | `"alcool": 15.5` | 200 com aviso de álcool fora da faixa do treino |
-| `POST /predicao/lote` | duas amostras, uma com `"ph": 9` | 422: `amostra 2: ph` |
 
 ## 7. Desenvolvimento de software seguro
 
 - **Validação de entrada:** todas as medidas passam por schemas Pydantic com limites físicos (ex.: pH de 2,5 a 4,5,
-  álcool de 5% a 17%, a faixa dos vinhos de mesa) e uma regra entre campos (SO₂ livre não pode passar do total). Valores fora disso recebem 422 e
-  não chegam ao modelo. O lote aceita no máximo 5.000 amostras e 4 MB por requisição (413 acima disso).
+  álcool de 5% a 17%, a faixa dos vinhos de mesa) e uma regra entre campos (SO₂ livre não pode passar do total).
+  Valores fora disso recebem 422 e não chegam ao modelo. Cada requisição aceita no máximo 16 KB (413 acima disso).
 - **Valores plausíveis, mas fora do treino:** são aceitos, mas a resposta avisa que a previsão é menos confiável, em
   vez de esconder a extrapolação.
 - **Minimização de dados:** o servidor não tem cadastro nem banco de dados. As análises vão só no corpo da requisição e
   não são gravadas. O log grava apenas a classe prevista e a quantidade de avisos, nunca as medidas nem a identificação
-  da amostra. A nota real de um CSV (`quality`) fica só no navegador: a API recebe apenas as medidas.
-- **Arquivos do usuário:** o CSV é lido no navegador; o servidor só recebe JSON validado. Textos vindos do arquivo
-  (como a identificação da amostra) são escapados antes de entrar no HTML (sem XSS).
+  da amostra.
+- **Textos na tela:** o que vem da API ou é digitado pelo usuário (como a identificação da amostra) é escapado
+  antes de entrar no HTML (sem XSS).
 - **Sem segredos:** o app não usa chaves de API nem serviços externos.
 - **Integridade do modelo:** `pickle` executa código ao carregar, então o back-end só carrega o arquivo de `ml_model/`,
   versionado no repositório, nunca um modelo enviado por usuário. O PyTest funciona como "portão" para impedir a
@@ -228,13 +225,13 @@ Exemplos para testar:
 
 - A nota vem de especialistas em provas cegas, que podem não refletir o consumidor comum.
 - O app aceita qualquer vinho de mesa tinto ou branco (álcool de 5% a 17%), mas o modelo aprendeu com **vinhos verdes
-  portugueses**, que têm de 8% a 14,2% de álcool. Ele ainda prevê fora disso (com 15% a 18% de álcool continua
+  portugueses**, que têm de 8% a 14,2% de álcool. Ele ainda prevê fora disso (com 15% a 17% de álcool continua
   apontando "bem recebido", como esperado), e o laudo avisa que a medida está fora da faixa do treino. Para avaliar
   bem vinhos de outras regiões, o próximo passo é treinar com análises de laboratório desses vinhos (o X-Wines, por
   exemplo, tem o teor alcoólico, mas não as outras medidas).
 - O SVM exportado não calcula probabilidade, então o laudo não mostra um grau de confiança. Uma próxima versão pode
   usar `SVC(probability=True)` ou um modelo que calcule probabilidades.
-- Ideias de melhoria (no notebook, seção 10): grades maiores, Random Forest e Gradient Boosting, um modelo por tipo e
+- Ideias de melhoria: grades maiores no GridSearch, Random Forest e Gradient Boosting, um modelo por tipo e
   três classes (ruim, médio, excelente).
 
 ---

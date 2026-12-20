@@ -53,11 +53,6 @@ body {
     color: inherit;
 }
 
-.cabecalho .btn-outline-light.active {
-    background-color: #fff;
-    color: var(--lab-escuro);
-}
-
 /* Painéis (cards) com cara de equipamento: cantos menos redondos e borda fina */
 .card {
     border: 1px solid var(--borda);
@@ -74,25 +69,12 @@ body {
     margin-bottom: 0.5rem;
 }
 
-.numero,
 .campo-numero,
-.numero-resumo,
 .dados-laudo dd {
     font-family: var(--mono);
 }
 
 /* Botões */
-.btn-lab {
-    background-color: var(--lab);
-    color: #fff;
-}
-
-.btn-lab:hover,
-.btn-lab:focus {
-    background-color: var(--lab-escuro);
-    color: #fff;
-}
-
 .btn-outline-lab {
     border: 1px solid var(--lab);
     color: var(--lab);
@@ -115,14 +97,6 @@ body {
 
 .campo-identificacao {
     width: 11rem;
-}
-
-.campo-arquivo {
-    width: 18rem;
-}
-
-.campo-tipo-lote {
-    width: auto;
 }
 
 /* Formulário: uma linha por medida (nome, −, barra, +, valor, unidade) */
@@ -384,7 +358,7 @@ body {
     line-height: 1;
 }
 
-/* As mesmas classes servem para o bloco do veredito e para o selo da tabela do lote */
+/* Cores do veredito */
 .veredito-sim {
     background-color: var(--sim-claro);
     color: var(--sim);
@@ -393,12 +367,6 @@ body {
 .veredito-nao {
     background-color: var(--nao-claro);
     color: var(--nao);
-}
-
-.badge.veredito-sim,
-.badge.veredito-nao {
-    font-weight: 600;
-    border-left: 0;
 }
 
 /* Pisca quando a previsão muda de classe */
@@ -428,46 +396,6 @@ body {
     color: var(--nao);
 }
 
-.tabela-lote thead th {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--texto-suave);
-}
-
-/* Lote: resumo numa linha só */
-.resumo-lote {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 1.5rem;
-    background: var(--painel);
-    border: 1px solid var(--borda);
-    border-radius: 0.5rem;
-    padding: 0.5rem 1rem;
-    font-size: 0.85rem;
-}
-
-.numero-resumo {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--lab-escuro);
-}
-
-.numero-resumo.text-sim {
-    color: var(--sim);
-}
-
-.numero-resumo.text-nao {
-    color: var(--nao);
-}
-
-.tabela-lote {
-    max-height: calc(100vh - 19rem);
-    min-height: 12rem;
-    overflow-y: auto;
-}
-
 /* Toast */
 .toast.sucesso {
     background-color: var(--sim);
@@ -477,43 +405,8 @@ body {
     background-color: var(--nao);
 }
 
-/* Animação de espera: frases que se trocam com reticências animadas */
-.espera-texto {
-    display: inline-block;
-}
-
-.espera-texto::after {
-    content: "...";
-    display: inline-block;
-    white-space: nowrap;
-    width: 0;
-    overflow: hidden;
-    vertical-align: bottom;
-    animation: reticencias 1.2s steps(4, end) infinite;
-}
-
-.espera-troca {
-    animation: entrar-texto 0.35s ease-out;
-}
-
-@keyframes reticencias {
-    to {
-        width: 1.1em;
-    }
-}
-
-@keyframes entrar-texto {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .espera-texto::after,
-    .espera-troca,
     .veredito-mudou {
         animation: none;
-        width: auto;
     }
 }

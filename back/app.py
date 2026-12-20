@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 import constantes as const
 import modelo
-from schemas import AmostraSchema, LoteSchema
+from schemas import AmostraSchema
 
 # Logging em arquivo (rotativo) e avisos no console
 os.makedirs("logs", exist_ok=True)
@@ -36,17 +36,9 @@ def dados_invalidos(erro):
 
 
 def descrever_erros(erros):
-    """Texto curto dos erros: "ph", ou "amostra 4: ph" no lote. Erro que envolve mais de um campo
-    (ex.: SO2 livre maior que o total) aparece com a mensagem do schema."""
-    partes = []
-    for e in erros[:5]:  # no lote, as 5 primeiras bastam para o usuário achar o problema
-        loc = list(e["loc"])
-        if loc == ["amostras"]:
-            partes.append(f"envie de 1 a {const.MAX_AMOSTRAS_LOTE} amostras")
-            continue
-        amostra = f"amostra {loc[1] + 1}: " if len(loc) >= 2 and loc[0] == "amostras" and isinstance(loc[1], int) else ""
-        campo = loc[-1] if loc and not isinstance(loc[-1], int) and loc[-1] != "amostras" else None
-        partes.append(amostra + (str(campo) if campo else e["msg"].removeprefix("Value error, ")))
+    """Texto curto dos erros: o nome de cada campo errado (ex.: "ph, alcool"). Erro que envolve mais de um
+    campo (ex.: SO2 livre maior que o total) aparece com a mensagem do schema."""
+    partes = [str(e["loc"][-1]) if e["loc"] else e["msg"].removeprefix("Value error, ") for e in erros]
     return ", ".join(dict.fromkeys(partes))
 
 
@@ -58,7 +50,7 @@ def requisicao_grande(_erro):
 @app.get("/modelo")
 def info_modelo():
     """Informações do modelo embarcado: algoritmo, atributos, classes, nota de corte,
-    faixa de cada medida no treino, limite do lote e métricas do teste (a tela mostra no rodapé e nos campos)."""
+    faixa de cada medida no treino e métricas do teste (a tela mostra no rodapé e nos campos)."""
     meta = modelo.METADADOS
     return {
         "dataset": meta["dataset"],
@@ -67,7 +59,6 @@ def info_modelo():
         "classes": modelo.CLASSES,
         "nota_corte": meta["nota_corte"],
         "faixas": meta["faixas"],
-        "max_amostras_lote": const.MAX_AMOSTRAS_LOTE,
         "metricas_teste": meta["metricas_teste"],
     }, HTTPStatus.OK
 
@@ -81,14 +72,6 @@ def predicao():
     logger.info("Predição: %s (%d avisos)", resultado["classe"], len(resultado["avisos"]))
     return resultado, HTTPStatus.OK
 
-
-@app.post("/predicao/lote")
-def predicao_lote():
-    """Prevê várias amostras de uma vez (ex.: um arquivo CSV com as análises do laboratório)."""
-    lote = LoteSchema.model_validate(request.get_json(silent=True) or {})
-    resultado = modelo.analisar_lote([a.model_dump() for a in lote.amostras])
-    logger.info("Lote: %d amostras, %d bem recebidas", resultado["total"], resultado["bem_recebidas"])
-    return resultado, HTTPStatus.OK
 
 
 if __name__ == "__main__":

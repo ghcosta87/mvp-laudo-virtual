@@ -89,14 +89,3 @@ def analisar_amostra(amostra):
         "descricao": const.DESCRICAO_CLASSE[classe],
     }
 
-
-def analisar_lote(amostras):
-    """Fluxo da rota /predicao/lote: uma previsão por amostra e o resumo do lote."""
-    resultados = [resultado(a, classe, confianca) for a, (classe, confianca) in zip(amostras, classificar(amostras))]
-    bem_recebidas = sum(r["bem_recebido"] for r in resultados)
-    return {
-        "total": len(resultados),
-        "bem_recebidas": bem_recebidas,
-        "nao_bem_recebidas": len(resultados) - bem_recebidas,
-        "resultados": resultados,
-    }

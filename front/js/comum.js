@@ -1,38 +1,4 @@
-// Laudo Virtual - código usado pelas duas telas
-
-// ---------- Animação de espera ----------
-// Mostra a animação dentro de `elemento` (um botão, um aviso...). Guarda o conteúdo
-// original e devolve uma função que para a animação e o restaura.
-const iniciarEspera = (elemento, mensagens) => {
-    pararEspera(elemento)
-    const original = elemento.innerHTML
-    elemento.innerHTML = '<span class="espera"><span class="spinner-border spinner-border-sm me-2" role="status"></span>' +
-        '<span class="espera-texto" aria-live="polite"></span></span>'
-    const texto = elemento.querySelector(".espera-texto")
-    let indice = 0
-    const trocar = () => {
-        texto.textContent = mensagens[indice]
-        texto.classList.remove("espera-troca")
-        void texto.offsetWidth  // reinicia a animação de entrada do texto
-        texto.classList.add("espera-troca")
-        indice = indice + 1 < mensagens.length ? indice + 1 : Math.min(1, mensagens.length - 1)
-    }
-    trocar()
-    const relogio = setInterval(trocar, INTERVALO_ESPERA_MS)
-    elemento.pararEspera = () => {
-        clearInterval(relogio)
-        elemento.pararEspera = null
-        elemento.innerHTML = original
-    }
-    return elemento.pararEspera
-}
-
-// Para a animação de um elemento, se houver uma rodando
-const pararEspera = (elemento) => {
-    if (elemento && elemento.pararEspera) {
-        elemento.pararEspera()
-    }
-}
+// Laudo Virtual - funções de apoio (API, formatação e mensagens)
 
 const mostrarToast = (mensagem, tipo = "sucesso") => {
     toast.classList.remove("sucesso", "erro")
@@ -58,7 +24,7 @@ const enviarJson = (caminho, corpo) => chamarApi(caminho, {
     body: JSON.stringify(corpo),
 })
 
-// Evita que um texto vindo de fora (arquivo, API) injete HTML na página (XSS)
+// Evita que um texto vindo de fora (API, campo digitado) injete HTML na página (XSS)
 const escaparHtml = (texto) => {
     const div = document.createElement("div")
     div.textContent = texto
@@ -81,14 +47,6 @@ const nomeMedida = (medida) => {
 const traduzirAviso = (aviso) => {
     const [medida, ...resto] = aviso.split(": ")
     return CAMPOS[medida] ? `${nomeMedida(medida)}: ${resto.join(": ")}` : aviso
-}
-
-// Gera um arquivo para download a partir de um texto (ex.: CSV)
-const baixarArquivo = (nome, conteudo, tipo = "text/csv;charset=utf-8") => {
-    const url = URL.createObjectURL(new Blob(["\ufeff" + conteudo], { type: tipo }))
-    const link = Object.assign(document.createElement("a"), { href: url, download: nome })
-    link.click()
-    URL.revokeObjectURL(url)
 }
 
 // Informações do modelo em uso (vindas de /modelo): o rodapé e as faixas dos campos usam

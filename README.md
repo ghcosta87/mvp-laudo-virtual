@@ -6,12 +6,14 @@ Previsão laboratorial de aceitação de vinhos. O enólogo digita o resultado d
 (acidez, açúcar, sulfitos, álcool...) e um modelo de *machine learning* prevê se o vinho tende a ser **bem recebido**
 pelos provadores, antes de o lote chegar ao mercado.
 
-- **Nova análise:** tela única e compacta. Cada medida ocupa uma linha, com o valor, uma barra e setas − e +. Com as
-  11 medidas preenchidas, a previsão se atualiza a cada mudança, e dá para ver na hora o efeito de subir o álcool ou
-  baixar a acidez volátil. As duas medidas que mais pesam na nota (álcool e acidez volátil) ficam em
-  destaque e explicam, ao passar o mouse, por que fazem tanta diferença. O laudo avisa quando uma medida está fora da faixa dos vinhos do treino.
-- **Análise em lote:** envio de um CSV com várias amostras (aceita o arquivo original do Wine Quality), resultado por
-  amostra e download em CSV. Se o arquivo tiver a nota real (`quality`), a tela confere quantas previsões acertaram.
+A tela é única e compacta:
+
+- cada medida ocupa uma linha, com o valor, uma barra e setas − e +;
+- com as 11 medidas preenchidas, a previsão se atualiza a cada mudança, e dá para ver na hora o efeito de subir o
+  álcool ou baixar a acidez volátil;
+- as duas medidas que mais pesam na nota (álcool e acidez volátil) ficam em destaque e, ao passar o mouse, explicam
+  por que fazem tanta diferença;
+- o laudo avisa quando uma medida está fora da faixa dos vinhos usados no treino.
 
 O modelo (SVM com padronização) foi treinado com o dataset **Wine Quality** da UCI: 6.497 vinhos verdes portugueses,
 tintos e brancos, com 11 medidas físico-químicas e a nota de especialistas em provas cegas. "Bem recebido" = nota
@@ -32,12 +34,12 @@ tintos e brancos, com 11 medidas físico-químicas e a nota de especialistas em 
 - [x] Holdout + validação cruzada (10 partições) + pipelines com `StandardScaler` e `MinMaxScaler`
 - [x] KNN, Árvore, Naive Bayes e SVM comparados com `GridSearchCV` (F1 macro como métrica principal)
 - [x] Exportação direta para `back/ml_model/` e `back/tests/`
-- [ ] Preencher a leitura do boxplot, a análise dos resultados e a conclusão (seções 6, 10 e 11)
+- [x] Análise dos resultados e conclusão (seções 10 e 11)
 - [ ] Salvar no GitHub pelo Colab, testar **Executar tudo** do zero e adicionar o link neste README
 
 **Etapa 3 — Full stack + PyTest (4,0 pts)**
-- [x] Back-end Flask carregando o modelo na inicialização (`/modelo`, `/predicao`, `/predicao/lote`)
-- [x] Front-end de laboratório: análise de uma amostra com previsão automática e análise em lote por CSV
+- [x] Back-end Flask carregando o modelo na inicialização (`/modelo` e `/predicao`)
+- [x] Front-end de laboratório: análise de uma amostra com previsão automática
 - [x] PyTest com thresholds mínimos de desempenho (acurácia, precisão, recall e F1) e testes da validação
 
 **Etapa 4 — Segurança e vídeo (2,0 pts)**
@@ -81,8 +83,11 @@ python app.py
 
 ```bash
 cd back
-pytest -v
+pytest -v -s
 ```
+
+O teste também roda a partir da raiz do projeto (`pytest -v -s`) ou executando o arquivo direto
+(`python back/tests/test_modelo.py`).
 
 ---
 

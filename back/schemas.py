@@ -36,7 +36,3 @@ class AmostraSchema(BaseModel):
             raise ValueError("so2_livre maior que so2_total")
         return self
 
-
-class LoteSchema(BaseModel):
-    """Várias amostras de uma vez (ex.: as linhas de um arquivo CSV do laboratório)."""
-    amostras: list[AmostraSchema] = Field(..., min_length=1, max_length=const.MAX_AMOSTRAS_LOTE)

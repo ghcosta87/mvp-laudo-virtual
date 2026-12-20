@@ -1,4 +1,4 @@
-// Laudo Virtual - tela "Nova análise": as medidas de laboratório de uma amostra vão para a rota /predicao,
+// Laudo Virtual - análise da amostra: as medidas de laboratório de uma amostra vão para a rota /predicao,
 // e o modelo responde se o vinho tende a ser bem recebido (nota dos especialistas >= 6).
 //
 // Cada medida tem um campo numérico, uma barra (de mínimo a máximo dos vinhos do treino) e setas − e +.
