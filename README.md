@@ -40,7 +40,7 @@ demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distânci
 14,2%, o laudo também avisa que a medida está fora da faixa do treino e que a previsão é menos confiável.
 
 - 📓 Notebook: [machine_leaning/notebooks/laudo_virtual_mvp2.ipynb](machine_leaning/notebooks/laudo_virtual_mvp2.ipynb) · [abrir no Colab](https://colab.research.google.com/github/ghcosta87/mvp-laudo-virtual/blob/main/machine_leaning/notebooks/laudo_virtual_mvp2.ipynb)
-- 🎬 Vídeo de apresentação (até 3 min): [https://youtu.be/Jxhqn0z1LjE](https://youtu.be/Jxhqn0z1LjE)
+- 🎬 Vídeo de apresentação: [https://youtu.be/Jxhqn0z1LjE](https://youtu.be/Jxhqn0z1LjE)
 
 ---
 
@@ -49,7 +49,7 @@ demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distânci
 **Etapa 1 — Dataset**
 - [x] Wine Quality (UCI) carregado por URL pública, sem dados pessoais
 
-**Etapa 2 — Notebook (4,0 pts)**
+**Etapa 2 — Notebook**
 - [x] Carga, visualização, correlação das medidas e remoção de duplicatas
 - [x] Holdout + validação cruzada (10 partições) + pipelines com `StandardScaler` e `MinMaxScaler`
 - [x] KNN, Árvore, Naive Bayes e SVM comparados com `GridSearchCV` (F1 macro como métrica principal)
@@ -57,14 +57,14 @@ demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distânci
 - [x] Análise dos resultados e conclusão (seções 10 e 11)
 - [x] Notebook no GitHub com as saídas e link do Colab neste README
 
-**Etapa 3 — Full stack + PyTest (4,0 pts)**
+**Etapa 3 — Full stack + PyTest**
 - [x] Back-end Flask carregando o modelo na inicialização (`/modelo` e `/predicao`)
 - [x] Front-end de laboratório: análise de uma amostra com previsão automática
 - [x] PyTest com thresholds mínimos de desempenho (acurácia, precisão, recall e F1) e testes da validação
 
-**Etapa 4 — Segurança e vídeo (2,0 pts)**
+**Etapa 4 — Segurança e vídeo**
 - [x] Reflexão de desenvolvimento seguro ([docs/DETALHES.md](docs/DETALHES.md#7-desenvolvimento-de-software-seguro))
-- [x] Vídeo de apresentação gravado (até 3 min) e link neste README
+- [x] Vídeo de apresentação gravado 
 
 ---
 
@@ -72,9 +72,7 @@ demais deixa o vinho de mesa "quente" e desequilibrado), mas vem dessa distânci
 
 - **Python 3.12 ou mais novo** (o Ubuntu 22.04 vem com 3.10: veja [como instalar o 3.12](docs/DETALHES.md#python-312-no-ubuntu-2204-wsl))
 - **Git**
-- **Navegador** (Chrome, Edge ou Firefox) e, de preferência, o VS Code com a extensão **Live Server**
-
-Não precisa de chave de API nem de `.env`.
+- **Navegador** (Chrome, Edge ou Firefox) e, de preferência
 
 ## Como instalar
 
@@ -97,7 +95,8 @@ python app.py
 ```
 
 **2. Front-end:** abra `front/index.html` com o **Live Server** do VS Code, ou rode
-`python -m http.server 5500` dentro de `front/` e acesse `http://127.0.0.1:5500`.
+`python -m http.server 5500` dentro de `front/` e acesse `http://127.0.0.1:5500` ou
+abra o arquivo html no navegador
 
 **3. Testes automatizados:**
 
